@@ -102,7 +102,9 @@ svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
 }
 
 /* Encabezado */
-.encabezado { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; padding-block: 22px 4px; }
+.encabezado { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 20px; padding-block: 22px 4px; }
+.encabezado .ubicacion { flex: none; margin-left: auto; max-width: 100%; }
+@media (max-width: 520px) { .encabezado .ubicacion label { display: none; } .encabezado .ubicacion { padding-left: 10px; } .encabezado .ubicacion select { max-width: 120px; } }
 .marca { display: grid; gap: 2px; min-width: 0; }
 .eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
 .marca h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(34px, 8vw, 46px); line-height: 1; color: var(--brand); letter-spacing: .01em; }
@@ -573,8 +575,7 @@ dialog[open] { animation: sube 200ms ease-out; }
 
 /* Encabezado: acciones */
 .panel-listas { display: grid; }
-.barra-contexto { border-radius: var(--r-lg) var(--r-lg) 0 0; display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
-.barra-contexto .ubicacion { animation: none; }
+.barra-contexto { border-radius: var(--r-lg) var(--r-lg) 0 0; display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; justify-content: flex-start; padding: 12px 16px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
 .tab .tab-ico { display: inline-grid; vertical-align: -3px; margin-right: 6px; }
 .tab .tab-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .chips-lista { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -1109,7 +1110,7 @@ dialog.dlg-grande.dlg-io[open] { grid-template-rows: auto minmax(0, 1fr) auto; }
 .io-prev span { color: var(--ink-2); font-size: 13px; }
 .io-error { margin: 12px 0 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--danger-soft); color: var(--danger); font-size: 13px; }
 @media (max-width: 520px) { .dlg-io .dg-pie .btn { flex: 1 1 auto; justify-content: center; } }
-@media (max-width: 520px) { .listas-bar { gap: 8px; flex-wrap: wrap; } .listas-bar .dd { flex: 1 1 100%; } .listas-bar .icon-btn { min-width: 40px; min-height: 40px; padding: 0; } .listas-bar .icon-btn .i { width: 18px; height: 18px; } }
+@media (max-width: 520px) { .listas-bar { gap: 8px; flex-wrap: nowrap; } .listas-bar .dd { flex: 1 1 0; min-width: 0; } .listas-bar .icon-btn { min-width: 40px; min-height: 40px; padding: 0; } .listas-bar .icon-btn .i { width: 18px; height: 18px; } }
 
 /* Bloqueo Premium del comparador y fiesta */
 .cmp-zona { position: relative; display: grid; min-width: 0; }
@@ -1530,6 +1531,11 @@ dialog.dlg-land[open] { animation: dlgEntra 320ms cubic-bezier(.2,.8,.2,1); }
       <h1>PrecIA</h1>
       <p class="sub">Gestiona tus listas de compras y mira en qué tienda te sale más barata.</p>
     </div>
+    <div class="ubicacion">
+      <svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>
+      <label for="ciudad">Ubicación</label>
+      <select id="ciudad"></select>
+    </div>
     <div class="usuario" id="usuario">
       <button class="mu-btn" type="button" id="mu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="mu-menu" aria-label="Menú de usuario"><span class="mu-ini" id="mu-ini" aria-hidden="true">U</span><svg class="i mu-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <div class="mu-menu" id="mu-menu" role="menu" aria-labelledby="mu-btn" hidden>
@@ -1581,11 +1587,6 @@ dialog.dlg-land[open] { animation: dlgEntra 320ms cubic-bezier(.2,.8,.2,1); }
 
   <div class="tarjeta panel-listas" id="panel-listas">
   <div class="barra-contexto">
-    <div class="ubicacion">
-      <svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>
-      <label for="ciudad">Ubicación</label>
-      <select id="ciudad"></select>
-    </div>
     <div class="ctx-acciones">
       <button class="btn sec btn-factura" type="button" id="btn-factura"><span class="ico-factura" aria-hidden="true"></span>Escanear factura</button>
       <span class="ins-wrap" id="ins-wrap">
@@ -1617,8 +1618,6 @@ dialog.dlg-land[open] { animation: dlgEntra 320ms cubic-bezier(.2,.8,.2,1); }
         <ul class="dd-menu" id="dd-menu" role="listbox" aria-label="Tus listas" tabindex="-1" hidden></ul>
       </div>
       <button class="icon-btn borde" id="btn-nueva-lista" type="button" aria-label="Crear lista nueva" title="Crear lista nueva"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
-      <button class="icon-btn borde" id="btn-exportar" type="button" aria-label="Exportar lista" title="Exportar lista"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg></button>
-      <button class="icon-btn borde" id="btn-importar" type="button" aria-label="Importar lista" title="Importar lista"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button>
     </div>
 
     <div id="lista-cuerpo" class="fade" style="display:grid;gap:14px">
@@ -5199,7 +5198,7 @@ function iniciar() {
   const nombreArchivo = (l) => `precia-${norm(l.nombre).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'lista'}-${l.mes}.json`;
 
   let exTexto = '';
-  $('#btn-exportar').addEventListener('click', () => {
+  $('#btn-exportar')?.addEventListener('click', () => {
     const l = listaActiva(); if (!l || !l.id) return;
     exTexto = JSON.stringify(armarExportacion(l), null, 2);
     $('#ex-resumen').textContent = `${l.nombre} · ${fmtMes(l.mes)} · ${l.items.length} ${l.items.length === 1 ? 'producto' : 'productos'}`;
@@ -5237,7 +5236,7 @@ function iniciar() {
       prev.hidden = false; $('#im-ok').disabled = false;
     } catch (e) { err.textContent = e.message; err.hidden = false; }
   }
-  $('#btn-importar').addEventListener('click', () => {
+  $('#btn-importar')?.addEventListener('click', () => {
     $('#im-texto').value = ''; $('#im-archivo').value = ''; $('#im-nombre').textContent = 'Ningún archivo seleccionado'; pintarImportacion();
     abrirDlg($('#dlg-importar'));
   });
