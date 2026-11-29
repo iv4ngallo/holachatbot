@@ -231,6 +231,22 @@ select { background: var(--surface); border: 3px solid var(--outline); border-ra
 .drawer dt { color: var(--red-text); margin-bottom: 2px; }
 .drawer dd { margin: 0; }
 .drawer ul { margin: 0; padding-left: 18px; }
+.ms { border-top: 3px solid var(--outline); margin-top: 16px; padding-top: 10px; }
+.ms > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--red-text); font-weight: 700; padding: 2px 0 6px; }
+.ms > summary::-webkit-details-marker { display: none; }
+.ms > summary::after { content: '\2212'; font-size: 18px; line-height: 1; color: var(--ink); }
+.ms:not([open]) > summary::after { content: '+'; }
+.ms > summary:focus-visible { outline: 3px solid var(--red-text); outline-offset: 2px; }
+.msb p { margin: 0 0 6px; }
+.msb ul { margin: 0 0 6px; padding-left: 18px; display: grid; gap: 6px; }
+.kv .r { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; padding: 8px 0; border-bottom: 1px dashed var(--outline); }
+.kv .r:last-child { border-bottom: 0; }
+.kv .k { font-weight: 600; }
+.kv .v { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.kv .n { grid-column: 1 / -1; font-size: 14px; opacity: .78; }
+.kv .r.long { grid-template-columns: minmax(0, 1fr); }
+.kv .r.long .v { text-align: left; font-weight: 400; }
+.msb a { color: var(--red-text); font-weight: 600; overflow-wrap: anywhere; }
 .links { display: flex; flex-wrap: wrap; gap: 8px; }
 .links button { background: var(--tint); border: 2px solid var(--outline); border-radius: 999px; padding: 4px 12px; font-weight: 600; font-size: 14px; }
 .links button:hover { background: var(--blue); color: var(--on-blue); }
@@ -1110,7 +1126,7 @@ html.reveal .hero .stage { animation: spZoom .9s .2s cubic-bezier(.2, .8, .2, 1)
     creativo: { n: 'Proyecto creativo', c: 'c-creativo' }
   };
   var LINES = [
-    { id: 1, t: 'Shifter / Super Monster Busters', cat: 'fisico', estado: "Incubación con documento maestro. Cambio de rumbo: no se trabajará impresión 3D en este plan", ingreso: "Venta de stickers y cuadros decorativos (productos iniciales ya elegidos)", inv: "Baja a media", ret: "Medio", falta: ["Confirmar los pequeños datos pendientes de las fichas", "Validar la demanda con un primer lote"], def: ["Productos iniciales elegidos: stickers y cuadros decorativos. Se cruza con Encendedores: también habrá encendedores con stickers de Shifter.", "Impresión 3D descartada en este plan. Tecnoparque terminó su fase inicial y por ahora no se trabaja más; Fondo Emprender queda descartado por ahora.", "Fichas técnicas de los productos iniciales hechas; quedan pequeños datos por confirmar. Marcos de los cuadros ya cotizados y cotización de la impresión láser en Edomouse resuelta en la ficha técnica.", "Estudio de mercado de Colombia e Ibagué hecho con proxies nacionales (no hay cifras por producto). Costos de stickers en la línea de Encendedores."], paso: "Producir un primer lote pequeño de stickers y cuadros decorativos y medir la demanda en Ibagué." },
+    { id: 1, t: 'Shifter / Super Monster Busters', cat: 'fisico', estado: "Incubación con documento maestro. Cambio de rumbo: no se trabajará impresión 3D en este plan", ingreso: "Venta de stickers y cuadros decorativos (productos iniciales ya elegidos)", inv: "Baja a media", ret: "Medio", falta: ["Valor y medida del marco ya cotizado, para calcular el costo del cuadro", "Diseños de los primeros stickers y cuadros: no hay bocetos registrados en la ficha", "Precio de venta de cada producto", "Nombres oficiales de los productos", "Confirmar con qué universo se diseñan los primeros productos; si es Seishin, depende del acuerdo con el coautor", "Validar la demanda con un primer lote"], def: ["Productos iniciales elegidos: stickers y cuadros decorativos. Se cruza con Encendedores: también habrá encendedores con stickers de Shifter.", "Impresión 3D descartada en este plan. Tecnoparque terminó su fase inicial y por ahora no se trabaja más; Fondo Emprender queda descartado por ahora.", "Fichas técnicas de los productos iniciales hechas; quedan pequeños datos por confirmar. Marcos de los cuadros ya cotizados y cotización de la impresión láser en Edomouse resuelta en la ficha técnica.", "Estudio de mercado de Colombia e Ibagué hecho con proxies nacionales (no hay cifras por producto); las cifras están en la sección Mercado. Los costos de stickers y encendedores se comparten con la línea 3."], paso: "Producir un primer lote pequeño de stickers y cuadros decorativos y medir la demanda en Ibagué." },
     { id: 2, t: 'Redes: contenido de niños y ciencia', cat: 'contenido', estado: 'Idea', ingreso: 'Indirecto: audiencia, patrocinios y tráfico a productos', inv: 'Baja', ret: 'Lento', falta: ['Plataforma', 'Formato', 'Frecuencia', 'Referentes'], paso: 'Revisar las políticas de cada plataforma para contenido dirigido a niños y medir con las primeras publicaciones.' },
     { id: 3, t: 'Encendedores y personalizables', cat: 'fisico', estado: "Idea con costos y proveedores ya definidos", ingreso: "Venta de producto con impresión digital troquelada", inv: "Media", ret: "Medio", falta: ["Precio de venta", "Muestra y diseños de prueba"], def: ["Pliego de 100 x 70 cm troquelado: entre $35.000 y $40.000. Caben unos 247 stickers de 5 x 5 cm (descontando 5 cm de margen de pinzas): unos $162 por sticker, sin transporte ni diseño.", "Caja de 25 encendedores: unos $26.000, es decir entre $1.000 y $1.100 cada uno.", "Los proveedores ofrecen los mismos precios y tiempos de entrega, con pedido mínimo on-demand de un solo pliego."], paso: "Fijar el precio de venta, pedir un pliego de prueba y definir cinco diseños." },
     { id: 4, t: 'Artículos de pole dance', cat: 'fisico', estado: 'Idea', ingreso: 'Venta de aretes, llaveros, mugs y camisetas', inv: 'Baja a media', ret: 'Medio', falta: ['Nicho', 'Diseños', 'Proveedor', 'Canal'], paso: 'Definir el estilo y diseñar diez piezas; medir interés con preventa en la comunidad.' },
@@ -1126,6 +1142,237 @@ html.reveal .hero .stage { animation: spZoom .9s .2s cubic-bezier(.2, .8, .2, 1)
     { id: 14, t: 'Comentario de historias virales', cat: 'contenido', estado: "Idea con nombre, tono, idioma y frecuencia definidos", ingreso: "Monetización directa por programas de las plataformas; marcas o afiliados por validar", inv: "Mínima", ret: "Lento a medio", falta: ["Confirmar la monetización de Facebook, TikTok e Instagram y que Colombia esté habilitada", "Leer los términos de Reddit y las reglas de cada comunidad", "Revisar la publicación de Instagram de referencia"], def: ["Nombre: Indiscretos (en honor al episodio de Wikileaks de South Park). Idioma: español.", "Tono: opinión sobre rupturas, infidelidades, engaños, casos insólitos, casos que sacan una sonrisa o devuelven la fe en la humanidad.", "Frecuencia: dos publicaciones por semana; edición posible con Canva Pro.", "Cuentas propias: Hola Chatbot, Praestantia y Shifter (ya existen).", "YouTube, contrastado con la ayuda oficial: 1.000 suscriptores y 4.000 horas públicas en 12 meses, o 1.000 suscriptores y 10 millones de vistas de Shorts en 90 días; además verificación en dos pasos, cuenta de AdSense y país habilitado. Facebook, TikTok e Instagram quedan sin confirmar con fuente oficial.", "Reddit: el texto recibido es una guía general y no resume sus términos; falta leer el acuerdo de usuario, la política de contenido público y las reglas de cada comunidad."], paso: "Arrancar con dos publicaciones por semana, medir vistas y retención, y confirmar antes la monetización de las demás plataformas y los términos de Reddit." },
     { id: 15, t: 'Dôjo: Praestantia y The Undead Society', cat: 'creativo', estado: "Universo con tres Show Bible (Praestantia, Undead Society y Seishin). Praestantia en escritura del primer episodio de la primera temporada", ingreso: "Membresías en Patreon con acceso estándar y premium al Show Bible (Vaki en pausa)", inv: "Mínima a baja", ret: "Lento", falta: ["Página de Patreon creada", "Calendario de publicaciones", "Derechos y titularidad documentados"], def: ["Los tres Show Bible existen y están en artefactos. Praestantia ocurre 100 años antes de Undead Society; una tercera serie ocurriría 100 años después. Los derechos de autor son tuyos.", "Público objetivo e idioma: investigación bilingüe (inglés y español) hecha; la segmentación es una hipótesis por validar con la audiencia de prueba.", "Patreon: dos niveles, estándar a USD 5 y premium a USD 15. Cada mes se publican ensayos y borradores (estándar) y además material gráfico terminado (premium). Meta mínima: $5.000.000 netos al mes.", "Arranca solo Praestantia. La cuenta de Patreon ya existe y falta convertirla en creadora. Vaki en pausa; Kickstarter descartado.", "Material reunido en holaibague.co/universo-praes y en la documentación de Drive."], paso: "Crear la página de Patreon de Praestantia con los niveles de USD 5 y USD 15 y la meta de $5.000.000 netos al mes." }
   ];
+  /* Datos de detalle de cada ficha: minisecciones con costos, tarifas, cifras y fuentes */
+  var TRM_N = 'Equivalencias en pesos al dólar de $3.326,96 (TRM del 19 de noviembre de 2026), aproximadas.';
+  var DET = {
+    1: {
+      sec: [
+        { h: 'Marca y productos iniciales', rows: [
+          ['Marca', 'Shifter', 'Es la marca matriz. Super Monster Busters es una línea de productos dentro de Shifter.'],
+          ['Stickers', 'SMB-STK-01', 'Decorativo. Sticker troquelado con diseño propio para portátiles, cuadernos y botellas.'],
+          ['Cuadros decorativos', 'SMB-CUA-01', 'Decorativo. Marco con una ilustración impresa en láser.'],
+          ['Encendedores personalizados', 'SMB-ENC-01', 'Funcional con personalización. Detalle en la línea 3.']
+        ], note: 'Los nombres oficiales y los códigos son propuestas por aprobar.' },
+        { h: 'Costos de producción', rows: [
+          ['Pliego troquelado de 100 x 70 cm', '$35.000 a $40.000', 'Pedido mínimo bajo demanda: un pliego. Los proveedores ofrecen los mismos precios y tiempos de entrega.'],
+          ['Stickers de 5 x 5 cm por pliego', '247', 'Se descuentan 5 cm de ancho y de alto por el agarre de las pinzas de la máquina.'],
+          ['Costo por sticker', '$142 a $162', 'Solo producción. No incluye transporte ni diseño.'],
+          ['Impresión láser de 32 x 47 cm', '$3.000', 'Edo Mouse Digital, cotización del 18 de noviembre de 2026, con el archivo entregado listo en PDF.'],
+          ['Impresión láser de 32 x 69 cm', '$5.000', 'Misma cotización.'],
+          ['Marco', 'Por registrar', 'Ya está cotizado; falta anotar el valor y la medida, que debe coincidir con uno de los dos formatos de impresión.'],
+          ['Cuadro decorativo (marco más impresión)', 'Pendiente', 'Se calcula cuando se registre el valor del marco.'],
+          ['Encendedor personalizado', '$1.182 a $1.202', 'Encendedor de $1.040 más un sticker de 5 x 5 cm.']
+        ] },
+        { h: 'Precios de referencia', rows: [
+          ['Pega2 (Bogotá): stickers por metro', 'Desde $50.000', 'Con semicorte; $55.000 con corte completo. Es su producto más pedido.'],
+          ['Pega2: hoja de stickers', '$63.000', ''],
+          ['Ibana Studio (Ibagué): cuadros en aluminio sublimado', '$45.000 o $60.000', 'Sus precios publicados son inconsistentes. Entrega en 24 a 48 horas en la ciudad.'],
+          ['Catálogo anterior de Shifter (2021): agenda tapa dura', '$40.000', 'Entrega en 7 días.'],
+          ['Catálogo anterior de Shifter (2021): mug de cerámica de 11 oz', '$25.000', 'Entrega en 7 días.'],
+          ['Precio de venta de Shifter', 'Por definir', 'Falta fijarlo para stickers, cuadros y encendedores.']
+        ] },
+        { h: 'Mercado en Colombia e Ibagué', rows: [
+          ['Stickers (categoría Libros y Papelería)', '0,6 % del valor', '0,81 % de las compras en línea de 2025. Nicho pequeño, ticket bajo y alta recompra.'],
+          ['Cuadros (categoría Hogar)', '1,5 % del valor', '0,74 % de las compras. Ticket más alto y pocas compras.'],
+          ['Entretenimiento, público afín', '25,78 % de las compras', 'Demanda cultural grande, pero no es venta de producto físico.'],
+          ['Moda y Belleza, como referencia', '6,1 % del valor', '5,34 % de las compras. Categoría física comparable.'],
+          ['Ibagué, 2025', '554.947 habitantes', 'El 25,2 % tiene entre 15 y 29 años y el 20,4 % entre 30 y 44.'],
+          ['Comercio electrónico colombiano, 2025', '$145,4 billones', 'Creció 11,1 %, con 684,6 millones de transacciones (19,9 % más).']
+        ], note: 'Son porcentajes de todo el país y de categorías completas, no de Ibagué ni de cada producto. No existen cifras públicas por ciudad. Se validan con una preventa.' },
+        { h: 'Público, fabricación y seguridad', items: [
+          'Público (hipótesis): jóvenes de 15 a 29 años afines al anime, el gaming y la estética fan para los stickers; jóvenes y adultos jóvenes que decoran su cuarto o su espacio de trabajo para los cuadros.',
+          'Stickers: impresión por el proveedor en pliego troquelado. Falta confirmar el papel o vinilo adhesivo. Si se anuncian como removibles, comprobar que el adhesivo no deje residuo.',
+          'Cuadros: marco de proveedor y montaje de la impresión dentro del marco. Papel de hasta 360 g. Revisar el sistema de colgado y, si lleva vidrio o acrílico, el empaque.',
+          'Diferencial posible: universo propio y producción bajo demanda por pliego, en lugar de impresión genérica.',
+          'Fuera de este plan: impresión 3D, Tecnoparque SENA y Fondo Emprender.'
+        ] }
+      ],
+      src: [
+        ['Fichas técnicas de los productos iniciales (hoja de cálculo)', 'https://claude.ai/artifact/G1fPF7XbWZGR9eNoDNLfoi'],
+        ['Reporte ejecutivo del mercado en Colombia e Ibagué', 'https://claude.ai/artifact/44Ntppyk8BgvqMvNd6zT4s'],
+        ['Cámara Colombiana de Comercio Electrónico, informe de cierre 2025', 'https://ccce.org.co/wp-content/uploads/2017/06/V2-1-PUBLICO-INFORME-DE-CIERRE-2025.pdf'],
+        ['Telencuestas, población de Ibagué 2025', 'https://telencuestas.com/censos-de-poblacion/colombia/2025/tolima/ibague'],
+        ['Pega2', 'https://pega2.co/'],
+        ['Ibana Studio', 'https://www.ibanastudio.com/'],
+        ['Documento maestro de Shifter y Super Monster Busters, versión 1.0 (archivo del proyecto)', '']
+      ]
+    },
+    2: {
+      sec: [{ h: 'Datos registrados', items: ['Línea en idea. Todavía no hay plataforma, formato, frecuencia, referentes ni cifras registradas.'] }]
+    },
+    3: {
+      sec: [
+        { h: 'Costos', rows: [
+          ['Caja de encendedores', '$26.000', 'Caja de 25 unidades.'],
+          ['Costo por encendedor', '$1.040', 'Tú lo estimaste entre $1.000 y $1.100.'],
+          ['Sticker de 5 x 5 cm', '$142 a $162', 'Pliego troquelado de 100 x 70 cm entre $35.000 y $40.000, con 247 stickers. Sin transporte ni diseño.'],
+          ['Encendedor personalizado', '$1.182 a $1.202', 'Encendedor más un sticker. Se ajusta si el sticker tiene otra medida.']
+        ] },
+        { h: 'Precio y venta', items: ['Precio de venta: por definir. No hay referencia de mercado registrada.', 'Los proveedores de stickers ofrecen los mismos precios y tiempos, con pedido mínimo bajo demanda de un solo pliego.'] },
+        { h: 'Fabricación y seguridad', items: [
+          'Compra por caja de 25 y pegado manual del sticker sobre el cuerpo del encendedor. Referencia del encendedor por confirmar.',
+          'Producto con gas inflamable: el sticker no debe cubrir la rueda, la válvula ni la salida de la llama.',
+          'Definir la edad mínima de venta y revisar la norma vigente antes de vender.',
+          'Se cruza con Shifter: se usan stickers de la línea.'
+        ] }
+      ],
+      src: [['Fichas técnicas de los productos iniciales (hoja de cálculo)', 'https://claude.ai/artifact/G1fPF7XbWZGR9eNoDNLfoi']]
+    },
+    4: { sec: [{ h: 'Datos registrados', items: ['Productos pensados: aretes, llaveros, mugs y camisetas. Todavía no hay nicho, diseños, proveedor, canal ni costos registrados.'] }] },
+    5: { sec: [{ h: 'Datos registrados', items: ['Línea nueva, sin desarrollo. Todavía no hay productos, proveedores, costos ni revisión de normas de seguridad.', 'Sugerencia de arranque: productos de menor riesgo, como foamy y slime, antes de los de contacto con bebés.'] }] },
+    6: {
+      sec: [
+        { h: 'Oferta y tarifa', rows: [
+          ['Tarifa', 'USD 15 por hora', 'Equivale a unos $49.900. ' + TRM_N],
+          ['Duración', '45 min a 1 hora', 'Charlas de prueba.'],
+          ['Audiencia', 'Estudiantes y diseñadores junior', ''],
+          ['Prioridad', 'Próximo año', 'Primero se construye el contenido; después se convoca la audiencia.']
+        ] },
+        { h: 'Temario', items: [
+          'Diez heurísticas de Nielsen Norman: visibilidad del estado del sistema, correspondencia con el mundo real, control y libertad del usuario, consistencia y estándares, prevención de errores, reconocer en lugar de recordar, flexibilidad y eficiencia, diseño estético y minimalista, ayudar a reconocer y corregir errores, y ayuda y documentación.',
+          'Atomic Design, componentización y modularización.',
+          'Función sobre forma y parámetros negociables y no negociables.',
+          'Administración de proyectos y manejo de clientes, y discovery básico.',
+          'Artefactos de Claude y productividad, y el modelo de cajas de CSS aplicado al diseño.',
+          'Cómo conseguir trabajo: portafolio con casos de estudio y hoja de vida pensada para IA y metadata.'
+        ] },
+        { h: 'Material ya producido', items: ['Calendario de publicaciones de LinkedIn en inglés con 19 piezas, una por tema, cada una con su video.'] }
+      ],
+      src: [['LinkedIn posts: calendario de charlas (en inglés)', 'https://claude.ai/artifact/2JS1iMRexTZHCMnnk1j3vF']]
+    },
+    7: {
+      sec: [
+        { h: 'Métricas del grupo', rows: [
+          ['Miembros estimados', '12.371', 'El 46,5 % son mujeres.'],
+          ['Edad', '54,6 % de 25 a 34', 'El 83,6 % tiene entre 25 y 44 años.'],
+          ['Publicaciones revisadas', '488', '362 rechazadas (74 %) y 126 aprobadas.'],
+          ['Vistas en los últimos 30 días', '2.151', 'Con 56 ingresos nuevos.'],
+          ['Colombia', '12,3 % de los miembros', 'Aparece en el cuarto lugar entre los países.']
+        ], note: 'Periodo del reporte: 1 de enero al 23 de octubre de 2026.' },
+        { h: 'Reglas y moderación', items: ['Grupo 100 % gratuito, con un solo moderador.', 'Reglas definidas y cargadas en Facebook.'] }
+      ],
+      src: [['Reglas del Grupo Diseño UI/UX (propuesta)', 'https://claude.ai/artifact/Fp5JRBCf7MRitBXHuPAo2P'], ['Reporte Facebook Group Insights del 24 de octubre de 2026 (archivo adjunto)', '']]
+    },
+    8: {
+      sec: [
+        { h: 'Tarifas por hora', rows: [
+          ['Diseño UI con prototipo funcional', 'USD 15', 'Unos $49.900 por hora.'],
+          ['Gestión de proyectos', 'USD 20', 'Unos $66.500 por hora.'],
+          ['Diseño de producto y estrategia GTM', 'USD 30', 'Unos $99.800 por hora.'],
+          ['Estrategia y consultoría tecnológica', 'USD 35', 'Unos $116.400 por hora.']
+        ], note: TRM_N },
+        { h: 'Canales de pedido', rows: [
+          ['WhatsApp', 'Por habilitar', ''],
+          ['Correo', 'Por habilitar', ''],
+          ['Sitio web', 'Publicado', 'Falta actualizar el contenido con piezas nuevas.'],
+          ['Redes sociales', 'Solo fanpage', 'Hay una fanpage de Facebook; las demás redes están por desarrollar.']
+        ] }
+      ]
+    },
+    9: {
+      sec: [
+        { h: 'Costos y uso', rows: [
+          ['Operación mensual', '$37.000', 'Plan Zapia Pro.'],
+          ['Usuarios activos', 'Ninguno', 'Por ahora.'],
+          ['Prueba del MVP', '30 de junio de 2026', 'Número definitivo habilitado, con limitaciones técnicas mientras se consiguen recursos.'],
+          ['Tarifas de patrocinio', 'Aplazadas', 'Hasta tener un modelo comercial claro.']
+        ] },
+        { h: 'Promoción', items: ['Publicaciones en redes que expliquen qué es, cómo se usa y qué beneficios tiene, con situaciones cercanas como perderse un evento.', 'Promocionar el número y actualizar el sitio web con algo más dinámico.'] }
+      ],
+      src: [['Hola Chatbot, fuente única de verdad', 'https://claude.ai/artifact/48bmnTtqWtFVmevYNW5bTu']]
+    },
+    10: { sec: [{ h: 'Datos registrados', items: ['Habilitado en algunas plataformas. Todavía no hay lista de plataformas, tarifas, horarios ni condiciones de pago.'] }] },
+    11: { sec: [{ h: 'Datos registrados', items: ['Idea integrada a la línea de bebés. Todavía no hay productos, proveedor ni requisitos sanitarios registrados.'] }] },
+    12: {
+      sec: [
+        { h: 'Casos de estudio', rows: [
+          ['Hola Chatbot', 'Diseño de producto', 'Autoría total: concepto, lógica, desarrollo y estrategia GTM.'],
+          ['Logo de Imagina Colombia', 'Diseño gráfico', 'Más de 10 años en uso.'],
+          ['Imagina Devs', 'Estrategia GTM', 'Consultoría estratégica.']
+        ] },
+        { h: 'Oferta', items: ['Tarifas: las mismas de xNoleet, de USD 15 a USD 35 por hora (línea 8).', 'Publicación: sitio web y redes.', 'Inglés conversacional B2, fluido, suficiente para ofertas internacionales.'] }
+      ]
+    },
+    13: {
+      sec: [
+        { h: 'Las nueve etapas', items: [
+          '1. Propósito y alcance. 2. Gobernanza y fuente única de verdad. 3. Audiencias y prioridad.',
+          '4. Promesa de valor. 5. Activos base. 6. Piloto controlado.',
+          '7. Escalamiento de canales. 8. Operación y medición. 9. Mejora continua.'
+        ], note: 'La etapa 9 se activa cada vez que se cierra una de las anteriores y alimenta a todas.' },
+        { h: 'Cómo se usa', items: ['Cada etapa tiene pregunta guía, entregable, criterio de salida y campos por completar.', 'Todas comparten tres campos de cierre: respuesta a la pregunta guía, enlace al entregable y si el criterio de salida se cumplió.', 'Capas transversales: registro de decisiones y reglas de gobernanza (una sola carpeta, versionado dentro del archivo y aprobación manual).'] }
+      ],
+      src: [['Sistema maestro de estrategia GTM (archivo del proyecto)', '']]
+    },
+    14: {
+      sec: [
+        { h: 'Operación', rows: [
+          ['Nombre', 'Indiscretos', 'En honor al episodio de Wikileaks de South Park.'],
+          ['Idioma', 'Español', ''],
+          ['Frecuencia', '2 por semana', 'Edición posible con Canva Pro.'],
+          ['Cuentas propias', 'Hola Chatbot, Praestantia y Shifter', 'Ya existen.']
+        ] },
+        { h: 'Monetización por plataforma', rows: [
+          ['YouTube', 'Confirmado', '1.000 suscriptores y 4.000 horas públicas en 12 meses, o 1.000 suscriptores y 10 millones de vistas de Shorts en 90 días. Exige verificación en dos pasos, cuenta de AdSense y país habilitado.'],
+          ['Facebook', 'Sin confirmar', 'Referencia no oficial: unos 10.000 seguidores y minutos de reproducción en videos de 3 minutos o más.'],
+          ['TikTok', 'Sin confirmar', 'Referencia no oficial: mayor de 18 años y unos 10.000 seguidores. En Colombia el pago por vistas es bajo.'],
+          ['Instagram', 'Sin confirmar', 'Referencia no oficial: monetización directa muy limitada; regalos en Reels y Lives, suscripciones y alianzas con marcas.']
+        ], note: 'Solo YouTube está contrastado con su ayuda oficial. Falta confirmar las demás y que Colombia esté en la lista de cada programa.' },
+        { h: 'Reglas para comentar historias de Reddit', items: [
+          'Guía general recibida, no son los términos de Reddit: aportar valor propio con el comentario, usar tu propia voz, ocultar los nombres de usuario y evitar datos personales.',
+          'Falta leer el acuerdo de usuario, la política de contenido público y las reglas de cada comunidad.'
+        ] }
+      ]
+    },
+    15: {
+      sec: [
+        { h: 'Niveles y meta de Patreon', rows: [
+          ['Nivel estándar', 'USD 5 al mes', 'Ensayos y borradores del Show Bible.'],
+          ['Nivel premium', 'USD 15 al mes', 'Ensayos, borradores y material gráfico terminado.'],
+          ['Meta mínima', '$5.000.000 netos al mes', 'Equivale a unos USD 1.503 netos y USD 1.850 brutos. ' + TRM_N],
+          ['Alcance', 'Solo Praestantia', 'Después, el resto del universo. Vaki en pausa; Kickstarter descartado.']
+        ] },
+        { h: 'Comisiones y neto', rows: [
+          ['Patreon', '10 %', 'Páginas publicadas después del 4 de agosto de 2025.'],
+          ['Procesamiento de pagos', '2,9 % + USD 0,30', 'Por cobro. Pesa más en los niveles baratos.'],
+          ['Retiro por Payoneer', '1,55 %', 'Más USD 0,25 fijo por retiro.'],
+          ['Pago en otra moneda', '2,5 %', 'Conversión, si el mecenas paga en una moneda distinta al dólar.'],
+          ['Neto aproximado', 'Cerca del 80 %', 'De lo que pagan los mecenas, antes de impuestos y retenciones. La consulta con el contador sigue pendiente.']
+        ] },
+        { h: 'Mecenas necesarios para la meta', rows: [
+          ['Tu escenario: 80 % a USD 5 y 20 % a USD 15', '263', '210 estándar y 53 premium.'],
+          ['Todos a USD 5', '376', ''],
+          ['80 % a USD 5 y 20 % a USD 10', '310', ''],
+          ['70 % a USD 5 y 30 % a USD 10', '285', ''],
+          ['50 % a USD 5 y 50 % a USD 10', '245', ''],
+          ['70 % a USD 5, 20 % a USD 10 y 10 % a USD 25', '229', '']
+        ], note: 'Los escenarios distintos al tuyo son para comparar, no una decisión.' },
+        { h: 'Qué tan realista es', items: [
+          'En el análisis de Hecker (diciembre de 2022, todas las categorías), solo el 24 % de los proyectos de Patreon gana más de USD 100 al mes y menos del 3 % gana más de USD 1.000.',
+          'Ream describe una etapa de crecimiento de 100 a 400 suscriptores con USD 500 a 3.000 al mes; no dice de qué muestra sale.',
+          'Lo que sostiene a los mecenas es la publicación regular y predecible, no la cantidad de recompensas.',
+          'No se encontró un caso igual con un Show Bible repartido por niveles.'
+        ] },
+        { h: 'Obra y derechos', items: [
+          'Tres Show Bible: Praestantia, Undead Society y Seishin. Praestantia ocurre 100 años antes de Undead Society; Seishin es el último hito de la línea de tiempo.',
+          'Praestantia y Undead Society © 2026 Iván Gallo, autoría 100 % tuya. Seishin © 2026 Alejandro Moreno e Iván Gallo, en coautoría.',
+          'Los audios conceptuales se generaron con Suno bajo licencia Pro y tu dirección artística. La IA se usó solo para ajustar algunos textos.',
+          'Términos de uso para mecenas en diez cláusulas, dentro del documento de titularidad.',
+          'Público e idioma: investigación bilingüe, en inglés y español. La segmentación es una hipótesis por validar.'
+        ] }
+      ],
+      src: [
+        ['Patreon para Praestantia: cómo lo hacen otros creadores', 'https://claude.ai/artifact/6DHk23bCx8NUXX8WhmnTm3'],
+        ['Titularidad de la obra y términos de uso del Show Bible', 'https://claude.ai/artifact/GV17UJTdeoAoDigSP1qvxN'],
+        ['Dôjo: público objetivo e idioma', 'https://claude.ai/artifact/7YipM8CETGig9z8DDYirmU'],
+        ['Præstantia Show Bible', 'https://claude.ai/artifact/H23bhwgkT2w5KKT9j6oA9s'],
+        ['Undead Society Show Bible', 'https://claude.ai/artifact/UHWFSYgoVQgyBQ9tNEgXBu'],
+        ['Seishin Show Bible', 'https://claude.ai/artifact/HzCsxsHKCaVU5L7eiHGWbs'],
+        ['Frank Hecker, Life in Patreonia', 'https://frankhecker.com/2023/01/21/life-in-patreonia/'],
+        ['Patreon, comisión estándar para creadores nuevos', 'https://support.patreon.com/hc/en-us/articles/36426991446797']
+      ]
+    }
+  };
   var PAIRS = [[8, 4], [8, 5], [8, 3], [8, 1], [1, 4], [1, 2], [2, 5], [7, 6], [7, 12], [13, 6], [9, 6], [9, 12], [3, 4], [4, 5], [3, 5], [5, 11], [14, 6], [14, 12], [2, 14], [8, 15], [1, 15], [14, 15]];
   var ADJ = {};
   PAIRS.forEach(function (p) { (ADJ[p[0]] = ADJ[p[0]] || []).push(p[1]); (ADJ[p[1]] = ADJ[p[1]] || []).push(p[0]); });
@@ -1296,15 +1543,26 @@ html.reveal .hero .stage { animation: spZoom .9s .2s cubic-bezier(.2, .8, .2, 1)
   function openDrawer(id, from) {
     var l = byId(id); lastFocus = from || document.activeElement;
     var links = (ADJ[id] || []).slice().sort(function (a, b) { return a - b; }).map(function (n) { return '<button type="button" data-go="' + n + '">' + n + '. ' + esc(byId(n).t) + '</button>'; }).join('');
+    var D = DET[id] || {}, secs = '';
+    function li(f) { return '<li>' + esc(f) + '</li>'; }
+    function kv(rows) {
+      return '<div class="kv">' + rows.map(function (r) {
+        return '<div class="r' + (String(r[1]).length > 26 ? ' long' : '') + '"><span class="k">' + esc(r[0]) + '</span><span class="v">' + esc(r[1]) + '</span>' + (r[2] ? '<span class="n">' + esc(r[2]) + '</span>' : '') + '</div>';
+      }).join('') + '</div>';
+    }
+    function ms(h, body, closed) { return '<details class="ms"' + (closed ? '' : ' open') + '><summary class="mono">' + esc(h) + '</summary><div class="msb">' + body + '</div></details>'; }
+    secs += ms('Resumen', kv([['Tipo de ingreso', l.ingreso], ['Inversión', l.inv], ['Retorno', l.ret]]) + '<p class="hyp">Inversión y retorno son hipótesis, por validar.</p>');
+    (D.sec || []).forEach(function (x) {
+      secs += ms(x.h, (x.rows ? kv(x.rows) : '') + (x.items ? '<ul>' + x.items.map(li).join('') + '</ul>' : '') + (x.note ? '<p class="hyp">' + esc(x.note) + '</p>' : ''));
+    });
+    if (l.def && l.def.length) secs += ms('Decisiones tomadas', '<ul>' + l.def.map(li).join('') + '</ul>');
+    secs += ms('Información que falta', l.falta.length ? '<ul>' + l.falta.map(li).join('') + '</ul>' : '<p>Nada pendiente por ahora.</p>');
+    secs += ms('Siguiente paso', '<p>' + esc(l.paso) + '</p>');
+    if (D.src && D.src.length) secs += ms('Fuentes', '<ul>' + D.src.map(function (f) { return '<li>' + (f[1] ? '<a href="' + esc(f[1]) + '" target="_blank" rel="noopener noreferrer">' + esc(f[0]) + '</a>' : esc(f[0])) + '</li>'; }).join('') + '</ul>', true);
+    secs += ms('Se conecta con', (links ? '<div class="links">' + links + '</div>' : '<p>Sin conexiones registradas.</p>') + (id === 13 ? '<p class="hyp" style="margin-top:8px">El sistema GTM aplica a todas las líneas.</p>' : ''));
     drawer.innerHTML = '<button class="close mono" type="button" id="dclose">Cerrar</button>' +
       '<span class="chip ' + CATS[l.cat].c + '">' + CATS[l.cat].n + '</span>' +
-      '<h3>' + l.id + '. ' + esc(l.t) + '</h3><p style="margin:0">' + esc(l.estado) + '</p>' +
-      '<dl><div><dt class="mono">Tipo de ingreso</dt><dd>' + esc(l.ingreso) + '</dd></div>' +
-      '<div><dt class="mono">Inversión y retorno</dt><dd>' + esc(l.inv) + ' de inversión; retorno ' + esc(l.ret.toLowerCase()) + '. <span class="hyp">Hipótesis, por validar.</span></dd></div>' +
-      (l.def && l.def.length ? '<div><dt class="mono">Lo ya definido</dt><dd><ul>' + l.def.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul></dd></div>' : '') +
-      '<div><dt class="mono">Información que falta</dt><dd>' + (l.falta.length ? '<ul>' + l.falta.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : 'Nada pendiente por ahora.') + '</dd></div>' +
-      '<div><dt class="mono">Siguiente paso</dt><dd>' + esc(l.paso) + '</dd></div>' +
-      '<div><dt class="mono">Se conecta con</dt><dd>' + (links ? '<div class="links">' + links + '</div>' : 'Sin conexiones registradas.') + (id === 13 ? '<p class="hyp" style="margin-top:8px">El sistema GTM aplica a todas las líneas.</p>' : '') + '</dd></div></dl>';
+      '<h3>' + l.id + '. ' + esc(l.t) + '</h3><p style="margin:0">' + esc(l.estado) + '</p>' + secs;
     drawer.classList.add('open'); scrim.classList.add('open'); drawer.setAttribute('aria-hidden', 'false');
     setTimeout(function () { $('#dclose').focus(); }, 60);
   }
