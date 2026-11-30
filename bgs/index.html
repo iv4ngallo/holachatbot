@@ -667,6 +667,9 @@ html.splash-on body > *:not(#splash):not(script):not(style) { visibility: hidden
 @keyframes spWall { 0% { transform: scale(.25) rotate(var(--r, 0deg)); opacity: 0; } 22% { opacity: 1; } 100% { transform: scale(1.45) rotate(var(--r, 0deg)); opacity: 0; } }
 @keyframes spPulse { 50% { transform: scale(1.08) rotate(-6deg); } }
 #splash .sp-title { position: absolute; left: 50%; top: 50%; translate: -50% -50%; color: var(--yellow); font: 400 clamp(30px, 7vw, 64px)/1 var(--display); text-transform: uppercase; text-align: center; -webkit-text-stroke: 3px #2C2928; paint-order: stroke fill; text-shadow: 5px 5px 0 #2C2928; animation: spTitle 2.6s ease-in forwards; z-index: 2; pointer-events: none; }
+#splash .sp-sub { display: block; margin-top: 14px; font: 400 clamp(16px, 3.4vw, 28px)/1.1 var(--display); -webkit-text-stroke: 2px #2C2928; text-shadow: 3px 3px 0 #2C2928; letter-spacing: .04em; }
+#splash .sp-t, #splash .sp-title { max-width: 92vw; }
+#splash .sp-title { width: 92vw; }
 #splash .sp-cloud { position: absolute; left: 50%; top: 50%; width: 300px; height: 180px; margin: -90px 0 0 -150px; opacity: 0; will-change: transform, opacity; animation: spFly var(--d, 3s) cubic-bezier(.4, .05, .8, .65) var(--dl, 0s) forwards; }
 #splash .sp-cloud svg { width: 100%; height: 100%; overflow: visible; display: block; }
 #splash .sp-cloud .sh { fill: #2C2928; }
@@ -809,11 +812,11 @@ html.reveal .hero .stage { animation: spZoom .9s .2s cubic-bezier(.2, .8, .2, 1)
   var BOLT = '<svg viewBox="0 0 26 40" aria-hidden="true"><path d="M14 1 L2 23 H11 L7 39 L24 14 H14 Z"/></svg>';
   function build(gate) {
     var sp = document.createElement('div'); sp.id = 'splash'; sp.setAttribute('aria-hidden', gate ? 'false' : 'true');
-    if (gate) sp.innerHTML = '<div class="sp-gate"><div class="sp-t">HUB TEGC</div><button type="button" class="sp-go" aria-label="Entrar al HUB">' + BOLT + '</button><div class="sp-hint">Toca el rayo para entrar</div></div>';
+    if (gate) sp.innerHTML = '<div class="sp-gate"><div class="sp-t">The Edgard Gallo Company<span class="sp-sub">Go-To Market Strategy</span></div><button type="button" class="sp-go" aria-label="Entrar al HUB">' + BOLT + '</button><div class="sp-hint">Toca el rayo para entrar</div></div>';
     sp.insertAdjacentHTML('afterbegin', SPRITE); document.body.appendChild(sp); return sp;
   }
   function fly(sp, onMid) {
-    var w = window.innerWidth, hgt = window.innerHeight, N = w < 700 ? 22 : 32, h = '<div class="sp-title">HUB TEGC</div>';
+    var w = window.innerWidth, hgt = window.innerHeight, N = w < 700 ? 22 : 32, h = '<div class="sp-title">The Edgard Gallo Company<span class="sp-sub">Go-To Market Strategy</span></div>';
     for (var k = 0; k < N; k++) {
       var z0 = -1500 + Math.random() * 1000, x = (Math.random() - .5) * w * 2.6, y = (Math.random() - .45) * hgt * 2.3;
       h += '<div class="sp-cloud" style="--x:' + x.toFixed(0) + 'px;--y:' + y.toFixed(0) + 'px;--z0:' + z0.toFixed(0) + 'px;--z1:' + (z0 + 1750).toFixed(0) + 'px;--r:' + (Math.random() * 10 - 5).toFixed(0) + 'deg;--d:' + (2.7 + Math.random() * .5).toFixed(2) + 's;--dl:' + (Math.random() * .7).toFixed(2) + 's;transform-origin:center">' + cloudSvg() + '</div>';
