@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#061246">
 <meta name="description" content="ReadyFlipGo: lector de noticias y RSS con formato de revista. Usa tu cuenta de Hola Apps.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="../suite/suite.css?v=8">
+<link rel="stylesheet" href="../suite/suite.css?v=7">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;0,900;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
 <style>
@@ -55,12 +55,12 @@ h1,h2,h3,h4{margin:0}
 .hero p.lead{max-width:56ch;color:#D7E1FF;font-size:18px;line-height:1.5;margin:16px 0 22px}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 /* covers */
-.covers{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:34px;perspective:1400px}
-.cv{display:flex;flex-direction:column;aspect-ratio:.74;padding:20px;position:relative;overflow:hidden;background:linear-gradient(165deg,#01040F,#061246 48%,#0F2E9C);border:1px solid var(--line);border-top:4px solid var(--ac);box-shadow:0 18px 40px rgba(0,0,0,.45);transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s;transform-origin:left center;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px))}
-.cv:hover,.cv:focus-visible{transform:rotateY(-9deg) translateY(-6px);box-shadow:0 26px 50px rgba(0,0,0,.55)}
-.cv::before{content:"";position:absolute;right:-30%;top:46%;width:90%;height:12px;background:var(--ac);transform:rotate(-18deg)}
+.covers{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:34px}
+.cv{display:flex;flex-direction:column;aspect-ratio:.74;padding:20px;position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(165deg,#01040F,#061246 48%,#0F2E9C);border:1px solid var(--line);border-top:4px solid var(--ac);border-radius:2px;box-shadow:0 14px 32px rgba(0,0,0,.4);transition:transform .25s ease,box-shadow .25s}
+.cv:hover,.cv:focus-visible{transform:translateY(-4px);box-shadow:0 20px 40px rgba(0,0,0,.5)}
+.cv::before{content:"";position:absolute;z-index:-1;right:-14%;top:15%;width:62%;height:9px;background:var(--ac);opacity:.9;transform:rotate(-18deg)}
 .cv .n{font:700 12px/1 var(--cond);letter-spacing:.24em;color:var(--dim);text-transform:uppercase}
-.cv{container-type:inline-size}.cv .t{margin-top:auto;font:900 italic 17cqw/.9 var(--cond);text-transform:uppercase}
+.cv{container-type:inline-size}.cv .t{margin-top:auto;font:900 italic 13.5cqw/.92 var(--cond);overflow-wrap:anywhere;text-transform:uppercase}
 .cv .t span{display:block}.cv .t span:last-child{color:var(--ac)}
 .cv .g{margin:12px 0 14px;color:#D7E1FF;font-size:15px;line-height:1.35}
 .cv .go{align-self:flex-start;background:var(--ac);color:var(--ink);padding:10px 14px;font:800 14px/1 var(--cond);font-style:italic;letter-spacing:.2em;text-transform:uppercase}
@@ -175,7 +175,7 @@ a.ar:focus-visible{outline:calc(.6*var(--u)) solid var(--royal2);outline-offset:
 .brief .kick{margin:0 0 calc(1*var(--u));font-size:calc(2.5*var(--u))}
 /* cover */
 .cov{background:linear-gradient(165deg,#01040F,#061246 48%,#0F2E9C);color:#fff}
-.cov::before{content:"";position:absolute;right:calc(-22*var(--u));top:calc(12*var(--u));width:calc(56*var(--u));height:calc(2.6*var(--u));background:var(--ac);transform:rotate(-18deg)}
+.cov::before{content:"";position:absolute;z-index:0;right:calc(-20*var(--u));top:calc(4*var(--u));width:calc(40*var(--u));height:calc(2.2*var(--u));background:var(--ac);transform:rotate(-18deg)}
 .cov .pad{padding:calc(6*var(--u))}
 .cov .mast{font:900 italic calc(8*var(--u))/1 var(--cond)}.cov .mast i{color:var(--y)}
 .cov .iss{margin-top:calc(1.6*var(--u));font:600 calc(2.7*var(--u))/1.3 var(--cond);letter-spacing:.22em;text-transform:uppercase;color:var(--dim)}
@@ -227,7 +227,7 @@ a.ar:focus-visible{outline:calc(.6*var(--u)) solid var(--royal2);outline-offset:
 .badge{font:700 10px/1 var(--cond);letter-spacing:.14em;background:var(--c);color:var(--ink);padding:3px 5px}
 /* dialogs / toast */
 .ov{position:fixed;inset:0;z-index:50;background:rgba(1,4,15,.78);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
-.dlg{width:min(560px,100%);max-height:92dvh;overflow:auto;background:linear-gradient(180deg,#061246,#02081F);border:1px solid var(--line);border-top:3px solid var(--y);padding:22px;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
+.dlg{width:min(560px,100%);max-height:92dvh;overflow:auto;background:linear-gradient(180deg,#061246,#02081F);border:1px solid var(--line);border-top:3px solid var(--y);border-radius:2px;padding:22px}
 .dlg h2{font:900 italic 30px/1 var(--cond);text-transform:uppercase;margin-bottom:12px;padding-right:40px}
 .dlg .x{position:absolute;right:12px;top:12px}
 .dlg label{display:block;margin:14px 0 0;font:700 13px/1 var(--cond);letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
@@ -247,6 +247,7 @@ kbd{font:600 12px var(--sans);border:1px solid var(--line);padding:2px 7px;backg
 .ts{display:flex;align-items:center;gap:12px;padding:11px 14px;background:linear-gradient(180deg,rgba(6,20,78,.97),rgba(2,8,34,.98));border:1px solid rgba(120,155,255,.35);border-top:2px solid var(--y);font-size:14.5px}
 .ts span{flex:1}
 .ts button{all:unset;cursor:pointer;font:800 13px var(--cond);font-style:italic;letter-spacing:.16em;text-transform:uppercase;color:var(--y);padding:8px 6px}
+@media(max-width:1100px){.covers{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:860px){.covers{grid-template-columns:1fr;max-width:380px;margin-left:auto;margin-right:auto}.how{grid-template-columns:1fr}.stat{display:none}.logo{font-size:22px}.chip .tx{display:none}.chip{padding:0 12px}}
 @media(max-width:520px){.hide-s{display:none}.ctrl .chip .tx{display:none}#nInicio{display:none}.top{gap:8px;padding-left:12px;padding-right:12px}.banner{font-size:12.5px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -271,7 +272,7 @@ kbd{font:600 12px var(--sans);border:1px solid var(--line);padding:2px 7px;backg
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../suite/config.js?v=2"></script>
-<script src="../suite/suite.js?v=15"></script>
+<script src="../suite/suite.js?v=12"></script>
 <script>
 (()=>{
 'use strict';
@@ -283,9 +284,10 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const INT={
  pm:{k:'pm',name:'Project Management',lines:['PROJECT','MANAGEMENT'],tag:'Equipos, procesos y entregas a tiempo',ac:'#FFC700'},
  ux:{k:'ux',name:'Diseño UI / UX',lines:['DISEÑO','UI / UX'],tag:'Interfaces, usabilidad y producto',ac:'#FF3B3B'},
- tech:{k:'tech',name:'Tecnología y Ciencia',lines:['TECNOLOGÍA','Y CIENCIA'],tag:'Lo que se inventa y lo que se descubre',ac:'#2EF2FF'}
+ tech:{k:'tech',name:'Tecnología y Ciencia',lines:['TECNOLOGÍA','Y CIENCIA'],tag:'Lo que se inventa y lo que se descubre',ac:'#2EF2FF'},
+ art:{k:'art',name:'Arte y Diseño Gráfico',lines:['ARTE Y','DISEÑO'],tag:'Portafolios, premios y tendencias visuales',ac:'#FF5CCB'}
 };
-const KEYS=['pm','ux','tech'];
+const KEYS=['pm','ux','tech','art'];
 
 /* ---------- Catálogo: 20 fuentes por interés (feed, sitio) ---------- */
 const RAW={
@@ -351,13 +353,38 @@ tech:[
 ['Live Science','https://www.livescience.com/feeds/all','https://www.livescience.com'],
 ['ScienceAlert','https://www.sciencealert.com/feed','https://www.sciencealert.com'],
 ['Popular Science','https://www.popsci.com/feed/','https://www.popsci.com'],
-['Xataka','https://www.xataka.com/feedburner.xml','https://www.xataka.com']]
+['Xataka','https://www.xataka.com/feedburner.xml','https://www.xataka.com']],
+art:[
+['Creative Boom','https://www.creativeboom.com/feed/','https://www.creativeboom.com'],
+['Colossal','https://www.thisiscolossal.com/feed/','https://www.thisiscolossal.com'],
+['Booooooom','https://www.booooooom.com/feed/','https://www.booooooom.com'],
+['Dezeen','https://www.dezeen.com/feed/','https://www.dezeen.com'],
+['designboom','https://www.designboom.com/feed/','https://www.designboom.com'],
+['Design Milk','https://feeds.feedburner.com/design-milk','https://design-milk.com'],
+['Creative Bloq','https://www.creativebloq.com/feed','https://www.creativebloq.com'],
+['Graphic Design USA','https://www.gdusa.com/feed','https://www.gdusa.com'],
+['Communication Arts','https://www.commarts.com/feed','https://www.commarts.com'],
+['Hi-Fructose','https://hifructose.com/feed','https://hifructose.com'],
+['Dribbble Stories','https://dribbble.com/stories.rss','https://dribbble.com/stories'],
+['Behance (blog y destacados)','https://www.behance.net/blog/rss','https://www.behance.net/blog'],
+['The Webby Awards','https://www.webbyawards.com/feed/','https://www.webbyawards.com/features/'],
+['Awwwards','https://www.awwwards.com/blog/feed/','https://www.awwwards.com/blog/'],
+['Brand New (UnderConsideration)','https://feeds.feedburner.com/UnderConsideration/BrandNew','https://www.underconsideration.com/brandnew/'],
+['Fubiz','https://www.fubiz.net/en/feed/','https://www.fubiz.net'],
+['Logo Designer','https://www.logo-designer.co/feed/','https://www.logo-designer.co'],
+['Eye on Design (AIGA)','https://eyeondesign.aiga.org/feed/','https://eyeondesign.aiga.org'],
+['My Modern Met','https://mymodernmet.com/feed/','https://mymodernmet.com'],
+['Spoon & Tamago','https://www.spoon-tamago.com/feed/','https://www.spoon-tamago.com']]
 };
 const CATALOG=[];
 KEYS.forEach(k=>RAW[k].forEach((r,i)=>CATALOG.push({id:k+String(i+1).padStart(2,'0'),i:k,n:r[0],f:r[1],w:r[2]})));
 
 /* ---------- Edición de muestra (notas reales recuperadas el 22 nov 2026) ---------- */
 const SAMPLE={
+art01:[
+['15 studios creatives are excited about right now (beyond the obvious)','https://www.creativeboom.com/work/15-studios-creatives-are-excited-about-right-now-beyond-the-obvious/',null,'Los estudios que más admira la comunidad creativa en 2026, según la encuesta State of Creativity de Creative Boom.'],
+['Five creative projects we loved in November 2025','https://www.creativeboom.com/inspiration/five-creative-projects-we-loved-in-november-2025/','2025-11-28T09:00:00Z','Cinco proyectos del mes que apostaron por la claridad, la emoción y un poco de nostalgia.'],
+['A year in review: how 2025 changed who we are and how we work','https://www.creativeboom.com/insight/a-year-in-review-how-2025-changed-who-we-are-and-how-we-work/',null,'La editora repasa el año de la plataforma, entre la comunidad The Studio, los encuentros presenciales y el impacto de la IA generativa.']],
 pm16:[
 ['Product Ethics in the Age of AI','https://www.romanpichler.com/blog/product-ethics-in-the-age-of-ai/','2026-10-05T09:39:41Z','Plantea la ética como factor de éxito del producto, junto a deseabilidad, viabilidad y factibilidad, y propone formas de medirla.'],
 ['Connecting Product Outcomes to Business Strategy','https://www.romanpichler.com/blog/connecting-product-outcomes-and-business-strategy/','2026-09-15T09:41:42Z','Muestra cómo vincular resultados de producto con la estrategia de negocio para que la inversión apunte a metas comunes.'],
