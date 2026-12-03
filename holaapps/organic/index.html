@@ -1078,7 +1078,7 @@ function syncDockMin(){
 function renderTools(){
   var c=S.ui.sel?byId(S.ui.sel):null;
   $("#tools").innerHTML=TOOLS.map(function(t){
-    var used=c&&mod(c,t.k),off=c&&t.k==="brotes"&&c.kind==="semilla";
+    var used=c&&t.k==="brotes"&&mod(c,t.k),off=c&&t.k==="brotes"&&c.kind==="semilla";
     return '<div class="toolwrap c-'+COL[t.k]+'" style="--i:'+TOOLS.indexOf(t)+'"><button class="tool c-'+COL[t.k]+(used?" used":"")+(off?" off":"")+'" draggable="true" data-tool="'+t.k+'"'+' title="'+(off?"Solo proyectos y ecosistemas":t.n)+'">'+ico(t.k)+'<div><b>'+t.n+'</b><span>'+t.d+'</span></div></button><button class="tool-add" data-a="looseadd" data-k="'+t.k+'" title="Agregar '+t.n.toLowerCase()+' al workspace" aria-label="Agregar '+t.n.toLowerCase()+' al workspace">'+ico("plus")+'</button></div>';
   }).join("");
   $("#app").classList.remove("dock-right");
@@ -2337,7 +2337,7 @@ function showMini(id,x,y){
   var s=byId(id);if(!s)return;
   var m=$("#mini");
   m.innerHTML='<div class="mini-h">Agregar a <b>'+esc(s.title||"seed sin título")+'</b></div><div class="mini-g">'+TOOLS.map(function(t){
-    return '<button class="mini-t c-'+COL[t.k]+(mod(s,t.k)?" used":"")+(t.k==="brotes"&&s.kind==="semilla"?" off":"")+'" data-a="minitool" data-k="'+t.k+'" data-id="'+id+'" title="'+t.n+'">'+ico(t.k)+'<span>'+t.n.replace("Fecha y hora","Fecha")+'</span></button>';
+    return '<button class="mini-t c-'+COL[t.k]+(t.k==="brotes"&&mod(s,t.k)?" used":"")+(t.k==="brotes"&&s.kind==="semilla"?" off":"")+'" data-a="minitool" data-k="'+t.k+'" data-id="'+id+'" title="'+t.n+'">'+ico(t.k)+'<span>'+t.n.replace("Fecha y hora","Fecha")+'</span></button>';
   }).join("")+'</div><button class="mini-task'+(canToTask(s)?"":" off")+'" data-a="totask" data-id="'+id+'" title="'+RULE_TASK+'">Convertir en tarea</button><button class="mini-task" data-a="mvitem" data-id="'+id+'">Mover a otro workspace</button><div class="tiny mini-note">'+RULE_TASK+'</div>';
   m.querySelectorAll(".mini-t").forEach(function(b,i){b.style.animationDelay=(i*24)+"ms"});
   m.hidden=false;
