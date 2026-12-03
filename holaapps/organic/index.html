@@ -792,12 +792,15 @@ button:active:not(:disabled){transform:scale(.93)}
 .bz.drag>.bzh{cursor:grabbing}
 .bsnap{position:absolute;box-sizing:border-box;border:2px dashed var(--ink2);border-radius:26px;pointer-events:none;z-index:40;opacity:.6}
 .bempty{position:absolute;left:60px;top:90px;color:var(--ink2);font-size:14px}
-.btools{position:absolute;left:14px;top:12px;z-index:6;display:flex;gap:6px;background:var(--raised);padding:4px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.btools{display:none;align-items:center;gap:2px;background:var(--panel);padding:3px;border-radius:999px;transform-origin:left center}
+.app.board-mode .btools{display:flex;animation:btin .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes btin{from{opacity:0;transform:translateX(-14px) scaleX(.7)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.app.board-mode .btools{animation:none}}
+.app.board-mode .tools-row{flex-wrap:wrap}
 .btools .iconbtn[aria-pressed=true]{background:var(--blue);color:var(--on-color)}
-.btools .iconbtn{width:38px;height:38px}
-.btools{align-items:center}
+.btools .iconbtn{width:36px;height:36px}
 .bzsep{width:1.5px;height:22px;background:var(--rule);margin:0 4px}
-.bzlabel{min-width:52px;height:38px;border:0;background:none;color:var(--ink);font-family:var(--font-d);font-weight:700;font-size:13px;letter-spacing:.04em;border-radius:999px;cursor:pointer}
+.bzlabel{min-width:50px;height:36px;border:0;background:none;color:var(--ink);font-family:var(--font-d);font-weight:700;font-size:13px;letter-spacing:.04em;border-radius:999px;cursor:pointer}
 .bzlabel:hover{background:var(--panel)}
 .board.hand .bscroll,.board.hand .bc,.board.hand .bzh{cursor:grab}
 .board.panning .bscroll,.board.panning .bc,.board.panning .bzh{cursor:grabbing}
@@ -854,6 +857,14 @@ button:active:not(:disabled){transform:scale(.93)}
       </div>
       <div class="tools-row">
         <button class="iconbtn" id="boardbtn" data-a="boardtoggle" aria-pressed="false" title="Cambiar a vista de tablero" aria-label="Cambiar a vista de tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.500" height="6.500" rx="2"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="2"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="2"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="2"/></svg></button>
+  <div class="btools" id="btools" role="toolbar" aria-label="Herramientas del tablero">
+    <button class="iconbtn" id="btool-ptr" data-a="btool" data-k="ptr" aria-pressed="true" title="Mover tarjetas" aria-label="Mover tarjetas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 7-6.200 2L11 19z"/></svg></button>
+    <button class="iconbtn" id="btool-hand" data-a="btool" data-k="hand" aria-pressed="false" title="Mano: arrastra para desplazarte (o mantén Espacio)" aria-label="Mano: arrastra para desplazarte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v6M10 10.500V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.800 0-4.500-.9-6-2.300l-3.600-3.600a2 2 0 0 1 2.800-2.800L7 15"/></svg></button>
+    <span class="bzsep" aria-hidden="true"></span>
+    <button class="iconbtn" data-a="bzout" title="Alejar (Ctrl y rueda)" aria-label="Alejar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+    <button class="bzlabel" id="bzlabel" data-a="bzreset" title="Volver al 100%" aria-label="Restablecer zoom">100%</button>
+    <button class="iconbtn" data-a="bzin" title="Acercar (Ctrl y rueda)" aria-label="Acercar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
+  </div>
         <span class="sp" style="flex:1"></span>
         <button class="iconbtn" id="welcomebtn" data-a="welcomeopen" hidden aria-label="Mostrar guía de inicio" title="Mostrar guía de inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.4-1 .9-1 1.700M12 17h.01"/></svg></button>
         <button class="iconbtn" id="loosebtn" data-a="loosemenu" aria-label="Agregar módulo al workspace" title="Agregar módulo al workspace" aria-expanded="false" aria-controls="loosemenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M12 8.500v7M8.500 12h7"/></svg></button>
@@ -874,14 +885,6 @@ button:active:not(:disabled){transform:scale(.93)}
       </div>
     </div>
     <div class="board" id="board">
-      <div class="btools" role="toolbar" aria-label="Herramientas del tablero">
-        <button class="iconbtn" id="btool-ptr" data-a="btool" data-k="ptr" aria-pressed="true" title="Mover tarjetas" aria-label="Mover tarjetas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 7-6.200 2L11 19z"/></svg></button>
-        <button class="iconbtn" id="btool-hand" data-a="btool" data-k="hand" aria-pressed="false" title="Mano: arrastra para desplazarte (o mantén Espacio)" aria-label="Mano: arrastra para desplazarte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v6M10 10.500V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.800 0-4.500-.9-6-2.300l-3.600-3.600a2 2 0 0 1 2.800-2.800L7 15"/></svg></button>
-        <span class="bzsep" aria-hidden="true"></span>
-        <button class="iconbtn" data-a="bzout" title="Alejar (Ctrl y rueda)" aria-label="Alejar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button>
-        <button class="bzlabel" id="bzlabel" data-a="bzreset" title="Volver al 100%" aria-label="Restablecer zoom">100%</button>
-        <button class="iconbtn" data-a="bzin" title="Acercar (Ctrl y rueda)" aria-label="Acercar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
-      </div>
       <div class="bscroll" id="bscroll"><div class="bworld" id="bworld"><div class="binner" id="binner"></div></div></div>
     </div>
   </section>
@@ -1232,7 +1235,7 @@ function head(k,s){
   return '<div class="mod-head" data-mod="'+k+'"><button class="mh-grip" data-a="mgrip" aria-label="Arrastrar para reordenar" title="Arrastra para reordenar">'+ico("grip")+'</button>'+ico(k)+'<h3>'+TOOLNAME[k].n+'</h3><button class="mh-btn kbtn" data-a="kebab" data-ctx="mod" data-k="'+k+'" aria-haspopup="menu" aria-expanded="false" aria-label="Opciones del módulo '+TOOLNAME[k].n+'" title="Opciones">'+ico("dots")+'</button></div>'}
 /* ---------- módulos dentro de una tarea ---------- */
 var TASKMODS=["descripcion","nota","fecha","imagenes","links","adjuntos"];
-function taskOf(s,tid){var m=s&&mod(s,"tareas");if(!m)return null;for(var i=0;i<m.items.length;i++)if(m.items[i].id===tid)return m.items[i];return null}
+function taskOf(s,tid){if(!s)return null;for(var j=0;j<s.mods.length;j++){var m=s.mods[j];if(m.t!=="tareas")continue;for(var i=0;i<m.items.length;i++)if(m.items[i].id===tid)return m.items[i]}return null}
 function tmod(t,k){var a=(t&&t.mods)||[];for(var i=0;i<a.length;i++)if(a[i].t===k)return a[i];return null}
 function tmFilled(m){return m.t==="fecha"?!!m.v:(m.t==="descripcion"||m.t==="nota")?!!(m.text&&m.text.trim()):!!(m.items&&m.items.length)}
 function tmHTML(m){
@@ -1341,13 +1344,20 @@ function mergeMod(s,n){
   else if(n.items)ex.items=ex.items.concat(n.items);
   if(n.caption)ex.caption=ex.caption?ex.caption+"\n"+n.caption:n.caption;
 }
-function dropTask(s,tk){var tm=mod(s,"tareas");if(tm)tm.items=tm.items.filter(function(z){return z.id!==tk.id})}
+function dropTask(s,tk){s.mods.forEach(function(tm){if(tm.t==="tareas")tm.items=tm.items.filter(function(z){return z.id!==tk.id})})}
 function taskToModule(s,tk,to){
   if(s.loose)unloose(s);
   mergeMod(s,xfBuild(to,(tk.t||"").trim()));
   (tk.mods||[]).forEach(function(x){mergeMod(s,x)});
   dropTask(s,tk);sortMods(s);
   save();renderList();renderDetail(true);toast("Tarea transformada en "+TOOLNAME[to].n);
+}
+function taskToIdea(s,tk){
+  var child=!s.loose&&canHold(s.kind,"semilla");
+  dropTask(s,tk);if(child)ensureMod(s,"brotes");
+  var ns=newSeed(tk.t,child?s.id:null,"semilla");ns.ws=s.ws;ns.done=!!tk.done;(tk.mods||[]).forEach(function(x){ns.mods.push(x)});
+  save();renderList();renderDetail(true);
+  toast(child?"La tarea ahora es una idea dentro de este seed":"La tarea ahora es una idea independiente en la lista");
 }
 function taskToElement(s,tk){
   if(s.kind==="semilla"){toast(RULE.semilla+" Conviértela en proyecto para transformar tareas en elementos.");return}
@@ -1392,7 +1402,7 @@ function kbOpen(v){
       h=kbBack()+'<div class="label mh">Transformar en</div>'+TOOLS.filter(function(t){return t.k!=="tareas"&&t.k!=="brotes"}).map(function(t){return kbItem("tfgo",t.k,t.n,tid+' data-to="'+t.k+'"')}).join("")+
         kbItem("tfgo","brotes",TOOLNAME.brotes.n,tid+' data-to="brotes"'+(semi?' title="'+RULE.semilla+' Conviértela en proyecto."':''),semi?"off":"");
     }else{
-      h=kbItem("kbnav","plus","Agregar módulo",' data-v="add"',"",1)+kbItem("kbnav","swap","Transformar en",' data-v="xf"',"",1)+kbItem("tmove","move","Mover a…",tid)+kbItem("tdel","trash","Eliminar tarea",tid,"dng");
+      h=kbItem("kbnav","plus","Agregar módulo",' data-v="add"',"",1)+kbItem("kbnav","swap","Transformar en",' data-v="xf"',"",1)+kbItem("tmove","move","Mover a…",tid)+kbItem("t2idea","brotes","Convertir en idea",tid)+kbItem("tdel","trash","Eliminar tarea",tid,"dng");
     }
   }else{
     var k0=kb.k;
@@ -2527,6 +2537,7 @@ document.addEventListener("click",function(e){
     KMID=CTXM?CTXM.id:null;var tke=a.closest(".task");kb={a:a,sid:s.id,ctx:a.dataset.ctx,k:a.dataset.k,tid:tke?tke.dataset.tid:null};kbOpen("root");return;
   }
   if(act==="kbnav"){kbOpen(a.dataset.v);return}
+  if(act==="t2idea"){var tki=taskOf(s,a.dataset.tid);closeMenu();if(tki)taskToIdea(s,tki);return}
   if(act==="tmove"){var tkv=taskOf(s,a.dataset.tid);closeMenu();if(tkv)openTaskMove(s,tkv);return}
   if(act==="tmoveok"){doTaskMove();return}
   if(act==="xfmenu"){var wasx=a.getAttribute("aria-expanded")==="true";closeMenu();if(wasx)return;openXfMenu(a,s);return}
