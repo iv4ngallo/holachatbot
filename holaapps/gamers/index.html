@@ -219,6 +219,7 @@ a{color:inherit}
 
 <footer class="foot"><div class="wrap"><span>Hola Gamers, parte de Hola Apps.</span><a href="/holaapps/" style="color:#fff">Ver todas las herramientas</a></div></footer>
 
+<div id="aviso" class="msg o" role="status" hidden style="position:fixed;left:12px;right:12px;bottom:12px;max-width:460px;margin:0 auto;z-index:80;box-shadow:4px 4px 0 var(--edge)"></div>
 <script src="pwa.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../suite/config.js?v=4"></script>
@@ -273,8 +274,9 @@ $('#pn').addEventListener('click',function(e){
 pintar();
 
 /* ---------- instalar como app ---------- */
-function pintarInst(){var b=$('#inst'),s=window.GamersPWA?GamersPWA.estado():'instalada';b.classList.toggle('on',s==='lista')}
-if(window.GamersPWA){GamersPWA.alCambiar(pintarInst);pintarInst();$('#inst').addEventListener('click',function(){GamersPWA.instalar()})}
+var avT=null;function aviso(t){var a=$('#aviso');a.textContent=t;a.hidden=false;clearTimeout(avT);avT=setTimeout(function(){a.hidden=true},9000)}
+function pintarInst(){var b=$('#inst'),s=window.GamersPWA?GamersPWA.estado():'instalada';b.classList.toggle('on',s!=='instalada')}
+if(window.GamersPWA){GamersPWA.alCambiar(pintarInst);pintarInst();$('#inst').addEventListener('click',function(){GamersPWA.instalar().then(function(r){if(r==='manual')aviso(GamersPWA.pasos());else if(r==='accepted')aviso('Listo, Hola Gamers se está instalando.')})})}
 
 /* ---------- acceso con el sistema de usuarios de Hola Apps ---------- */
 var CFG=window.SUITE_CFG||{},sb=null,modo='login',recuperando=/(^|[#&?])type=recovery/.test(location.hash+location.search);
