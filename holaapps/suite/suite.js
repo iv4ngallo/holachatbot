@@ -33,7 +33,7 @@
   /* Apps que el usuario deshabilitó desde su perfil (user_metadata.apps_deshabilitadas). */
   function appsOff(u) { var m = (u && u.user_metadata) || {}; return Array.isArray(m.apps_deshabilitadas) ? m.apps_deshabilitadas.filter(function (x) { return typeof x === 'string'; }) : []; }
   Suite.appsOff = function () { return appsOff(Suite.user); };
-  var rutaPerfil = function (hash) { return new URL('../perfil/', location.href).pathname + (hash ? '#' + hash : ''); };
+  var rutaPerfil = function (hash) { return '/holaapps/perfil/' + (hash ? '#' + hash : ''); };
   var SIN_SERVICIO = 'No se pudo cargar el servicio de acceso. Recarga la página.';
 
   function msgError(e) {
@@ -93,7 +93,7 @@
     var pop = $('#suite-pop'); if (!pop) return;
     var off = appsOff(Suite.user), app = Suite.opts.app;
     pop.innerHTML = APPS.filter(function (a) { return off.indexOf(a.id) < 0; }).map(function (a) {
-      return '<a class="suite-app" role="menuitem" href="' + new URL('../' + a.id + '/', location.href).pathname + '"' + (a.id === app ? ' aria-current="page"' : '') + '>' +
+      return '<a class="suite-app" role="menuitem" href="' + '/holaapps/' + a.id + '/' + '"' + (a.id === app ? ' aria-current="page"' : '') + '>' +
         '<span class="suite-ico" style="background:' + a.color + '">' + svg(ICONS[a.id]) + '</span>' + a.nombre + '</a>';
     }).join('') + '<a class="suite-pop-mas" role="menuitem" href="' + rutaPerfil('') + '">' + (Suite.user ? 'Administrar mis apps' : 'Mi perfil') + '</a>';
   }
