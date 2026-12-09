@@ -14,9 +14,18 @@
 --deco:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='160' shape-rendering='crispEdges'%3E%3Cg fill='%23fff' opacity='.55'%3E%3Crect x='30' y='40' width='80' height='16'/%3E%3Crect x='46' y='24' width='48' height='16'/%3E%3Crect x='160' y='110' width='64' height='14'/%3E%3Crect x='172' y='96' width='40' height='14'/%3E%3C/g%3E%3C/svg%3E")}
 [data-theme=subte]{--sky:#0a1030;--panel:#1b2557;--panel2:#26337a;--text:#f1f3ff;--edge:#000;--muted:#b9c1ee;--red:#d8362c;--blue:#5aa2ff;--gold:#ffd23f;--green:#52d36b;--brick:#2d4fb3;--rail:#101845;--field:#0e1538;--btxt:#fff;
 --deco:radial-gradient(#ffffff55 1px,transparent 1.5px)}
+[data-theme=neon]{--sky:#07040f;--panel:#140a2a;--panel2:#22104a;--text:#f5f0ff;--edge:#ff2fd0;--muted:#c0b0ee;--red:#c2127f;--blue:#19f0ff;--gold:#f9f871;--green:#3dff9a;--brick:#4a1480;--rail:#0b0418;--field:#0c0620;--btxt:#fff;--decosz:44px 44px;--deco:linear-gradient(#ff2fd01f 1px,transparent 1px),linear-gradient(90deg,#19f0ff1a 1px,transparent 1px)}
+[data-theme=neon] .rb::after{background:#000;color:#fff;border-color:var(--edge)}
+[data-theme=neon] .card,[data-theme=neon] .mbox{box-shadow:6px 6px 0 var(--edge),0 0 22px #ff2fd066}
+[data-theme=neon] .right .card{box-shadow:4px 4px 0 var(--edge),0 0 16px #ff2fd044}
+[data-theme=neon] .sh,[data-theme=neon] .top h1,[data-theme=neon] .hero h2{text-shadow:0 0 10px #ff2fd0,2px 2px 0 #000}
+[data-theme=neon] .btn{box-shadow:0 4px 0 #000,0 0 14px #ff2fd088}
+[data-theme=neon] .btn.b,[data-theme=neon] .btn.k,[data-theme=neon] .chip.on,[data-theme=neon] .rx.on,[data-theme=neon] .vc{color:#08041a}
+[data-theme=neon] .lk{color:var(--blue)}
+[data-theme=neon] .bar i{background:repeating-linear-gradient(90deg,#3dff9a 0 8px,#19f0ff 8px 16px)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-body{background:var(--sky) var(--deco);background-size:260px 160px;font-family:var(--f2);font-size:15px;color:var(--text);overflow:hidden}
+body{background:var(--sky) var(--deco);background-size:var(--decosz,260px 160px);font-family:var(--f2);font-size:15px;color:var(--text);overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px dashed var(--blue);outline-offset:2px}
@@ -128,6 +137,10 @@ kbd{background:var(--panel2);border:2px solid var(--edge);padding:0 5px;font-fam
 .side{position:fixed;left:-100%;top:0;bottom:68px;width:min(86vw,300px);z-index:45;transition:left .2s}.app.sl .side{left:0}
 .mob{display:inline-flex}.top h1{font-size:10px}.hide-m{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.scrim{display:none}
+.xr{display:none;justify-content:flex-end}
+@media (max-width:1100px){.xr{display:flex}.app.sr .scrim{display:block;position:fixed;inset:0;background:#000b;z-index:44}}
+@media (max-width:760px){.app.sl .scrim{display:block;position:fixed;inset:0;background:#000b;z-index:44}}
 body.suite-on .app{height:calc(100vh - 44px)}
 body.suite-on .right,body.suite-on .side{top:44px}
 .fx{z-index:2147483100}
@@ -168,6 +181,7 @@ body.suite-on .right,body.suite-on .side{top:44px}
 <aside class="side" id="side" aria-label="Menu contextual"></aside>
 <main class="main" id="main"><header class="top" id="top"></header><section id="view" tabindex="-1"></section></main>
 <aside class="right" id="right" aria-label="Panel lateral"></aside>
+<div class="scrim" data-a="drawerx" aria-hidden="true"></div>
 </div>
 <div id="modal"></div><div id="toasts" role="status" aria-live="polite"></div><div class="fx" id="fx"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -269,15 +283,15 @@ railBtn('Muro social',ic('home'),v==='feed','data-a="go" data-k="feed"')+railBtn
 SERVERS.map(s=>railBtn(s.n,s.ab,v==='srv'&&ui.view.s===s.id,`data-a="go" data-k="srv" data-s="${s.id}" data-c="${firstText(s.id)}"`)).join('')}
 const li=(on,attrs,inner)=>`<button class="li${on?' on':''}" ${on?'aria-current="page"':''} ${attrs}>${inner}</button>`;
 function renderSide(){const V=ui.view;let h='';
-if(V.k==='srv'){const s=SRV[V.s];h=`<div class="sh">${esc(s.n)}</div><div class="sl"><h4>Canales de texto</h4>`+s.ch.filter(c=>c[1]==='t').map(c=>li(V.c===c[0],`data-a="go" data-k="srv" data-s="${s.id}" data-c="${c[0]}"`,ic('hash')+esc(c[0]))).join('')+`<h4>Canales de voz</h4>`+s.ch.filter(c=>c[1]==='v').map(c=>li(V.c===c[0],`data-a="go" data-k="srv" data-s="${s.id}" data-c="${c[0]}"`,ic('voice')+esc(c[0])+(ui.voice&&ui.voice.c===c[0]?'<span class="n">en vivo</span>':''))).join('')+`</div>`}
+if(V.k==='srv'){const s=SRV[V.s];h=`<div class="sh row"><span class="sp">${esc(s.n)}</span><button class="ib mob" data-a="drawerx" aria-label="Cerrar menú">${ic('close')}</button></div><div class="sl"><h4>Canales de texto</h4>`+s.ch.filter(c=>c[1]==='t').map(c=>li(V.c===c[0],`data-a="go" data-k="srv" data-s="${s.id}" data-c="${c[0]}"`,ic('hash')+esc(c[0]))).join('')+`<h4>Canales de voz</h4>`+s.ch.filter(c=>c[1]==='v').map(c=>li(V.c===c[0],`data-a="go" data-k="srv" data-s="${s.id}" data-c="${c[0]}"`,ic('voice')+esc(c[0])+(ui.voice&&ui.voice.c===c[0]?'<span class="n">en vivo</span>':''))).join('')+`</div>`}
 else{const n=[['feed','Muro social','home'],['forum','Foro','forum'],['match','Parceros','match'],['games','Mis juegos','pad'],['profile','Mi perfil','user']];
-h=`<div class="sh">HOLA GAMERS</div><div class="sl"><h4>Explorar</h4>`+n.map(([kk,l,i])=>li(V.k===kk||(kk==='forum'&&V.k==='thread'),`data-a="go" data-k="${kk}" ${kk==='profile'?'data-id="me"':''}`,ic(i)+l)).join('')+`<h4>Tus servidores</h4>`+SERVERS.map(s=>li(false,`data-a="go" data-k="srv" data-s="${s.id}" data-c="${firstText(s.id)}"`,`<b>${s.ab}</b>${esc(s.n)}`)).join('')+`</div>`}
+h=`<div class="sh row"><span class="sp">HOLA GAMERS</span><button class="ib mob" data-a="drawerx" aria-label="Cerrar menú">${ic('close')}</button></div><div class="sl"><h4>Explorar</h4>`+n.map(([kk,l,i])=>li(V.k===kk||(kk==='forum'&&V.k==='thread'),`data-a="go" data-k="${kk}" ${kk==='profile'?'data-id="me"':''}`,ic(i)+l)).join('')+`<h4>Tus servidores</h4>`+SERVERS.map(s=>li(false,`data-a="go" data-k="srv" data-s="${s.id}" data-c="${firstText(s.id)}"`,`<b>${s.ab}</b>${esc(s.n)}`)).join('')+`</div>`}
 if(ui.voice)h+=`<div class="vc">${ic('voice')}<span>Conectado a ${esc(ui.voice.c)}</span><button class="ib sp" style="flex:none" data-a="vleave">Salir</button></div>`;
 h+=`<div class="me"><div class="row" style="cursor:pointer" data-a="go" data-k="profile" data-id="me" tabindex="0" role="link">${avU('me',40)}<div><b>${esc(S.me.n)}</b><div class="mut">Nivel ${lvl()}</div></div></div><div class="bar" role="progressbar" aria-label="Experiencia" aria-valuenow="${S.xp%100}" aria-valuemin="0" aria-valuemax="100"><i style="width:${S.xp%100}%"></i></div><span class="mut">${S.xp%100}/100 XP para el siguiente nivel</span></div>`;
 $('#side').innerHTML=h}
 function title(){const V=ui.view;if(V.k==='feed')return'Muro social';if(V.k==='forum')return'Foro de la comunidad';if(V.k==='thread')return'Hilo del foro';if(V.k==='match')return'Parceros según tus gustos';if(V.k==='games')return'Mis juegos y plataformas';if(V.k==='profile')return V.id==='me'?'Mi perfil':'Perfil de '+U(V.id).n;if(V.k==='srv'){const c=SRV[V.s].ch.find(x=>x[0]===V.c);return SRV[V.s].n+' / '+(c[1]==='t'?'#':'')+c[0]}return''}
 function renderTop(){$('#top').innerHTML=`<button class="ib mob" data-a="drawer" data-d="sl" aria-label="Abrir menú">${ic('menu')}</button><h1>${esc(title())}</h1><button class="ib" data-a="pal" aria-label="Buscar (Ctrl + K)">${ic('search')}<span class="hide-m">Buscar <kbd>Ctrl K</kbd></span></button><button class="ib" data-a="snd" aria-pressed="${S.sound}" aria-label="${S.sound?'Silenciar efectos':'Activar efectos de sonido'}">${ic(S.sound?'voice':'mute')}</button><button class="ib" data-a="themes" aria-label="Cambiar tema">${ic('palette')}<span class="hide-m">Tema</span></button><button class="ib" data-a="help" aria-label="Ayuda">${ic('help')}</button><button class="ib mob r" data-a="drawer" data-d="sr" aria-label="Abrir panel lateral">${ic('people')}</button>`}
-function render(keep){const m=$('#main'),st=m.scrollTop;renderRail();renderSide();renderTop();$('#view').innerHTML=renderView();$('#right').innerHTML=renderRight();if(keep)m.scrollTop=st;afterRender()}
+function render(keep){const m=$('#main'),st=m.scrollTop;renderRail();renderSide();renderTop();$('#view').innerHTML=renderView();$('#right').innerHTML=`<div class="xr"><button class="ib" data-a="drawerx" aria-label="Cerrar panel">${ic('close')}Cerrar</button></div>`+renderRight();if(keep)m.scrollTop=st;afterRender()}
 
 /* ---------- Vistas: muro, comentarios, chat, voz ---------- */
 function renderView(){const V=ui.view;switch(V.k){case'feed':return vFeed();case'forum':return vForum();case'thread':return vThread();case'match':return vMatch();case'games':return vGames();case'profile':return vProfile();case'srv':return SRV[V.s].ch.find(c=>c[0]===V.c)[1]==='t'?vChat():vVoice()}return''}
@@ -360,7 +374,8 @@ function closeM(){$('#modal').innerHTML='';if(ui.lf&&ui.lf.focus)try{ui.lf.focus
 const mclose=`<div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn s g" data-a="closem">Cerrar</button></div>`;
 function confirmM(msg,fn){ui.cf=fn;modal(`<h2>¿Seguro?</h2><p>${esc(msg)}</p><div class="row"><button class="btn" data-a="cfyes">Sí, continuar</button><button class="btn g" data-a="closem">Cancelar</button></div>`)}
 const THEMES=[['cielo','Cielo Champiñón','Cielo azul, ladrillos y bloques de interrogación.',['#5c94fc','#d62b26','#fbd000']],['subte','Subterráneo','Cuevas oscuras con ladrillos azules y monedas.',['#0a1030','#2d4fb3','#ffd23f']]];
-function themesM(){modal(`<h2>Elige tu tema</h2>`+THEMES.map(t=>`<button class="tcard${S.theme===t[0]?' on':''}" data-a="tpick" data-t="${t[0]}"><span>${t[3].map(c=>`<span class="sq" style="background:${c}"></span>`).join('')}</span><span><b>${t[1]}</b>${S.theme===t[0]?' (activo)':''}<br><span class="mut">${t[2]}</span></span></button>`).join('')+['Neón Retro','Bosque Cozy'].map(n=>`<button class="tcard" disabled><span><b>${n}</b><br><span class="mut">Próximamente</span></span></button>`).join('')+mclose)}
+THEMES.push(['neon','Neón Arcade','Noche de arcade con magenta y cian brillantes.',['#07040f','#ff2fd0','#19f0ff']]);
+function themesM(){modal(`<h2>Elige tu tema</h2>`+THEMES.map(t=>`<button class="tcard${S.theme===t[0]?' on':''}" data-a="tpick" data-t="${t[0]}"><span>${t[3].map(c=>`<span class="sq" style="background:${c}"></span>`).join('')}</span><span><b>${t[1]}</b>${S.theme===t[0]?' (activo)':''}<br><span class="mut">${t[2]}</span></span></button>`).join('')+['Bosque Cozy'].map(n=>`<button class="tcard" disabled><span><b>${n}</b><br><span class="mut">Próximamente</span></span></button>`).join('')+mclose)}
 function helpM(){modal(`<h2>Ayuda rápida</h2><ul class="help"><li>Usa el menú de la izquierda para ir al muro, foro, parceros o tus servidores.</li><li>Presiona <kbd>Ctrl</kbd> + <kbd>K</kbd> para buscar cualquier cosa y saltar directo.</li><li>Reacciona con monedas, estrellas y hongos. Cada acción te da XP y puedes desbloquear insignias.</li><li>Si eliminas algo por error, aparece un aviso con el botón Deshacer.</li><li>Los datos son de ejemplo y se guardan solo en tu navegador. Las salas de voz y la importación de juegos son simulaciones.</li></ul><p class="mut">Diseño guiado por las <a href="https://www.nngroup.com/articles/ten-usability-heuristics/" target="_blank" rel="noopener" style="color:var(--blue)">10 heurísticas de usabilidad de Nielsen Norman Group</a>.</p>`+mclose)}
 function palM(){modal(`<div class="pal"><h2>Buscar y saltar</h2><input type="text" id="palq" placeholder="Escribe: foro, tema, un usuario, un canal..." aria-label="Buscar" autocomplete="off"><div id="pall"></div></div>`+mclose);palList('')}
 function palItems(){const a=[['Muro social',()=>go({k:'feed'})],['Foro',()=>go({k:'forum'})],['Parceros',()=>go({k:'match'})],['Mis juegos',()=>go({k:'games'})],['Mi perfil',()=>go({k:'profile',id:'me'})],['Cambiar tema',themesM],['Activar o silenciar sonido',()=>{S.sound=!S.sound;save();render(true)}],['Crear nuevo hilo',newtM]];
@@ -376,7 +391,7 @@ setTimeout(()=>{ui.typing=null;(S.msgs[key]=S.msgs[key]||[]).push({id:uid(),u:wh
 /* ---------- Acciones ---------- */
 const A={
 go(d){if($('#modal').firstChild)closeM();beep(SFX.click);const v={k:d.k};if(d.k==='srv'){v.s=d.s;v.c=d.c}if(d.k==='thread')v.id=d.id;if(d.k==='profile')v.id=d.id||'me';go(v)},
-drawer(d){const a=$('#app');a.classList.toggle(d.d)},
+drawer(d){const a=$('#app');a.classList.toggle(d.d)},drawerx(){$('#app').classList.remove('sl','sr')},
 snd(){S.sound=!S.sound;save();render(true);beep(SFX.coin)},themes:themesM,help:helpM,pal:palM,closem:closeM,
 tpick(d){setTheme(d.t);beep(SFX.coin);render(true);themesM()},
 cfyes(){const f=ui.cf;closeM();if(f)f()},
@@ -407,7 +422,7 @@ edit:editM,
 savep(){const n=$('#en').value.trim();if(!n)return merr('El nombre no puede estar vacío.');if(n.length<3)return merr('Usa al menos 3 caracteres en tu nombre.');S.me.n=n;S.me.bio=$('#eb').value.trim()||'Jugador sin bio, por ahora.';S.me.city=$('#ec').value;S.me.when=$('#ew').value;S.me.col=(document.querySelector('input[name=col]:checked')||{}).value||null;save();closeM();beep(SFX.coin);toast('Perfil actualizado.');render(true)},
 vjoin(d){ui.voice={s:d.s,c:d.c};ui.mute=false;beep(SFX.pipe);render(true)},vleave(){ui.voice=null;beep(SFX.pipe);render(true)},vmute(){ui.mute=!ui.mute;beep(SFX.click);render(true)}};
 document.addEventListener('click',e=>{const m=e.target.closest('.modal');if(m&&e.target===m){closeM();return}const el=e.target.closest('[data-a]');if(!el||el.tagName==='SELECT')return;const f=A[el.dataset.a];if(f)f(el.dataset)});
-document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();palM();return}if(e.key==='Escape'&&$('#modal').firstChild){closeM();return}
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();palM();return}if(e.key==='Escape'&&$('#modal').firstChild){closeM();return}if(e.key==='Escape'){const a=$('#app');if(a.classList.contains('sl')||a.classList.contains('sr')){a.classList.remove('sl','sr');return}}
 if(e.key==='Enter'&&e.target.id==='palq'&&ui.pal&&ui.pal[0]){e.preventDefault();const f=ui.pal[0];closeM();f[1]();return}
 if(e.key==='Enter'&&e.target.getAttribute&&e.target.getAttribute('role')==='link')e.target.click()});
 document.addEventListener('change',e=>{const d=e.target.dataset;if(d.a==='fm'){ui.fm[d.f]=e.target.value;render(true)}if(d.a==='fsort'){ui.fo.sort=e.target.value;render(true)}});
@@ -416,6 +431,7 @@ document.addEventListener('submit',e=>{if(e.target.dataset.f!=='msg')return;e.pr
 /* ---------- Inicio (con el acceso compartido de Hola Apps) ---------- */
 const STEAM_MSG={cancelado:'Cancelaste la conexión con Steam.',invalido:'No pudimos verificar tu inicio de sesión en Steam. Inténtalo de nuevo.',en_uso:'Esa cuenta de Steam ya está vinculada a otro usuario de Hola Apps.',error:'Algo salió mal al vincular Steam. Inténtalo de nuevo.'};
 let booted=null;
+addEventListener('resize',()=>{const a=$('#app');if(innerWidth>1100)a.classList.remove('sl','sr');else if(innerWidth>760)a.classList.remove('sl')});
 async function iniciar(user){if(booted===user.id)return;booted=user.id;KEY='hola-gamers-v1-'+user.id;S=load();
 if(!S.me.n||S.me.n==='Jugador 1')S.me.n=((user.user_metadata&&user.user_metadata.nombre)||(user.email||'Jugador').split('@')[0]).slice(0,20);
 document.body.dataset.theme=S.theme;S.games=[];render();
