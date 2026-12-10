@@ -96,6 +96,7 @@
       '<div class="suite-um" id="suite-um" role="menu" hidden>' +
         '<div class="suite-um-quien"><span class="suite-av suite-av-grande" id="suite-av-grande" aria-hidden="true"></span><div class="suite-um-txt"><strong id="suite-um-nombre"></strong><small id="suite-um-correo"></small></div></div>' +
         '<a class="suite-um-op" role="menuitem" id="suite-perfil" href="' + rutaPerfil('') + '">Mi perfil</a>' +
+        '<a class="suite-um-op" role="menuitem" id="suite-admin" href="/holaapps/admin/" hidden>Administrar</a>' +
         '<div class="suite-um-sep" role="separator"></div>' +
         '<button type="button" class="suite-um-op suite-um-salir" role="menuitem" id="suite-salir">Cerrar sesión</button>' +
       '</div>' +
@@ -162,6 +163,7 @@
     $('#suite-mail').textContent = nombreDe(u);
     $('#suite-um-nombre').textContent = nombreDe(u); $('#suite-um-correo').textContent = u.email || '';
     pintarAvatar($('#suite-av-mini'), u); pintarAvatar($('#suite-av-grande'), u);
+    var adm = $('#suite-admin'); if (adm) { adm.hidden = !esSuper(u); if (Suite.opts.app === 'admin') adm.setAttribute('aria-current', 'page'); }
     if (Suite.onUserChange) Suite.onUserChange(u);
   }
   /* El menú de usuario solo tiene Mi perfil y Cerrar sesión; las opciones propias de cada app viven en su pestaña del perfil. Se conserva por compatibilidad. */
@@ -313,8 +315,20 @@
     if (Suite.user && Suite.user.id === u.id) { Suite.user = u; pintarUsuario(); return; }
     if (recuperando) return;
     Suite.user = u; pintarUsuario(); ocultar();
+    refrescarPermisos();
     if (bloqueada()) return;
     if (Suite.opts.onUser) Suite.opts.onUser(u, Suite.sb);
+  }
+  /* La sesión guardada puede traer permisos viejos (app_metadata). Se piden una vez al servidor para que, por ejemplo, el superadmin vea "Administrar" sin volver a iniciar sesión. */
+  var permisosPedidos = false;
+  function refrescarPermisos() {
+    if (permisosPedidos || !Suite.sb) return; permisosPedidos = true;
+    Suite.sb.auth.getUser().then(function (r) {
+      var n = r && r.data && r.data.user; if (!n || !Suite.user || n.id !== Suite.user.id) return;
+      if (JSON.stringify(n.app_metadata || {}) === JSON.stringify(Suite.user.app_metadata || {})) return;
+      Suite.user = n; pintarUsuario();
+      if (Suite.opts.onPermisos) Suite.opts.onPermisos(n);
+    }).catch(function () {});
   }
   function salir() {
     if (!Suite.user) return;
