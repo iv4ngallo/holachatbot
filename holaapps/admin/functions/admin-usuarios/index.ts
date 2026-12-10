@@ -1,5 +1,5 @@
 // Hola Apps · función "admin-usuarios" (Supabase Edge Function). Solo para el superadmin de Hola Gamers.
-// Acciones: listar, crear, editar, clave, bloquear, reactivar, apps, rol, eliminar, registro.
+// Acciones: listar, crear, editar, avatar, clave, bloquear, reactivar, apps, rol, eliminar, registro.
 // verify_jwt = false: el JWT se valida aquí y se comprueba en la base que quien llama sea superadmin.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
   try { b = await req.json(); } catch { return json(req, { error: "Solicitud inválida." }, 400); }
   const id = b.id;
   const accion = String(b.accion || "");
-  const necesitaId = ["editar", "clave", "bloquear", "reactivar", "apps", "rol", "eliminar"].includes(accion);
+  const necesitaId = ["editar", "avatar", "clave", "bloquear", "reactivar", "apps", "rol", "eliminar"].includes(accion);
   if (necesitaId && !isUuid(id)) return json(req, { error: "Usuario inválido." }, 400);
   const protegido = necesitaId && id === yo && ["bloquear", "rol", "eliminar", "apps"].includes(accion);
   if (protegido) return json(req, { error: "No puedes hacer eso sobre tu propia cuenta." }, 400);
@@ -69,6 +69,7 @@ Deno.serve(async (req) => {
           const m = (u.user_metadata ?? {}) as Record<string, unknown>, a = (u.app_metadata ?? {}) as Record<string, unknown>;
           usuarios.push({
             id: u.id, correo: u.email ?? "", nombre: (m.nombre as string) || "", avatar: typeof m.avatar_url === "string" ? m.avatar_url : "",
+            avatar_icono: typeof m.avatar_icono === "string" ? m.avatar_icono : "", avatar_color: typeof m.avatar_color === "string" ? m.avatar_color : "",
             creado: u.created_at, ultimo: u.last_sign_in_at ?? null, confirmado: !!u.email_confirmed_at,
             bloqueado: !!u.banned_until && new Date(u.banned_until).getTime() > Date.now(),
             apps_off: Array.isArray(m.apps_deshabilitadas) ? m.apps_deshabilitadas : [],
@@ -105,6 +106,26 @@ Deno.serve(async (req) => {
       if (error) return json(req, { error: msg(error) }, 400);
       await admin.from("perfiles").update({ ...(patch.email ? { email: patch.email } : {}), ...(b.nombre !== undefined ? { nombre: nombreOk(b.nombre) } : {}) }).eq("id", id as string);
       await log(yo, "editar", id as string, objetivo!.email, { correo: patch.email, nombre: b.nombre });
+      return json(req, { ok: true });
+    }
+    case "avatar": {
+      // Ícono y color de la librería de la suite (suite.js valida que existan al pintarlos). quitarFoto borra la foto subida.
+      const icono = b.icono == null || b.icono === "" ? null : String(b.icono), color = b.color == null || b.color === "" ? null : String(b.color);
+      if (icono !== null && !/^[a-z0-9-]{1,32}$/.test(icono)) return json(req, { error: "Ícono inválido." }, 400);
+      if (color !== null && !/^#[0-9a-f]{6}$/i.test(color)) return json(req, { error: "Color inválido." }, 400);
+      const { data: cur } = await admin.auth.admin.getUserById(id as string);
+      const m = { ...(cur?.user?.user_metadata ?? {}) } as Record<string, unknown>;
+      const vieja = typeof m.avatar_url === "string" ? m.avatar_url : "";
+      m.avatar_icono = icono; m.avatar_color = color;
+      if (b.quitarFoto === true) m.avatar_url = "";
+      const { error } = await admin.auth.admin.updateUserById(id as string, { user_metadata: m });
+      if (error) return json(req, { error: msg(error) }, 400);
+      if (b.quitarFoto === true && vieja) {
+        const k = "/storage/v1/object/public/avatars/", i = vieja.indexOf(k);
+        const ruta = i < 0 ? "" : decodeURIComponent(vieja.slice(i + k.length).split("?")[0]);
+        if (ruta.startsWith(id + "/")) await admin.storage.from("avatars").remove([ruta]);
+      }
+      await log(yo, "avatar", id as string, objetivo!.email, { icono, color, quitarFoto: b.quitarFoto === true });
       return json(req, { ok: true });
     }
     case "clave": {

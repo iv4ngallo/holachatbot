@@ -68,3 +68,19 @@ a.suite-um-op{text-decoration:none}
 .suite-pop-mas:focus-visible{outline:2px solid #8ab4f8;outline-offset:2px}
 .suite-bloqueo{position:fixed;left:0;right:0;bottom:0;top:44px;z-index:100000;background:#0b0b0f;display:grid;place-items:center;padding:16px;overflow:auto;font-family:"Segoe UI",system-ui,-apple-system,sans-serif}
 .suite-bloqueo .suite-ok{display:flex;align-items:center;justify-content:center;text-decoration:none}
+/* Sky Port solo para el superadmin */
+.suite-sky[hidden]{display:none!important}
+/* Avatar con ícono */
+.suite-av-ico{width:62%;height:62%;display:block}
+.suite-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Selector de ícono y color del avatar */
+.suite-avsel fieldset{border:0;margin:0 0 12px;padding:0;min-width:0}
+.suite-avsel legend{font-weight:700;font-size:14px;margin-bottom:6px;padding:0}
+.suite-avsel-colores,.suite-avsel-iconos{display:flex;flex-wrap:wrap;gap:6px}
+.suite-avsel-op{position:relative;display:inline-flex;cursor:pointer}
+.suite-avsel-op input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.suite-avsel-color,.suite-avsel-ico{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;border:3px solid transparent;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.suite-avsel-ico svg{width:22px;height:22px}
+.suite-avsel-op:hover .suite-avsel-color,.suite-avsel-op:hover .suite-avsel-ico{transform:scale(1.06)}
+.suite-avsel-op input:checked+span{border-color:#fff;box-shadow:0 0 0 3px #14161f}
+.suite-avsel-op input:focus-visible+span{outline:3px solid #6b7cff;outline-offset:3px}
