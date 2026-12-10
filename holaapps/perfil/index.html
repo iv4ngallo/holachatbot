@@ -183,7 +183,7 @@ dialog p{margin:0 0 12px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../suite/config.js?v=4"></script>
-<script src="../suite/suite.js?v=18"></script>
+<script src="../suite/suite.js?v=19"></script>
 <script>
 (function () {
   'use strict';
@@ -206,7 +206,8 @@ dialog p{margin:0 0 12px}
   var IDIOMAS = [['es-CO', 'Español (Colombia)'], ['es', 'Español'], ['en', 'English']];
 
   var sb = null, user = null, pestana = 'general', datosApp = {}, montado = false, tareaAvatar = false;
-  var apps = function () { return Suite.APPS; };
+  /* Solo las apps con pestaña en el perfil (INFO). El panel de administración (soloSuper) y cualquier app sin INFO quedan por fuera para no romper la página. */
+  var apps = function () { return Suite.APPS.filter(function (a) { return !a.soloSuper && INFO[a.id]; }); };
   var meta = function () { return (user && user.user_metadata) || {}; };
   var off = function () { return Suite.appsOff(); };
   var nombreApp = function (id) { var a = apps().filter(function (x) { return x.id === id; })[0]; return a ? a.nombre : id; };
