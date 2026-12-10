@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Administración · Hola Apps</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2b3a8c">
+<link rel="stylesheet" href="../suite/suite.css?v=8">
+<style>
+:root{--bg:#f4f5f9;--card:#fff;--ink:#14161f;--mut:#5a6075;--line:#dfe2ec;--acc:#2b3a8c;--acc2:#e8ebfb;--ok:#14733b;--okb:#dcf5e6;--bad:#a4161a;--badb:#fde4e4;--warn:#8a5a00;--warnb:#fff0cf;--r:12px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #6b7cff;outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 18px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px}
+.st b{display:block;font-size:24px;line-height:1.2}
+.st span{color:var(--mut);font-size:13px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.bar .sp{flex:1}
+.inp{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:#fff;width:100%}
+.bar .inp{width:auto;flex:1;min-width:200px}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);background:#fff;border-radius:10px;font-weight:600}
+.btn:hover{background:var(--acc2)}
+.btn.p{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.p:hover{background:#222f73}
+.btn.d{background:var(--bad);color:#fff;border-color:var(--bad)}
+.btn.s{min-height:36px;padding:0 12px;font-size:14px}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.tabs{display:flex;gap:6px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;padding:10px 14px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent;min-height:44px}
+.tabs button[aria-selected=true]{color:var(--acc);border-bottom-color:var(--acc)}
+.lista{display:grid;gap:8px}
+.u{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.av{width:44px;height:44px;border-radius:50%;background:var(--acc2);color:var(--acc);display:grid;place-items:center;font-weight:800;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.u .n{font-weight:700;overflow-wrap:anywhere}
+.u .m{color:var(--mut);font-size:14px;overflow-wrap:anywhere}
+.u .x{color:var(--mut);font-size:12.5px;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--acc2);color:var(--acc)}
+.chip.ok{background:var(--okb);color:var(--ok)}.chip.bad{background:var(--badb);color:var(--bad)}.chip.warn{background:var(--warnb);color:var(--warn)}
+.vacio{background:var(--card);border:1px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center;color:var(--mut)}
+.reg{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;margin-bottom:8px;font-size:14px}
+.reg time{color:var(--mut);font-size:12.5px;display:block}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0009}
+.dh{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:1}
+.dh h2{margin:0;font-size:18px;flex:1;overflow-wrap:anywhere}
+.db{padding:6px 18px 18px}
+.sec{padding:14px 0;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.sec h3{margin:0 0 8px;font-size:15px}
+.f{display:block;margin-bottom:10px}
+.f span{display:block;font-size:13px;font-weight:700;margin-bottom:3px}
+.ap{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+.ap label{display:flex;gap:8px;align-items:center;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.ap input{width:18px;height:18px}
+.msg{padding:10px 12px;border-radius:10px;margin:0 0 10px;font-size:14px;font-weight:600}
+.msg.e{background:var(--badb);color:var(--bad)}.msg.o{background:var(--okb);color:var(--ok)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ayuda{color:var(--mut);font-size:13px;margin:4px 0 8px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#14161f;color:#fff;padding:10px 16px;border-radius:10px;z-index:90;max-width:calc(100vw - 24px)}
+.rest{max-width:520px;margin:60px auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:28px;text-align:center}
+@media (max-width:560px){.u{grid-template-columns:44px minmax(0,1fr)}.u .acc{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<main class="wrap" id="app" aria-live="polite"><p class="sub">Cargando…</p></main>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg" aria-labelledby="dt"></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../suite/config.js?v=4"></script>
+<script src="../suite/suite.js?v=17"></script>
+<script src="pwa.js"></script>
+<script>
+(function () {
+'use strict';
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+var NOMBRES = {}; (window.Suite && Suite.APPS || []).forEach(function (a) { NOMBRES[a.id] = a.nombre; });
+var st = { users: [], apps: [], q: '', f: 'todos', tab: 'usuarios', reg: null, cargando: true, error: '', sel: null };
+
+function fecha(t, conHora) { if (!t) return 'Nunca'; var d = new Date(t); if (isNaN(d)) return '—'; return d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) + (conHora ? ', ' + d.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) : ''); }
+function toast(t) { var e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { e.hidden = true; }, 4500); }
+
+/* Llamada a la función segura del servidor. Devuelve { ok, ... } o lanza Error con un mensaje claro. */
+function llamar(accion, datos) {
+  return Suite.sb.functions.invoke('admin-usuarios', { body: Object.assign({ accion: accion }, datos || {}) }).then(function (r) {
+    if (r.error) {
+      var c = r.error.context;
+      if (c && typeof c.json === 'function') return c.json().then(function (j) { throw new Error(j && j.error || 'No se pudo completar la acción.'); }, function () { throw new Error('No se pudo completar la acción.'); });
+      throw new Error('No hay conexión con el servicio. Inténtalo de nuevo.');
+    }
+    if (!r.data || r.data.error) throw new Error((r.data && r.data.error) || 'No se pudo completar la acción.');
+    return r.data;
+  });
+}
+
+function cargar() {
+  st.cargando = true; st.error = ''; pintar();
+  return llamar('listar').then(function (d) { st.users = d.usuarios; st.apps = d.apps; st.cargando = false; pintar(); }).catch(function (e) { st.cargando = false; st.error = e.message; pintar(); });
+}
+function cargarRegistro() {
+  return llamar('registro').then(function (d) { st.reg = d.registro; pintar(); }).catch(function (e) { st.reg = []; toast(e.message); pintar(); });
+}
+
+function filtrar() {
+  var q = st.q.trim().toLowerCase();
+  return st.users.filter(function (u) {
+    if (q && (u.correo + ' ' + u.nombre + ' ' + u.nombre_gamers).toLowerCase().indexOf(q) < 0) return false;
+    if (st.f === 'bloqueados') return u.bloqueado;
+    if (st.f === 'activos') return !u.bloqueado;
+    if (st.f === 'sinconfirmar') return !u.confirmado;
+    if (st.f === 'admins') return u.rol !== 'miembro';
+    return true;
+  }).sort(function (a, b) { return (b.ultimo || b.creado || '').localeCompare(a.ultimo || a.creado || ''); });
+}
+function nombreDe(u) { return u.nombre || u.nombre_gamers || (u.correo || '').split('@')[0] || 'Sin nombre'; }
+function avatar(u) { var ini = nombreDe(u).trim().charAt(0).toUpperCase() || '?'; return '<span class="av" aria-hidden="true">' + (/^https:\/\//.test(u.avatar) ? '<img src="' + esc(u.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : esc(ini)) + '</span>'; }
+function chips(u) {
+  var c = [];
+  if (u.rol === 'superadmin') c.push('<span class="chip">Superadmin</span>'); else if (u.rol === 'admin') c.push('<span class="chip">Admin de Gamers</span>');
+  if (u.bloqueado) c.push('<span class="chip bad">Bloqueado</span>');
+  if (!u.confirmado) c.push('<span class="chip warn">Correo sin confirmar</span>');
+  if (u.apps_bloq.length) c.push('<span class="chip warn">' + u.apps_bloq.length + (u.apps_bloq.length === 1 ? ' app bloqueada' : ' apps bloqueadas') + '</span>');
+  return c.length ? '<div class="chips">' + c.join('') + '</div>' : '';
+}
+
+function pintar() {
+  var a = $('#app'), t = st.users, h = '';
+  h += '<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h1>Administración de Hola Apps</h1><p class="sub">Gestiona las cuentas de toda la suite. Cada acción queda en el registro.</p></div>' + (AdminPWA.estado() === 'instalada' ? '' : '<button class="btn s" data-a="pwa">Instalar app</button>') + '</div>';
+  if (st.cargando && !t.length) { a.innerHTML = h + '<p class="sub" role="status">Cargando usuarios…</p>'; return; }
+  if (st.error) { a.innerHTML = h + '<div class="msg e" role="alert">' + esc(st.error) + '</div><button class="btn p" data-a="recargar">Reintentar</button>'; return; }
+  var bl = t.filter(function (u) { return u.bloqueado; }).length, sc = t.filter(function (u) { return !u.confirmado; }).length;
+  var sem = Date.now() - 7 * 864e5, act = t.filter(function (u) { return u.ultimo && new Date(u.ultimo).getTime() > sem; }).length;
+  h += '<div class="stats"><div class="st"><b>' + t.length + '</b><span>Usuarios</span></div><div class="st"><b>' + act + '</b><span>Activos esta semana</span></div><div class="st"><b>' + bl + '</b><span>Bloqueados</span></div><div class="st"><b>' + sc + '</b><span>Sin confirmar correo</span></div></div>';
+  h += '<div class="tabs" role="tablist"><button role="tab" aria-selected="' + (st.tab === 'usuarios') + '" data-a="tab" data-t="usuarios">Usuarios</button><button role="tab" aria-selected="' + (st.tab === 'registro') + '" data-a="tab" data-t="registro">Registro de acciones</button></div>';
+  if (st.tab === 'registro') {
+    if (!st.reg) { cargarRegistro(); h += '<p class="sub" role="status">Cargando registro…</p>'; }
+    else if (!st.reg.length) h += '<div class="vacio">Aún no hay acciones registradas.</div>';
+    else {
+      var porId = {}; t.forEach(function (u) { porId[u.id] = u; });
+      h += st.reg.map(function (r) { var quien = porId[r.por] ? nombreDe(porId[r.por]) : 'Superadmin'; return '<div class="reg"><b>' + esc(ACC[r.accion] || r.accion) + '</b> · ' + esc(r.correo || 'usuario eliminado') + '<time>' + esc(quien) + ' · ' + esc(fecha(r.creado_en, true)) + '</time></div>'; }).join('');
+    }
+    a.innerHTML = h; return;
+  }
+  var l = filtrar();
+  h += '<div class="bar"><label class="sr" for="q" style="position:absolute;left:-999px">Buscar usuario</label><input class="inp" id="q" type="search" placeholder="Buscar por nombre o correo" value="' + esc(st.q) + '" autocomplete="off">' +
+    '<select class="inp" id="fl" aria-label="Filtrar usuarios" style="width:auto;flex:none">' + [['todos', 'Todos'], ['activos', 'Activos'], ['bloqueados', 'Bloqueados'], ['sinconfirmar', 'Sin confirmar'], ['admins', 'Con rol de admin']].map(function (o) { return '<option value="' + o[0] + '"' + (st.f === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+    '<button class="btn p" data-a="nuevo">Nuevo usuario</button></div>';
+  h += '<p class="ayuda" aria-live="polite">' + l.length + (l.length === 1 ? ' usuario' : ' usuarios') + (st.q || st.f !== 'todos' ? ' con este filtro' : '') + '</p>';
+  h += l.length ? '<div class="lista">' + l.map(function (u) {
+    return '<div class="u">' + avatar(u) + '<div><div class="n">' + esc(nombreDe(u)) + '</div><div class="m">' + esc(u.correo) + '</div><div class="x">Registro: ' + esc(fecha(u.creado)) + ' · Último ingreso: ' + esc(fecha(u.ultimo)) + '</div>' + chips(u) + '</div><div class="acc"><button class="btn s" data-a="gestionar" data-id="' + esc(u.id) + '" aria-label="Gestionar a ' + esc(nombreDe(u)) + '">Gestionar</button></div></div>';
+  }).join('') + '</div>' : '<div class="vacio">' + (t.length ? 'Ningún usuario coincide con tu búsqueda.' : 'Aún no hay usuarios.') + '</div>';
+  var q = $('#q'); var foco = q && document.activeElement === q;
+  a.innerHTML = h;
+  if (foco) { var n = $('#q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
+}
+var ACC = { crear: 'Creó la cuenta', editar: 'Editó datos', clave: 'Cambió la contraseña', bloquear: 'Bloqueó la cuenta', reactivar: 'Reactivó la cuenta', apps: 'Cambió el acceso a apps', rol: 'Cambió el rol en Gamers', eliminar: 'Eliminó la cuenta' };
+
+/* ---------- diálogo ---------- */
+function abrir(html) { var d = $('#dlg'); d.innerHTML = html; if (!d.open) d.showModal(); var f = d.querySelector('[autofocus],input,button.btn'); if (f) f.focus(); }
+function cerrar() { var d = $('#dlg'); if (d.open) d.close(); }
+function aviso(texto, ok) { var m = $('#dlg .msg'); if (!m) { toast(texto); return; } m.className = 'msg ' + (ok ? 'o' : 'e'); m.textContent = texto; m.hidden = false; m.setAttribute('role', ok ? 'status' : 'alert'); }
+function cab(t) { return '<div class="dh"><h2 id="dt">' + t + '</h2><button class="btn s" data-a="cerrar" aria-label="Cerrar">Cerrar</button></div>'; }
+$('#dlg').setAttribute('aria-labelledby', 'dt');
+
+function formNuevo() {
+  abrir(cab('Nuevo usuario') + '<form class="db" id="fn" novalidate><div class="msg e" hidden></div>' +
+    '<label class="f"><span>Correo</span><input class="inp" id="nc" type="email" autocomplete="off" placeholder="persona@ejemplo.com" autofocus></label>' +
+    '<label class="f"><span>Nombre (opcional)</span><input class="inp" id="nn" type="text" maxlength="60" autocomplete="off"></label>' +
+    '<label class="f"><span>Contraseña inicial (mínimo 8 caracteres)</span><input class="inp" id="np" type="text" autocomplete="off" value="' + esc(genClave()) + '"></label>' +
+    '<p class="ayuda">La cuenta queda con el correo ya confirmado. Comparte la contraseña por un canal seguro y pídele a la persona que la cambie.</p>' +
+    '<div class="row"><button class="btn p" type="submit">Crear usuario</button><button class="btn" type="button" data-a="cerrar">Cancelar</button></div></form>');
+}
+function genClave() { var c = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', o = '', r = new Uint32Array(12); crypto.getRandomValues(r); for (var i = 0; i < 12; i++) o += c[r[i] % c.length]; return o; }
+
+function gestionar(id) {
+  var u = st.users.filter(function (x) { return x.id === id; })[0]; if (!u) return; st.sel = id;
+  var yo = u.id === Suite.user.id, sup = u.rol === 'superadmin', prot = yo || sup;
+  var off = u.apps_bloq;
+  abrir(cab(esc(nombreDe(u))) + '<div class="db"><div class="msg" hidden></div>' +
+    '<div class="sec"><div class="row">' + avatar(u) + '<div><div>' + esc(u.correo) + '</div><div class="ayuda" style="margin:0">Registro: ' + esc(fecha(u.creado)) + ' · Último ingreso: ' + esc(fecha(u.ultimo, true)) + '</div></div></div>' + chips(u) + '</div>' +
+    '<form class="sec" id="fe" novalidate><h3>Datos de la cuenta</h3><label class="f"><span>Nombre</span><input class="inp" id="en" type="text" maxlength="60" value="' + esc(u.nombre) + '"></label><label class="f"><span>Correo</span><input class="inp" id="ec" type="email" value="' + esc(u.correo) + '"></label><button class="btn p s" type="submit">Guardar datos</button></form>' +
+    (prot && yo ? '<div class="sec"><p class="ayuda">Esta es tu cuenta de superadmin. Por seguridad no puedes bloquearla, eliminarla ni cambiar tu acceso desde aquí.</p></div>' :
+    '<form class="sec" id="fa" novalidate><h3>Acceso a las apps</h3><p class="ayuda">Marca las apps que esta persona puede usar. Las desmarcadas quedan bloqueadas aunque ella intente habilitarlas.</p><div class="ap">' +
+      st.apps.map(function (a) { return '<label><input type="checkbox" name="ap" value="' + esc(a) + '"' + (off.indexOf(a) < 0 ? ' checked' : '') + '>' + esc(NOMBRES[a] || a) + '</label>'; }).join('') + '</div><button class="btn p s" type="submit" style="margin-top:10px">Guardar acceso</button></form>') +
+    '<form class="sec" id="fc" novalidate><h3>Contraseña</h3><label class="f"><span>Nueva contraseña (mínimo 8 caracteres)</span><div class="row"><input class="inp" id="cp" type="text" autocomplete="off" style="flex:1"><button class="btn s" type="button" data-a="gen">Generar</button></div></label><button class="btn s" type="submit">Establecer contraseña</button></form>' +
+    (prot ? '' : '<div class="sec"><h3>Rol en Hola Gamers</h3><div class="row"><select class="inp" id="rl" style="width:auto"><option value="miembro"' + (u.rol === 'miembro' ? ' selected' : '') + '>Miembro</option><option value="admin"' + (u.rol === 'admin' ? ' selected' : '') + '>Admin (modera y gestiona servidores)</option></select><button class="btn s" data-a="rol" data-id="' + esc(u.id) + '">Guardar rol</button></div></div>' +
+    '<div class="sec"><h3>Zona delicada</h3><div class="row"><button class="btn s" data-a="' + (u.bloqueado ? 'reactivar' : 'bloquear') + '" data-id="' + esc(u.id) + '">' + (u.bloqueado ? 'Reactivar cuenta' : 'Bloquear cuenta') + '</button><button class="btn s d" data-a="pedirElim" data-id="' + esc(u.id) + '">Eliminar usuario</button></div><p class="ayuda">Bloquear impide iniciar sesión; si la persona ya tiene una sesión abierta, puede seguir hasta por una hora. Eliminar borra la cuenta y todos sus datos de todas las apps y no se puede deshacer.</p></div>') + '</div>');
+}
+function pedirElim(id) {
+  var u = st.users.filter(function (x) { return x.id === id; })[0]; if (!u) return;
+  abrir(cab('Eliminar usuario') + '<form class="db" id="fd" data-id="' + esc(id) + '" novalidate><div class="msg e" hidden></div><p>Vas a eliminar a <b>' + esc(nombreDe(u)) + '</b> (' + esc(u.correo) + ') y todos sus datos en las apps de la suite. <b>No se puede deshacer.</b></p><label class="f"><span>Escribe el correo para confirmar</span><input class="inp" id="dc" type="email" autocomplete="off" autofocus placeholder="' + esc(u.correo) + '"></label><div class="row"><button class="btn d" type="submit">Eliminar definitivamente</button><button class="btn" type="button" data-a="volver" data-id="' + esc(id) + '">Cancelar</button></div></form>');
+}
+
+function accion(btn, a, id, extra, okMsg, despues) {
+  if (btn) btn.disabled = true;
+  return llamar(a, Object.assign({ id: id }, extra || {})).then(function () { toast(okMsg); return cargar().then(function () { st.reg = null; if (despues) despues(); }); }).catch(function (e) { aviso(e.message, false); }).then(function () { if (btn) btn.disabled = false; });
+}
+
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-a]'); if (!b) return; var a = b.getAttribute('data-a'), id = b.getAttribute('data-id');
+  if (a === 'recargar') cargar();
+  else if (a === 'tab') { st.tab = b.getAttribute('data-t'); if (st.tab === 'registro') st.reg = null; pintar(); }
+  else if (a === 'nuevo') formNuevo();
+  else if (a === 'gestionar' || a === 'volver') gestionar(id);
+  else if (a === 'cerrar') cerrar();
+  else if (a === 'pwa') { AdminPWA.instalar().then(function (r) { if (r === 'manual') abrir(cab('Instalar la app') + '<div class="db"><p>' + esc(AdminPWA.pasos()) + '</p><button class="btn p" data-a="cerrar">Entendido</button></div>'); else if (r === 'accepted') toast('Instalando…'); pintar(); }); }
+  else if (a === 'gen') { $('#cp').value = genClave(); }
+  else if (a === 'bloquear') { if (confirm('¿Bloquear esta cuenta? No podrá iniciar sesión en ninguna app de Hola Apps.')) accion(b, 'bloquear', id, {}, 'Cuenta bloqueada.', function () { gestionar(id); }); }
+  else if (a === 'reactivar') accion(b, 'reactivar', id, {}, 'Cuenta reactivada.', function () { gestionar(id); });
+  else if (a === 'rol') accion(b, 'rol', id, { rol: $('#rl').value }, 'Rol actualizado.', function () { gestionar(id); });
+  else if (a === 'pedirElim') pedirElim(id);
+});
+document.addEventListener('input', function (e) { if (e.target.id === 'q') { st.q = e.target.value; pintar(); } });
+document.addEventListener('change', function (e) { if (e.target.id === 'fl') { st.f = e.target.value; pintar(); } });
+document.addEventListener('submit', function (e) {
+  e.preventDefault(); var f = e.target, btn = f.querySelector('[type=submit]');
+  if (f.id === 'fn') {
+    var c = $('#nc').value.trim(), p = $('#np').value;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c)) return aviso('Escribe un correo válido.', false);
+    if (p.length < 8) return aviso('La contraseña debe tener al menos 8 caracteres.', false);
+    btn.disabled = true; llamar('crear', { correo: c, nombre: $('#nn').value, clave: p }).then(function () { toast('Usuario creado.'); return cargar().then(function () { st.reg = null; cerrar(); }); }).catch(function (x) { aviso(x.message, false); btn.disabled = false; });
+  } else if (f.id === 'fe') {
+    var c2 = $('#ec').value.trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c2)) return aviso('Escribe un correo válido.', false);
+    accion(btn, 'editar', st.sel, { nombre: $('#en').value, correo: c2 }, 'Datos guardados.', function () { gestionar(st.sel); });
+  } else if (f.id === 'fa') {
+    var marcadas = [].slice.call(f.querySelectorAll('input[name=ap]')).filter(function (i) { return !i.checked; }).map(function (i) { return i.value; });
+    accion(btn, 'apps', st.sel, { bloqueadas: marcadas }, 'Acceso actualizado.', function () { gestionar(st.sel); });
+  } else if (f.id === 'fc') {
+    var p2 = $('#cp').value; if (p2.length < 8) return aviso('La contraseña debe tener al menos 8 caracteres.', false);
+    accion(btn, 'clave', st.sel, { clave: p2 }, 'Contraseña actualizada.', function () { gestionar(st.sel); });
+  } else if (f.id === 'fd') {
+    var id = f.getAttribute('data-id'), u = st.users.filter(function (x) { return x.id === id; })[0];
+    if (!u || $('#dc').value.trim().toLowerCase() !== u.correo.toLowerCase()) return aviso('El correo no coincide. Escríbelo exactamente igual.', false);
+    accion(btn, 'eliminar', id, { confirmar: $('#dc').value.trim() }, 'Usuario eliminado.', cerrar);
+  }
+});
+
+AdminPWA.alCambiar(function () { if (st.users.length) pintar(); });
+function restringido(t, d) { $('#app').innerHTML = '<div class="rest"><h1>' + t + '</h1><p class="sub">' + d + '</p><a class="btn p" href="/holaapps/" style="display:inline-flex;align-items:center;text-decoration:none">Ir a Hola Apps</a></div>'; }
+Suite.init({
+  app: 'admin', gate: true,
+  onUser: function (user) {
+    if (!Suite.esSuper()) { restringido('Acceso restringido', 'Este panel es solo para el superadmin de Hola Apps.'); return; }
+    cargar();
+  },
+  onLogout: function () { st.users = []; st.reg = null; $('#app').innerHTML = '<p class="sub">Sesión cerrada.</p>'; }
+});
+})();
+</script>
+</body>
+</html>
