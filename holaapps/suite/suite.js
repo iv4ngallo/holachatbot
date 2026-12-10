@@ -328,7 +328,7 @@
       if (r.error) { falla(msgError(r.error), clave, clave); return; }
       recuperando = false; $('#sa-form').reset(); entrar(r.data.session.user);
     });
-    else if (m === 'registro') p = auth.signUp({ email: mail, password: pw, options: { data: { nombre: $('#sa-nombre').value.trim() }, emailRedirectTo: base } }).then(function (r) {
+    else if (m === 'registro') p = auth.signUp({ email: mail, password: pw, options: { data: { nombre: $('#sa-nombre').value.trim(), app_registro: Suite.opts.app || '' }, emailRedirectTo: base } }).then(function (r) {
       if (r.error) { falla(msgError(r.error)); return; }
       if (r.data.session) { recuperando = false; $('#sa-form').reset(); entrar(r.data.session.user); }
       else { $('#sa-form').reset(); info('Cuenta creada. Te enviamos un correo para confirmarla: ábrelo y luego inicia sesión.'); }
