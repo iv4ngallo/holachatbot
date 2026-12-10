@@ -23,3 +23,8 @@ alter table public.gamers_perfiles add column if not exists plataformas text[] n
 alter table public.gamers_perfiles drop constraint if exists gamers_perfiles_limites;
 alter table public.gamers_perfiles add constraint gamers_perfiles_limites
   check (cardinality(juegos) <= 60 and cardinality(plataformas) <= 6);
+
+-- 3) Privacidad de parceros: si el jugador no comparte, su lista de juegos y plataformas debe quedar vacía.
+alter table public.gamers_perfiles drop constraint if exists gamers_perfiles_privacidad;
+alter table public.gamers_perfiles add constraint gamers_perfiles_privacidad
+  check (compartir or (cardinality(juegos) = 0 and cardinality(plataformas) = 0));
