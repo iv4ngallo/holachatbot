@@ -92,7 +92,9 @@ svg.i.relleno { fill: currentColor; stroke: none; }
 h1, h2, h3 { text-wrap: balance; }
 [hidden] { display: none !important; }
 
-.app { max-width: 1180px; margin: 0 auto; display: grid; gap: 20px; }
+.app { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+/* Cada hijo de una rejilla puede encogerse: sin esto, el contenido ancho (pestañas, chips, calendario) empuja la página más allá del viewport. */
+.app > *, .panel-grid > *, .panel-main > *, .hero > *, .hero-grid > * { min-width: 0; }
 
 /* Encabezado */
 .encabezado { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; padding-block: 22px 0; }
@@ -122,6 +124,15 @@ h1, h2, h3 { text-wrap: balance; }
 .tabs.chico { background: var(--surface-2); }
 .tabs.chico .tab { min-height: 36px; padding: 6px 14px; font-size: 14px; }
 .tabs.chico .tab-ind { height: 36px; }
+/* Celular: las tres pestañas caben sin desplazamiento lateral */
+@media (max-width: 560px) {
+  .nav .tabs { width: 100%; }
+  .nav .tab { flex: 1 1 auto; justify-content: center; gap: 6px; padding: 7px 10px; font-size: 14px; }
+}
+@media (max-width: 420px) { .nav .tab > svg.i { display: none; } }
+@media (max-width: 380px) { .nav .tab-largo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+/* La barra de Hola Apps va de borde a borde aunque el body tenga margen lateral */
+body.suite-on > .suite-bar { margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px))); }
 
 /* Botones y controles (de PrecIA) */
 .tarjeta { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); min-width: 0; }
@@ -194,7 +205,7 @@ select.campo { cursor: pointer; }
 .hero-bg i:nth-child(2) { width: 280px; height: 280px; left: -80px; bottom: -130px; background: #6F6AE0; animation-delay: -4s; animation-duration: 13s; }
 .hero-bg i:nth-child(3) { width: 160px; height: 160px; left: 46%; top: 18%; background: #B74F90; opacity: .3; animation-delay: -7s; }
 .hero-bg::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.16) 1px, transparent 1.5px); background-size: 22px 22px; mask-image: linear-gradient(120deg, transparent 20%, #000 100%); -webkit-mask-image: linear-gradient(120deg, transparent 20%, #000 100%); }
-.hero-grid { display: grid; gap: 28px; align-items: center; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: center; }
 @media (min-width: 860px) { .hero-grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px; } }
 .hero-txt { display: grid; gap: 14px; min-width: 0; justify-items: start; }
 .hero-txt > * { animation: sube 640ms var(--ease) both; }
@@ -410,11 +421,11 @@ dialog.hoja.angosta { width: min(460px, calc(100vw - 24px)); }
 .kpi .det { font-size: 12px; color: var(--ink-2); }
 .kpi .barra { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin-top: 4px; }
 .kpi .barra span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--brand-solid), var(--accent)); transform-origin: 0 50%; animation: crece 900ms var(--ease) both; }
-.panel-grid { display: grid; gap: 20px; align-items: start; }
+.panel-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
 @media (min-width: 1080px) { .panel-grid { grid-template-columns: minmax(0, 1fr) 320px; } }
-.panel-main { display: grid; gap: 14px; padding: 14px; min-width: 0; }
-.panel-lado { display: grid; gap: 16px; min-width: 0; }
-.lado-card { display: grid; gap: 12px; padding: 16px; }
+.panel-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 14px; min-width: 0; }
+.panel-lado { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+.lado-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; }
 .lado-card h3 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
 .lado-card h3 svg.i { color: var(--brand); }
 .lado-card .fila-kv { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
@@ -599,7 +610,7 @@ dialog.hoja.angosta { width: min(460px, calc(100vw - 24px)); }
       <span class="tab-ind" aria-hidden="true"></span>
       <button class="tab" role="tab" type="button" data-vista="explorar" id="tab-explorar"><svg class="i sm" aria-hidden="true"><use href="#i-search"/></svg>Explorar</button>
       <button class="tab" role="tab" type="button" data-vista="mis-turnos" id="tab-mis"><svg class="i sm" aria-hidden="true"><use href="#i-calcheck"/></svg>Mis turnos<span class="cuenta" id="cuenta-mis" hidden>0</span></button>
-      <button class="tab" role="tab" type="button" data-vista="panel" id="tab-panel"><svg class="i sm" aria-hidden="true"><use href="#i-briefcase"/></svg>Panel de proveedor</button>
+      <button class="tab" role="tab" type="button" data-vista="panel" id="tab-panel"><svg class="i sm" aria-hidden="true"><use href="#i-briefcase"/></svg><span>Panel<span class="tab-largo"> de proveedor</span></span></button>
     </div>
   </nav>
 
