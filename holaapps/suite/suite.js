@@ -5,6 +5,7 @@
    Suite.addMenuItems([{ label, onClick }]) agrega opciones propias de la app al menú de usuario. */
 (function () {
   'use strict';
+  var SCRIPT_SRC = document.currentScript && document.currentScript.src;
   var ICONS = {
     precia: '<path d="M3 4h2l2.2 10.2a1 1 0 0 0 1 .8h8.6a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
     agendia: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M8.5 15l2.2 2.2 4.3-4.4"/>',
@@ -17,6 +18,7 @@
     admin: '<path d="M12 3 4.5 6v5.5c0 4.4 3.1 8.2 7.5 9.5 4.4-1.3 7.5-5.1 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
     habitos: '<circle cx="12" cy="12" r="1.7"/><ellipse cx="12" cy="12" rx="9" ry="3.8"/><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(120 12 12)"/>'
   };
+  /* Lista de respaldo (sin conexión o si apps.json falla). La fuente única es /holaapps/apps.json: al cargar, reemplaza estas listas. */
   var APPS = [
     { id: 'precia', nombre: 'PrecIA', color: '#4B3FC4' },
     { id: 'agendia', nombre: 'AgendIA', color: '#7B3FC4' },
@@ -32,6 +34,24 @@
   var svg = function (inner, extra) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (extra || '') + '>' + inner + '</svg>'; };
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var Suite = window.Suite = { user: null, sb: null, opts: {}, APPS: APPS, ICONS: ICONS, svg: svg };
+  /* Lee /holaapps/apps.json (fuente única de las apps) y actualiza APPS e ICONS en su lugar, para que quienes ya tienen la referencia (p. ej. el perfil) vean la lista nueva. */
+  function cargarApps(listo) {
+    var fin = false, hecho = function () { if (!fin) { fin = true; listo(); } };
+    setTimeout(hecho, 1500);
+    var url; try { url = new URL('../apps.json', SCRIPT_SRC).href; } catch (e) { url = '/holaapps/apps.json'; }
+    fetch(url, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : Promise.reject(); }).then(function (j) {
+      var l = j && j.apps; if (!Array.isArray(l) || !l.length || fin) return;
+      APPS.length = 0;
+      l.forEach(function (a) {
+        if (!a || !a.id || !a.nombre) return;
+        APPS.push({ id: a.id, nombre: a.nombre, color: a.color || '#3D3A86', ruta: a.ruta });
+        if (a.icono) ICONS[a.id] = a.icono;
+      });
+      /* El panel de administración no va en apps.json (no es una app pública): se agrega siempre y solo lo ve el superadmin. */
+      if (!APPS.some(function (a) { return a.id === 'admin'; })) APPS.push({ id: 'admin', nombre: 'Administración', color: '#1f2937', ruta: '/holaapps/admin/', soloSuper: true });
+      if (!ICONS.admin) ICONS.admin = '<path d="M12 3 4.5 6v5.5c0 4.4 3.1 8.2 7.5 9.5 4.4-1.3 7.5-5.1 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>';
+    }).catch(function () {}).then(hecho);
+  }
   /* Apps que el usuario deshabilitó desde su perfil (user_metadata.apps_deshabilitadas). */
   function appsOff(u) { var m = (u && u.user_metadata) || {}; return Array.isArray(m.apps_deshabilitadas) ? m.apps_deshabilitadas.filter(function (x) { return typeof x === 'string'; }) : []; }
   Suite.appsOff = function () { return appsOff(Suite.user); };
@@ -100,7 +120,7 @@
     var pop = $('#suite-pop'); if (!pop) return;
     var off = appsOff(Suite.user).concat(appsBloq(Suite.user)), app = Suite.opts.app;
     pop.innerHTML = APPS.filter(function (a) { return off.indexOf(a.id) < 0 && (!a.soloSuper || esSuper(Suite.user)); }).map(function (a) {
-      return '<a class="suite-app" role="menuitem" href="' + '/holaapps/' + a.id + '/' + '"' + (a.id === app ? ' aria-current="page"' : '') + '>' +
+      return '<a class="suite-app" role="menuitem" href="' + (a.ruta || '/holaapps/' + a.id + '/') + '"' + (a.id === app ? ' aria-current="page"' : '') + '>' +
         '<span class="suite-ico" style="background:' + a.color + '">' + svg(ICONS[a.id]) + '</span>' + a.nombre + '</a>';
     }).join('') + '<a class="suite-pop-mas" role="menuitem" href="' + rutaPerfil('') + '">' + (Suite.user ? 'Administrar mis apps' : 'Mi perfil') + '</a>';
   }
@@ -311,7 +331,8 @@
 
   Suite.init = function (opts) {
     opts = opts || {}; Suite.opts = opts;
-    var arrancar = function () {
+    var arrancar = function () { cargarApps(iniciar); };
+    var iniciar = function () {
       montarBarra(opts.app);
       if (!opts.gate) return;
       var cfg = window.SUITE_CFG || {};
