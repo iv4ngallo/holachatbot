@@ -1,0 +1,18 @@
+{
+  "id": "/holaapps/admin/",
+  "name": "Administración · Hola Apps",
+  "short_name": "Administración",
+  "description": "Panel del superadmin para gestionar las cuentas de Hola Apps.",
+  "lang": "es-CO",
+  "start_url": "/holaapps/admin/",
+  "scope": "/holaapps/admin/",
+  "display": "standalone",
+  "background_color": "#f4f5f9",
+  "theme_color": "#2b3a8c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

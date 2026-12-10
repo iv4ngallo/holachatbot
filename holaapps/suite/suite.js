@@ -15,6 +15,7 @@
     readyflipgo: '<path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4"/><path d="M8 12h8M8 16h5"/>',
     gamers: '<path d="M6 8h12a4 4 0 0 1 4 4v2a3 3 0 0 1-5.4 1.8L15 14H9l-1.6 1.8A3 3 0 0 1 2 14v-2a4 4 0 0 1 4-4z"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="15.5" cy="11.5" r=".6"/><circle cx="18" cy="13" r=".6"/>',
     palabritas: '<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-4 3.5V17H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/><path d="M8 10h8M8 13h5"/>',
+    admin: '<path d="M12 3 4.5 6v5.5c0 4.4 3.1 8.2 7.5 9.5 4.4-1.3 7.5-5.1 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
     habitos: '<circle cx="12" cy="12" r="1.7"/><ellipse cx="12" cy="12" rx="9" ry="3.8"/><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(120 12 12)"/>'
   };
   /* Lista de respaldo (sin conexión o si apps.json falla). La fuente única es /holaapps/apps.json: al cargar, reemplaza estas listas. */
@@ -27,7 +28,8 @@
     { id: 'numerica', nombre: 'Numérica', color: '#C0398B' },
     { id: 'palabritas', nombre: 'Palabritas', color: '#1D8FD1' },
     { id: 'gamers', nombre: 'Hola Gamers', color: '#d62b26' },
-    { id: 'readyflipgo', nombre: 'ReadyFlipGo', color: '#ffc800' }
+    { id: 'readyflipgo', nombre: 'ReadyFlipGo', color: '#ffc800' },
+    { id: 'admin', nombre: 'Administración', color: '#1f2937', soloSuper: true }
   ];
   var svg = function (inner, extra) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (extra || '') + '>' + inner + '</svg>'; };
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -45,11 +47,19 @@
         APPS.push({ id: a.id, nombre: a.nombre, color: a.color || '#3D3A86', ruta: a.ruta });
         if (a.icono) ICONS[a.id] = a.icono;
       });
+      /* El panel de administración no va en apps.json (no es una app pública): se agrega siempre y solo lo ve el superadmin. */
+      if (!APPS.some(function (a) { return a.id === 'admin'; })) APPS.push({ id: 'admin', nombre: 'Administración', color: '#1f2937', ruta: '/holaapps/admin/', soloSuper: true });
+      if (!ICONS.admin) ICONS.admin = '<path d="M12 3 4.5 6v5.5c0 4.4 3.1 8.2 7.5 9.5 4.4-1.3 7.5-5.1 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>';
     }).catch(function () {}).then(hecho);
   }
   /* Apps que el usuario deshabilitó desde su perfil (user_metadata.apps_deshabilitadas). */
   function appsOff(u) { var m = (u && u.user_metadata) || {}; return Array.isArray(m.apps_deshabilitadas) ? m.apps_deshabilitadas.filter(function (x) { return typeof x === 'string'; }) : []; }
   Suite.appsOff = function () { return appsOff(Suite.user); };
+  /* Apps que el administrador bloqueó (app_metadata no la puede editar el usuario) y rol de superadmin. */
+  function appsBloq(u) { var m = (u && u.app_metadata) || {}; return Array.isArray(m.apps_bloqueadas) ? m.apps_bloqueadas.filter(function (x) { return typeof x === 'string'; }) : []; }
+  function esSuper(u) { return !!(u && u.app_metadata && u.app_metadata.superadmin === true); }
+  Suite.appsBloq = function () { return appsBloq(Suite.user); };
+  Suite.esSuper = function () { return esSuper(Suite.user); };
   var rutaPerfil = function (hash) { return '/holaapps/perfil/' + (hash ? '#' + hash : ''); };
   var SIN_SERVICIO = 'No se pudo cargar el servicio de acceso. Recarga la página.';
 
@@ -108,14 +118,15 @@
   }
   function pintarApps() {
     var pop = $('#suite-pop'); if (!pop) return;
-    var off = appsOff(Suite.user), app = Suite.opts.app;
-    pop.innerHTML = APPS.filter(function (a) { return off.indexOf(a.id) < 0; }).map(function (a) {
+    var off = appsOff(Suite.user).concat(appsBloq(Suite.user)), app = Suite.opts.app;
+    pop.innerHTML = APPS.filter(function (a) { return off.indexOf(a.id) < 0 && (!a.soloSuper || esSuper(Suite.user)); }).map(function (a) {
       return '<a class="suite-app" role="menuitem" href="' + (a.ruta || '/holaapps/' + a.id + '/') + '"' + (a.id === app ? ' aria-current="page"' : '') + '>' +
         '<span class="suite-ico" style="background:' + a.color + '">' + svg(ICONS[a.id]) + '</span>' + a.nombre + '</a>';
     }).join('') + '<a class="suite-pop-mas" role="menuitem" href="' + rutaPerfil('') + '">' + (Suite.user ? 'Administrar mis apps' : 'Mi perfil') + '</a>';
   }
   /* App deshabilitada: se cubre con un aviso y se explica cómo volver a habilitarla. */
-  function bloqueada() { var a = Suite.opts.app; return !!(Suite.user && a && appsOff(Suite.user).indexOf(a) >= 0); }
+  function bloqueada() { var a = Suite.opts.app; return !!(Suite.user && a && (appsOff(Suite.user).indexOf(a) >= 0 || appsBloq(Suite.user).indexOf(a) >= 0)); }
+  function porAdmin() { var a = Suite.opts.app; return !!(Suite.user && a && appsBloq(Suite.user).indexOf(a) >= 0); }
   function pintarBloqueo() {
     var b = $('#suite-bloqueo'), app = Suite.opts.app;
     if (!bloqueada()) { if (b) { b.remove(); if (Suite.user) location.reload(); } return; }
@@ -123,10 +134,12 @@
     var a = APPS.filter(function (x) { return x.id === app; })[0] || { nombre: 'Esta app' };
     b = document.createElement('div'); b.id = 'suite-bloqueo'; b.className = 'suite-bloqueo'; b.setAttribute('role', 'region'); b.setAttribute('aria-labelledby', 'sb-titulo');
     b.innerHTML = '<div class="suite-card"><h1>Hola Apps</h1><h2 id="sb-titulo"></h2>' +
-      '<p class="suite-ayuda">La deshabilitaste desde tu perfil. Tus datos siguen guardados y vuelven a estar disponibles apenas la habilites.</p>' +
-      '<a class="suite-ok" href="' + rutaPerfil(app) + '">Habilitar en mi perfil</a>' +
+      (porAdmin()
+        ? '<p class="suite-ayuda">Tu cuenta no tiene acceso a esta app. Tus datos siguen guardados. Si crees que es un error, escríbele a quien administra Hola Apps.</p>'
+        : '<p class="suite-ayuda">La deshabilitaste desde tu perfil. Tus datos siguen guardados y vuelven a estar disponibles apenas la habilites.</p>' +
+          '<a class="suite-ok" href="' + rutaPerfil(app) + '">Habilitar en mi perfil</a>') +
       '<div class="suite-pie"><a class="suite-link" href="' + rutaPerfil('') + '">Ver todas mis apps</a></div></div>';
-    $('#sb-titulo', b).textContent = a.nombre + ' está deshabilitada';
+    $('#sb-titulo', b).textContent = a.nombre + (porAdmin() ? ' no está disponible para tu cuenta' : ' está deshabilitada');
     document.body.appendChild(b);
   }
   /* ---------- menú de usuario y avatar ---------- */
