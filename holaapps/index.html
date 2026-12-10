@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hola Apps · Tus apps, un solo login</title>
-<meta name="description" content="Hola Apps reúne PrecIA, AgendIA, Organic, Hábitos Atómicos, PlatIA, Numérica y Palabritas. Una cuenta abre todas.">
+<meta name="description" content="Hola Apps reúne tus herramientas en un solo lugar. Una cuenta abre todas las apps.">
 <link rel="canonical" href="https://holaibague.co/holaapps/">
 <meta name="theme-color" content="#3D3A86">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -151,6 +151,7 @@ section{padding:var(--space-16) 0}
 /* ===== Explorer ===== */
 .tabs{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-bottom:var(--space-6)}
 .panel{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-8);align-items:start}
+.panel.solo{grid-template-columns:minmax(0,720px)}
 .panel .meta{display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-3);flex-wrap:wrap;color:var(--accent)}
 .panel .meta .ic{font-size:30px;color:var(--brand)}
 .feat{list-style:none;padding:0;margin:var(--space-6) 0;display:grid;gap:var(--space-3)}
@@ -278,7 +279,7 @@ footer a:hover{color:var(--brand);text-decoration:underline}
         <a class="hc-btn hc-btn--secondary" href="#apps">Ver las apps</a>
       </div>
       <div class="hero-stats">
-        <div><b>6</b><span class="small">apps en la suite</span></div>
+        <div><b class="n-num">·</b><span class="small">apps en la suite</span></div>
         <div><b>1</b><span class="small">cuenta para todas</span></div>
         <div><b>0</b><span class="small">apps que instalar</span></div>
       </div>
@@ -300,7 +301,7 @@ footer a:hover{color:var(--brand);text-decoration:underline}
   <div class="wrap eco" id="eco">
     <div class="rv">
       <p class="eyebrow">El ecosistema</p>
-      <h2 class="t2" id="h-login">Una cuenta, siete apps</h2>
+      <h2 class="t2" id="h-login">Una cuenta, <span class="n-words">varias</span> apps</h2>
       <p class="lead">Crea tu cuenta una vez y úsala en todas. Cada app guarda lo tuyo por separado, y solo tú puedes verlo.</p>
       <div class="card" style="margin-top:var(--space-6)">
         <form class="form" id="loginForm" novalidate>
@@ -318,7 +319,7 @@ footer a:hover{color:var(--brand);text-decoration:underline}
           <span class="hc-seal" style="color:var(--brand);align-self:flex-start"><i></i> Sesión iniciada</span>
           <h3 class="t3" id="who">Hola</h3>
           <p class="small" id="whomail" style="margin:0"></p>
-          <p class="small" style="margin:0">Esta misma cuenta abre las siete apps. Elige una:</p>
+          <p class="small" style="margin:0">Esta misma cuenta abre las <span class="n-words">varias</span> apps. Elige una:</p>
           <div class="openapps" id="openapps"></div>
           <div class="openapps"><a href="perfil/" id="miperfil">Mi perfil y mis apps</a></div>
           <button class="hc-btn hc-btn--secondary" id="logout" type="button" style="align-self:flex-start">Cerrar sesión</button>
@@ -326,7 +327,7 @@ footer a:hover{color:var(--brand);text-decoration:underline}
       </div>
     </div>
     <div class="rv">
-      <div class="hub" id="hub" aria-label="Diagrama: una cuenta conectada a siete apps">
+      <div class="hub" id="hub" aria-label="Diagrama: una cuenta conectada a todas las apps">
         <svg class="lines" id="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div class="core"><svg class="ic"><use href="#i-key"/></svg>Tu cuenta</div>
       </div>
@@ -344,7 +345,7 @@ footer a:hover{color:var(--brand);text-decoration:underline}
       <p class="lead">Cada app resuelve una tarea concreta. Aquí tienes una muestra interactiva de cada una.</p>
     </div>
     <div class="tabs" id="tabs" role="tablist" aria-label="Apps"></div>
-    <div class="panel" id="panel" role="tabpanel"></div>
+    <div class="panel" id="panel" role="tabpanel" aria-live="polite"><p class="small" id="apps-estado">Cargando apps…</p></div>
   </div>
 </section>
 
@@ -356,7 +357,7 @@ footer a:hover{color:var(--brand);text-decoration:underline}
       <h2 class="t2" id="h-fn">Lo que comparten todas</h2>
     </div>
     <div class="grid3">
-      <article class="fc rv"><svg class="ic"><use href="#i-key"/></svg><h3>Un solo login</h3><p>Un correo y una contraseña abren las siete apps. Sin cuentas repetidas.</p></article>
+      <article class="fc rv"><svg class="ic"><use href="#i-key"/></svg><h3>Un solo login</h3><p>Un correo y una contraseña abren todas las apps. Sin cuentas repetidas.</p></article>
       <article class="fc rv"><svg class="ic"><use href="#i-cloud"/></svg><h3>Tus datos en la nube</h3><p>Lo que guardas queda asociado a tu cuenta, no a un solo navegador.</p></article>
       <article class="fc rv"><svg class="ic"><use href="#i-devices"/></svg><h3>Cambia de dispositivo</h3><p>Entra desde otro computador o el celular y retoma donde lo dejaste.</p></article>
       <article class="fc rv"><svg class="ic"><use href="#i-grid"/></svg><h3>Menú de la suite</h3><p>Una barra superior con un botón de nueve puntos te lleva de una app a otra.</p></article>
@@ -377,7 +378,7 @@ footer a:hover{color:var(--brand);text-decoration:underline}
     </ol>
     <div class="cta rv" style="margin-top:var(--space-8)">
       <h2 class="t2">Tu día, en orden</h2>
-      <a class="hc-btn" href="/holaapps/precia/">Empezar con PrecIA</a>
+      <a class="hc-btn" id="cta-app" href="#apps">Ver las apps</a>
     </div>
   </div>
 </section>
@@ -386,10 +387,7 @@ footer a:hover{color:var(--brand);text-decoration:underline}
 <footer>
   <div class="wrap">
     <a class="logo" href="#top"><b>HOLA <span>APPS</span></b><small>by Hola Chatbot</small></a>
-    <nav aria-label="Apps">
-      <a href="/holaapps/precia/">PrecIA</a><a href="/holaapps/agendia/">AgendIA</a><a href="/holaapps/organic/">Organic</a>
-      <a href="/holaapps/habitos/">Hábitos Atómicos</a><a href="/holaapps/platia/">PlatIA</a><a href="/holaapps/numerica/">Numérica</a><a href="/holaapps/palabritas/">Palabritas</a>
-    </nav>
+    <nav aria-label="Apps" id="foot-apps"></nav>
     <span class="small">© 2026 Hola Ibagué</span>
   </div>
 </footer>
@@ -405,44 +403,20 @@ var ic=function(n,c){return '<svg class="ic'+(c?' '+c:'')+'" aria-hidden="true">
 var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
 var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* ===== Datos de las apps (edita aquí textos y enlaces) ===== */
-var APPS=[
- {id:"precia",name:"PrecIA",icon:"cart",tag:"Compras",status:"Disponible",href:"/holaapps/precia/",
-  tagline:"Tus listas de compras, claras y a la mano.",
-  mini:[["Arroz 1 kg","✓"],["Huevos x30","✓"],["Leche","—"]],
-  desc:"Arma tus listas de compras, márcalas mientras recorres el supermercado y no olvides nada. Tu cuenta las guarda.",
-  feats:[["check","Listas de compras","Crea, edita y borra tus propias listas."],["user","Una cuenta, tus listas","Se guardan con tu cuenta de Hola Apps."],["cloud","Próximamente: comparar precios","Esta función está en pausa por ahora."]]},
- {id:"agendia",name:"AgendIA",icon:"cal",tag:"Agenda",status:"Disponible",href:"/holaapps/agendia/",
-  tagline:"Tu agenda del día, sin enredos.",
-  mini:[["09:00","Equipo"],["12:30","Almuerzo"],["16:00","Evento"]],
-  desc:"Organiza tu día en una agenda sencilla. Lo que programas te acompaña en cualquier dispositivo.",
-  feats:[["cal","Agenda","Programa y consulta tus compromisos."],["cloud","Guardada en tu cuenta","Recupera tu agenda al entrar desde otro equipo."],["grid","Dentro de la suite","Salta a otra app desde el menú superior."]]},
- {id:"organic",name:"Organic",icon:"sprout",tag:"Ideas",status:"Beta",href:"/holaapps/organic/",
-  tagline:"Planta una idea. Mírala crecer.",
-  mini:[["Idea","Nueva"],["Idea","Con imagen"],["Idea","Guardada"]],
-  desc:"Guarda tus semillas, con imágenes incluidas, y vuelve a ellas cuando quieras. Puedes exportar e importar tus datos.",
-  feats:[["sprout","Ideas","Captura ideas con texto e imágenes."],["cloud","Sincronización por cuenta","Tus ideas viajan con tu sesión."],["devices","Exportar e importar","Lleva tus datos adonde los necesites."]]},
- {id:"habitos",name:"Hábitos Atómicos",icon:"atom",tag:"Bienestar",status:"Beta",href:"/holaapps/habitos/",
-  tagline:"Cambios pequeños. Resultados grandes.",
-  mini:[["Leer 10 min","7/7"],["Caminar","5/7"],["Agua","6/7"]],
-  desc:"Define quién quieres ser y construye hábitos pequeños que lo sostengan, un día a la vez.",
-  feats:[["user","Tu identidad","Escribe quién quieres ser y deja que guíe tus hábitos."],["check","Seguimiento diario","Marca cada hábito cuando lo cumplas."],["cloud","Estado en tu cuenta","Tu progreso te sigue entre dispositivos."]]},
- {id:"platia",name:"PlatIA",icon:"wallet",tag:"Finanzas",status:"Disponible",href:"/holaapps/platia/",
-  tagline:"Tus pesos, mes a mes.",
-  mini:[["Arriendo","$900.000"],["Mercado","$450.000"],["Internet","$85.000"]],
-  desc:"Presupuesto personal en pesos colombianos, con meses, pagos y categorías. Míralo como más te sirva.",
-  feats:[["layout","Siete vistas","Tarjetas, tabla, calendario, agenda, pendientes, resumen y comparativo."],["wallet","Pesos colombianos","Todo en COP, con separador de miles."],["cal","Mes a mes","Cambia de mes y compara."]]},
- {id:"numerica",name:"Numérica",icon:"layout",tag:"Redes",status:"Beta",href:"/holaapps/numerica/",
-  tagline:"Piezas para redes con tu sistema de diseño.",
-  mini:[["Cuadrado","1:1"],["Vertical","4:5"],["Historia","9:16"]],
-  desc:"Compón piezas para redes sociales con el sistema de diseño que importes, en tema claro u oscuro.",
-  feats:[["layout","Compositor de piezas","Arma tus publicaciones en distintos formatos."],["grid","Tu sistema de diseño","Importa el que exportes desde tu artefacto."],["moon","Claro y oscuro","Cada tema respeta los colores del sistema."]]},
- {id:"palabritas",name:"Palabritas",icon:"chat",tag:"Inglés",status:"Beta",href:"/holaapps/palabritas/",
-  tagline:"Inglés para niños con memoria asociativa.",
-  mini:[["Dog","dogo"],["Cat","catre"],["Horse","Jorge"]],
-  desc:"Cada palabra en inglés se une a una palabra ancla en español, una imagen y una mini historia, para que los niños la recuerden jugando.",
-  feats:[["chat","Palabra ancla","Un sonido parecido en español conecta la palabra nueva con algo conocido."],["user","Tres niveles","Peques de 4 a 6 años, medianos de 7 a 9 y grandes de 10 a 12."],["cloud","Avance en tu cuenta","El progreso de cada palabra te sigue entre dispositivos."]]}
-];
+/* ===== Apps: se leen de /holaapps/apps.json, la misma fuente del menú de la suite. Para agregar o editar una app, edita solo ese archivo. ===== */
+var APPS=[],N=0;
+var appIc=function(a,c){return '<svg class="ic'+(c?' '+c:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(a.icon||"")+"</svg>"};
+var PAL=["cero","una","dos","tres","cuatro","cinco","seis","siete","ocho","nueve","diez","once","doce","trece","catorce","quince","dieciséis","diecisiete","dieciocho","diecinueve","veinte"];
+function cargarApps(){
+  var url="apps.json";
+  return fetch(url,{cache:"no-cache"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+    var l=(j&&j.apps)||[];
+    return l.filter(function(a){return a&&a.id&&a.nombre&&a.ruta}).map(function(a){return {
+      id:a.id,name:a.nombre,href:a.ruta,icon:a.icono||"",tag:a.categoria||"",status:a.estado||"Disponible",
+      tagline:a.tagline||"",desc:a.descripcion||"",feats:a.funciones||[],mini:a.mini||[]
+    }});
+  });
+}
 function toast(t){var e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove("on")},2400)}
 
 /* ===== Tema ===== */
@@ -451,11 +425,12 @@ try{var sv=localStorage.getItem("hola-theme");if(sv)root.dataset.theme=sv;else i
 $("#theme").onclick=function(){var d=root.dataset.theme==="dark"?"light":"dark";root.dataset.theme=d;try{localStorage.setItem("hola-theme",d)}catch(e){}};
 
 /* ===== HERO 3D ===== */
-var stage=$("#stage"),dots=$("#dots"),N=APPS.length,cur=0,cards=[],timer=null,hover=false;
+var stage=$("#stage"),dots=$("#dots"),cur=0,cards=[],timer=null,hover=false;
+function heroInit(){
 APPS.forEach(function(a,i){
   var c=document.createElement("div");c.className="c3";c.dataset.i=i;
   c.innerHTML='<div class="face v'+(i%4)+'"><div class="row"><span>'+String(i+1).padStart(2,"0")+" / "+String(N).padStart(2,"0")+'</span><span class="hc-seal"><i></i>'+esc(a.status)+'</span></div>'+
-   ic(a.icon,"big-ic")+'<h3>'+esc(a.name)+'</h3><p>'+esc(a.tagline)+'</p>'+
+   appIc(a,"big-ic")+'<h3>'+esc(a.name)+'</h3><p>'+esc(a.tagline)+'</p>'+
    '<div class="mini">'+a.mini.map(function(m){return "<div><span>"+esc(m[0])+"</span><span>"+esc(m[1])+"</span></div>"}).join("")+'</div>'+
    '<a class="hc-btn" href="'+a.href+'" tabindex="-1">Abrir '+esc(a.name)+'</a></div>';
   stage.appendChild(c);cards.push(c);
@@ -502,18 +477,21 @@ stage.addEventListener("pointermove",function(e){
   if(Math.abs(px)<.9&&Math.abs(py)<.9)c.querySelector(".face").style.transform="rotateX("+(-py*10)+"deg) rotateY("+(px*12)+"deg)";
 });
 window.addEventListener("resize",layout);layout();restart();
+}
 
 /* ===== Ecosistema / login simulado ===== */
 var hub=$("#hub"),lines=$("#lines"),eco=$("#eco"),cap=$("#hubcap");
+function hubInit(){
 APPS.forEach(function(a,i){
   var ang=(-90+i*360/N)*Math.PI/180,x=50+38*Math.cos(ang),y=50+38*Math.sin(ang);
   var l=document.createElementNS("http://www.w3.org/2000/svg","line");
   l.setAttribute("x1",50);l.setAttribute("y1",50);l.setAttribute("x2",x);l.setAttribute("y2",y);lines.appendChild(l);
-  var n=document.createElement("button");n.className="node";n.style.left=x+"%";n.style.top=y+"%";n.type="button";
-  n.innerHTML=ic(a.icon)+"<span>"+esc(a.name)+"</span>";
+  var n=document.createElement("button");n.className="node";n.style.width=Math.min(21,2*38*Math.sin(Math.PI/N)*0.72)+"%";n.style.left=x+"%";n.style.top=y+"%";n.type="button";
+  n.innerHTML=appIc(a)+"<span>"+esc(a.name)+"</span>";
   n.onclick=function(){cap.innerHTML="<b>"+esc(a.name)+"</b>: "+esc(a.desc)+' <a href="'+a.href+'">Abrir</a>'};
   hub.appendChild(n);
 });
+}
 /* Acceso real: mismo proyecto de Supabase y misma sesión que las siete apps (suite/config.js). */
 var CAP0="Toca una app para ver qué guarda.";
 var sb=null,cfg=window.SUITE_CFG||{},mode="login",recovering=false;
@@ -548,15 +526,16 @@ F.pie.addEventListener("click",function(e){
 });
 function bad(t,el){F.err.textContent=t;F.err.hidden=false;if(el){el.setAttribute("aria-invalid","true");el.focus()}}
 function setUser(u){
+  lastUser=u;
   var nm=(u.user_metadata&&u.user_metadata.nombre)||(u.email||"").split("@")[0]||"vecino";
   $("#who").textContent="Hola, "+nm;$("#whomail").textContent=u.email||"";
   var offs=(u.user_metadata&&Array.isArray(u.user_metadata.apps_deshabilitadas))?u.user_metadata.apps_deshabilitadas:[];
-  $("#openapps").innerHTML=APPS.filter(function(a){return offs.indexOf(a.id)<0}).map(function(a){return '<a href="'+a.href+'">'+ic(a.icon)+esc(a.name)+"</a>"}).join("");
+  $("#openapps").innerHTML=APPS.filter(function(a){return offs.indexOf(a.id)<0}).map(function(a){return '<a href="'+a.href+'">'+appIc(a)+esc(a.name)+"</a>"}).join("");
   eco.classList.add("logged");cap.textContent="Tu cuenta abrió tus apps habilitadas.";
   var h=$(".top .hc-btn");h.textContent="Mi cuenta";
 }
 function clearUser(){
-  eco.classList.remove("logged");cap.textContent=CAP0;$("#pw").value="";$(".top .hc-btn").textContent="Entrar";setMode("login");
+  lastUser=null;eco.classList.remove("logged");cap.textContent=CAP0;$("#pw").value="";$(".top .hc-btn").textContent="Entrar";setMode("login");
 }
 $("#loginForm").addEventListener("submit",function(e){
   e.preventDefault();
@@ -610,21 +589,25 @@ if(sb){
 
 /* ===== Explorador de apps + demos ===== */
 var tabs=$("#tabs"),panel=$("#panel"),active=0;
+function tabsInit(){
+tabs.innerHTML="";
 APPS.forEach(function(a,i){
   var b=document.createElement("button");b.className="hc-chip";b.setAttribute("role","tab");b.id="tab-"+a.id;
-  b.innerHTML=ic(a.icon)+esc(a.name);b.onclick=function(){show(i)};
+  b.innerHTML=appIc(a)+esc(a.name);b.onclick=function(){show(i)};
   b.addEventListener("keydown",function(e){var k=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;if(k){show((i+k+N)%N);$("#tab-"+APPS[active].id).focus()}});
   tabs.appendChild(b);
 });
+}
 function show(i){
   active=i;var a=APPS[i];
   [].forEach.call(tabs.children,function(t,j){t.setAttribute("aria-selected",j===i?"true":"false");t.tabIndex=j===i?0:-1});
   panel.setAttribute("aria-labelledby","tab-"+a.id);
-  panel.innerHTML='<div><div class="meta">'+ic(a.icon)+'<span class="hc-seal"><i></i>'+esc(a.status)+'</span><span class="small">'+esc(a.tag)+'</span></div>'+
+  var dm=DEMOS[a.id];panel.classList.toggle("solo",!dm);
+  panel.innerHTML='<div><div class="meta">'+appIc(a)+'<span class="hc-seal"><i></i>'+esc(a.status)+'</span><span class="small">'+esc(a.tag)+'</span></div>'+
    '<h3 class="t3" style="font-size:32px;line-height:40px">'+esc(a.name)+'</h3><p class="lead" style="margin-top:var(--space-2)">'+esc(a.desc)+'</p>'+
    '<ul class="feat">'+a.feats.map(function(f){return "<li>"+ic(f[0])+"<div><b>"+esc(f[1])+"</b><span class=\"small\">"+esc(f[2])+"</span></div></li>"}).join("")+'</ul>'+
-   '<a class="hc-btn" href="'+a.href+'">Abrir '+esc(a.name)+'</a></div><div class="demo" id="demo"></div>';
-  DEMOS[a.id]($("#demo"));
+   '<a class="hc-btn" href="'+a.href+'">Abrir '+esc(a.name)+'</a></div>'+(dm?'<div class="demo" id="demo"></div>':"");
+  if(dm)dm($("#demo"));
 }
 function checklist(box,title,items,showAm){
   box.innerHTML='<h4>'+title+'</h4><div class="prog"><i id="pg"></i></div><ul class="dl" id="dl"></ul>';
@@ -699,7 +682,26 @@ var DEMOS={
   set(0);
  }
 };
-show(0);
+
+/* ===== Arranque: con la lista de apps cargada se arma todo lo que depende de ella ===== */
+var lastUser=null;
+function textoApps(){
+  var w=N<PAL.length?PAL[N]:String(N);
+  [].forEach.call(document.querySelectorAll(".n-words"),function(e){e.textContent=w});
+  [].forEach.call(document.querySelectorAll(".n-num"),function(e){e.textContent=N});
+}
+function arrancarApps(list){
+  APPS=list;N=APPS.length;
+  if(!N)throw 0;
+  textoApps();heroInit();hubInit();tabsInit();show(0);
+  $("#foot-apps").innerHTML=APPS.map(function(a){return '<a href="'+a.href+'">'+esc(a.name)+"</a>"}).join("");
+  var c=$("#cta-app");c.href=APPS[0].href;c.textContent="Empezar con "+APPS[0].name;
+  if(lastUser)setUser(lastUser);
+}
+cargarApps().then(arrancarApps).catch(function(){
+  stage.innerHTML="";$("#apps-estado").textContent="No se pudo cargar la lista de apps. Recarga la página.";
+  toast("No se pudo cargar la lista de apps");
+});
 
 /* ===== Reveal on scroll ===== */
 var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{threshold:.12});
