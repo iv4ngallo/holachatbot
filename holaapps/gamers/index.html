@@ -321,7 +321,7 @@ $('#f').addEventListener('submit',function(ev){
  ok.disabled=true;ok.textContent='Un momento…';
  var a=sb.auth,base=location.origin+location.pathname,p;
  if(m==='login')p=a.signInWithPassword({email:mail,password:pw}).then(function(r){if(r.error){falla(msgError(r.error),clave);return}info('Listo, entrando…');alApp()});
- else if(m==='registro')p=a.signUp({email:mail,password:pw,options:{data:{nombre:$('#nombre').value.trim()},emailRedirectTo:base}}).then(function(r){
+ else if(m==='registro')p=a.signUp({email:mail,password:pw,options:{data:{nombre:$('#nombre').value.trim(),app_registro:'gamers'},emailRedirectTo:base}}).then(function(r){
   if(r.error){falla(msgError(r.error));return}
   if(r.data.session){info('Cuenta creada. Entrando…');alApp()}else{$('#f').reset();info('Cuenta creada. Te enviamos un correo para confirmarla: ábrelo y luego inicia sesión.')}});
  else if(m==='olvide')p=a.resetPasswordForEmail(mail,{redirectTo:base}).then(function(r){if(r.error){falla(msgError(r.error));return}info('Si el correo está registrado, te enviamos un enlace para crear una contraseña nueva.')});

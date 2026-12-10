@@ -10,7 +10,7 @@
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../suite/suite.css?v=8">
+<link rel="stylesheet" href="../suite/suite.css?v=9">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Climate+Crisis&family=Work+Sans:wght@400..800&display=swap" rel="stylesheet">
@@ -183,7 +183,7 @@ dialog p{margin:0 0 12px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../suite/config.js?v=4"></script>
-<script src="../suite/suite.js?v=19"></script>
+<script src="../suite/suite.js?v=20"></script>
 <script>
 (function () {
   'use strict';
@@ -246,9 +246,16 @@ dialog p{margin:0 0 12px}
   }
 
   /* ---------- armado de la página ---------- */
-  function avatarHTML() {
-    var u = meta().avatar_url, ini = (meta().nombre || (user.email || 'U').split('@')[0]).trim().charAt(0).toUpperCase() || 'U';
-    return typeof u === 'string' && /^https:\/\//.test(u) ? '<img src="' + esc(u) + '" alt="">' : esc(ini);
+  var nombreUsr = function () { return meta().nombre || (user.email || 'U').split('@')[0]; };
+  /* Pinta el avatar grande; con prueba = { icono, color } muestra la vista previa del selector (solo si no hay foto). */
+  function pintarAvatarPerfil(prueba) {
+    var m = Object.assign({}, meta());
+    if (prueba) { m.avatar_icono = prueba.icono; m.avatar_color = prueba.color; }
+    Suite.pintarAvatar($('#p-avatar'), m, nombreUsr());
+  }
+  function ayudaAvatar() {
+    var a = $('#p-avsel-ayuda'); if (!a) return;
+    a.textContent = meta().avatar_url ? 'Tienes una foto cargada y es la que se muestra. Si la quitas, tu avatar será el ícono y el color que elijas aquí.' : 'Como no tienes foto, tu avatar en todas las apps es este ícono con el color que elijas. Si no eliges ninguno, se muestra tu inicial.';
   }
   function opcionesZona() {
     var todas = [];
@@ -265,9 +272,12 @@ dialog p{margin:0 0 12px}
     '<div class="panel-cab"><span class="ico gen" style="background:var(--brand);color:var(--on-brand)">' + Suite.svg('<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-3.6 3.7-5.6 7.5-5.6s6.7 2 7.5 5.6"/>') + '</span><div><h2 id="t-general" tabindex="-1">General</h2><p>Datos de tu cuenta, seguridad y tus apps.</p></div></div>' +
 
     '<section class="card" aria-labelledby="h-avatar"><h3 id="h-avatar">Foto de perfil</h3><p class="ayuda">Se muestra en el menú superior de todas las apps. Acepta JPG, PNG o WebP de hasta 10 MB; la recortamos al centro en formato cuadrado.</p>' +
-      '<div class="avatar-fila"><div class="avatar" id="p-avatar" aria-hidden="true">' + avatarHTML() + '</div>' +
+      '<div class="avatar-fila"><div class="avatar" id="p-avatar" aria-hidden="true"></div>' +
       '<div><div class="fila"><button class="btn prim" type="button" id="p-av-subir">Cambiar foto</button><button class="btn sec" type="button" id="p-av-quitar"' + (m.avatar_url ? '' : ' hidden') + '>Quitar foto</button></div>' +
-      '<p class="estado-msg" id="p-av-msg" role="status"></p></div></div><input type="file" id="p-av-file" accept="image/png,image/jpeg,image/webp" hidden></section>' +
+      '<p class="estado-msg" id="p-av-msg" role="status"></p></div></div><input type="file" id="p-av-file" accept="image/png,image/jpeg,image/webp" hidden>' +
+      '<h4 class="sub" id="h-avsel">Ícono y color</h4><p class="ayuda" id="p-avsel-ayuda"></p>' +
+      '<div id="p-avsel" role="group" aria-labelledby="h-avsel"></div>' +
+      '<div class="acciones"><button class="btn prim" type="button" id="p-avsel-guardar">Guardar ícono y color</button><button class="btn sec" type="button" id="p-avsel-inicial">Usar mi inicial</button><span class="estado-msg" id="p-avsel-msg" role="status"></span></div></section>' +
 
     '<form class="card" id="f-datos" aria-labelledby="h-datos" novalidate><h3 id="h-datos">Datos personales</h3><p class="ayuda">Las apps usan estos datos para saludarte y mostrar fechas y horas en tu zona.</p>' +
       '<div class="campos">' +
@@ -371,6 +381,19 @@ dialog p{margin:0 0 12px}
     $('#p-av-subir').addEventListener('click', function () { file.value = ''; file.click(); });
     file.addEventListener('change', function () { if (file.files && file.files[0]) Suite.subirAvatar(file.files[0]); });
     $('#p-av-quitar').addEventListener('click', function () { Suite.quitarAvatar(); });
+    pintarAvatarPerfil(); ayudaAvatar();
+    var avMsg = $('#p-avsel-msg');
+    var sel = Suite.selectorAvatar($('#p-avsel'), { icono: meta().avatar_icono, color: meta().avatar_color, alCambiar: function (v) { pintarAvatarPerfil(v); estado(avMsg, meta().avatar_url ? 'Tienes una foto cargada: el ícono se verá cuando la quites.' : 'Vista previa. Guarda para aplicarlo en todas las apps.', 'pend'); } });
+    $('#p-avsel-guardar').addEventListener('click', function () {
+      var v = sel.valor(), b = this;
+      if (!v.icono) { estado(avMsg, 'Elige un ícono.', 'mal'); return; }
+      b.disabled = true; estado(avMsg, 'Guardando…', 'pend');
+      guardarMeta({ avatar_icono: v.icono, avatar_color: v.color || null }).then(function () { estado(avMsg, 'Ícono guardado.', 'ok'); }, function (e) { estado(avMsg, errorTexto(e), 'mal'); }).then(function () { b.disabled = false; });
+    });
+    $('#p-avsel-inicial').addEventListener('click', function () {
+      var b = this; b.disabled = true; estado(avMsg, 'Guardando…', 'pend');
+      guardarMeta({ avatar_icono: null, avatar_color: null }).then(function () { $('#p-avsel').innerHTML = ''; sel = Suite.selectorAvatar($('#p-avsel'), { alCambiar: function (v) { pintarAvatarPerfil(v); } }); estado(avMsg, 'Ahora se muestra tu inicial.', 'ok'); }, function (e) { estado(avMsg, errorTexto(e), 'mal'); }).then(function () { b.disabled = false; });
+    });
 
     var fd = $('#f-datos'), dm = $('#d-msg');
     fd.addEventListener('submit', function (e) {
@@ -586,7 +609,7 @@ dialog p{margin:0 0 12px}
   function alSalir() { user = null; $('#layout').hidden = true; $('#paneles').innerHTML = ''; $('#cargando').hidden = false; }
   Suite.onUserChange = function (u) {
     if (!u) return; user = u;
-    var av = $('#p-avatar'); if (av) av.innerHTML = avatarHTML();
+    if ($('#p-avatar')) { pintarAvatarPerfil(); ayudaAvatar(); }
     var q = $('#p-av-quitar'); if (q) q.hidden = !meta().avatar_url;
   };
   Suite.init({ app: 'perfil', gate: true, onUser: alEntrar, onLogout: alSalir });
