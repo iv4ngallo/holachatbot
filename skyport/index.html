@@ -696,10 +696,33 @@ var splashGo=null,splashSkip=null;
  sb=window.supabase.createClient(cfg.url,cfg.anon,{auth:{persistSession:true,autoRefreshToken:true}});
  window.__skyLogout=function(){return sb.auth.signOut()};
  $('#bOut').addEventListener('click',function(){try{localStorage.removeItem(LSK)}catch(er){}window.__skyLogout().then(function(){location.reload()},function(){location.reload()})});
+ /* Planetas de Apps: se sincronizan con la lista única de Hola Apps (../holaapps/apps.json). Solo actúa si el mapa tiene el nodo 'apps'. */
+ var appsP=null;
+ function syncApps(){
+  if(!appsP)appsP=fetch('../holaapps/apps.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json()}).catch(function(){return null});
+  appsP.then(function(j){
+   var list=j&&Array.isArray(j.apps)?j.apps:null,ap=byId('apps');
+   if(!list||!list.length||!ap)return;
+   var before=JSON.stringify(S.nodes),AL={platia:'presup'},ST={'Disponible':'Activo','Beta':'En desarrollo'},names=[];
+   list.forEach(function(a){
+    if(!a||!a.id||!a.nombre)return;
+    var id=byId(a.id)?a.id:(AL[a.id]&&byId(AL[a.id])?AL[a.id]:a.id),n=byId(id);
+    if(!n){n=N(id,a.nombre,'ing','','','Provisional','',false,[],[]);S.nodes.push(n)}
+    n.name=String(a.nombre).slice(0,90);n.kind='App · Planeta de Apps';n.desc=String(a.descripcion||a.tagline||'').slice(0,600);n.status=ST[a.estado]||'En desarrollo';
+    n.url=a.ruta?location.origin+a.ruta:'';n.subs=(a.funciones||[]).map(function(f){return f&&f[1]}).filter(Boolean).map(function(x){return String(x).slice(0,40)}).slice(0,12);n.body='planet';n.parent='apps';
+    if((n.rel||[]).indexOf('apps')<0)n.rel=(n.rel||[]).concat(['apps']);
+    names.push(n.name);
+   });
+   if(names.length){ap.subs=names.slice(0,12).map(function(x){return x.slice(0,40)});ap.desc=('Familia de aplicaciones de Hola Apps. Cada planeta es una app del ecosistema: '+names.join(', ')+'.').slice(0,600)}
+   if(JSON.stringify(S.nodes)===before)return;
+   lsSave();rebuild();if(admOn)admRender();persist();
+  });
+ }
  function onSnap(sn){
-  if(!sn.exists){persist();return}
-  var d=sane(JSON.parse(JSON.stringify(sn.data())));if(!d||d.rev===S.rev)return;
-  S=d;lsSave();rebuild();if(admOn)admRender();
+  if(!sn.exists){persist();syncApps();return}
+  var d=sane(JSON.parse(JSON.stringify(sn.data())));if(!d)return;
+  if(d.rev!==S.rev){S=d;lsSave();rebuild();if(admOn)admRender()}
+  syncApps();
  }
  function begin(){
   root.classList.remove('gated');root.classList.add('authed');
