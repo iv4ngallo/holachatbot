@@ -117,6 +117,8 @@
   /* ---------- menú superior ---------- */
   function montarBarra(app) {
     if ($('.suite-bar')) return;
+    /* Tipografía del sistema de diseño (Work Sans y Climate Crisis): se carga solo si la página aún no la trae. */
+    if (!document.querySelector('link[href*="Work+Sans"]')) { var f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Climate+Crisis&family=Work+Sans:wght@400;500;600;700&display=swap'; document.head.appendChild(f); }
     var actual = APPS.filter(function (a) { return a.id === app; })[0] || (app === 'perfil' ? { nombre: 'Mi perfil' } : null);
     var bar = document.createElement('div');
     bar.className = 'suite-bar';
