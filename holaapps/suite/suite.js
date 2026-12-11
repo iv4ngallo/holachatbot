@@ -234,19 +234,28 @@
       return d.userChoice.then(function (r) { return r.outcome; }).catch(function () { return 'manual'; });
     }
   };
+  /* Cada app se instala por separado. Si el usuario abre una app instalada (por ejemplo Hola Apps) y navega a otra desde adentro, la ventana sigue en modo app
+     y el navegador dice "standalone" aunque esta app no esté instalada. Se guarda la carpeta con la que arrancó la ventana y solo se cuenta como instalada si coincide. */
+  var carpetaApp = function () { var m = /^\/holaapps\/([^\/]+)/.exec(location.pathname); return m ? m[1] : ''; };
+  var ORIGEN = (function () {
+    try { var o = sessionStorage.getItem('suite.origen'); if (o === null) { o = carpetaApp(); sessionStorage.setItem('suite.origen', o); } return o; } catch (e) { return carpetaApp(); }
+  })();
+  var dentroDeOtra = function () { return enStandalone() && ORIGEN !== carpetaApp(); };
+  var estadoPWA = function (P) { var st = P.estado(); return st === 'instalada' && dentroDeOtra() ? 'manual' : st; };
+  var pasosPWA = function (P) { return dentroDeOtra() ? 'Estás dentro de otra app instalada. Para instalar esta por separado, ábrela desde Chrome en holaibague.co/holaapps y usa el menú del navegador.' : P.pasos(); };
   function pintarInstalar() {
     var b = $('#suite-instalar'), ay = $('#suite-instalar-ayuda'), P = pwaApi(); if (!b) return;
-    var inst = P.estado() === 'instalada';
+    var inst = estadoPWA(P) === 'instalada';
     b.hidden = false; b.disabled = inst; b.setAttribute('aria-disabled', String(inst));
     b.textContent = inst ? 'Ya instalada' : 'Instalar app';
     if (inst) ay.hidden = true;
   }
   function instalarApp() {
     var P = pwaApi(), ay = $('#suite-instalar-ayuda'); if (!P) return;
-    var st = P.estado();
+    var st = estadoPWA(P);
     if (st === 'instalada') return;
-    if (st === 'lista') { P.instalar().then(function (r) { pintarInstalar(); if (r === 'accepted') cerrarMenu(true); }); return; }
-    ay.textContent = P.pasos(); ay.hidden = !ay.hidden;
+    if (st === 'lista' && !dentroDeOtra()) { P.instalar().then(function (r) { pintarInstalar(); if (r === 'accepted') cerrarMenu(true); }); return; }
+    ay.textContent = pasosPWA(P); ay.hidden = !ay.hidden;
   }
   function abrirMenu(foco) { var m = $('#suite-um'); if (!m) return; pintarInstalar(); m.hidden = false; $('#suite-av-btn').setAttribute('aria-expanded', 'true'); msg(''); if (foco) { var o = opsMenu()[0]; if (o) o.focus(); } }
   function cerrarMenu(devolver) { var m = $('#suite-um'); if (!m || m.hidden) return; m.hidden = true; $('#suite-av-btn').setAttribute('aria-expanded', 'false'); if (devolver) $('#suite-av-btn').focus(); }
