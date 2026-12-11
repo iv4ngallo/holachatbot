@@ -138,7 +138,8 @@
         '<div class="suite-um-quien"><span class="suite-av suite-av-grande" id="suite-av-grande" aria-hidden="true"></span><div class="suite-um-txt"><strong id="suite-um-nombre"></strong><small id="suite-um-correo"></small></div></div>' +
         '<a class="suite-um-op" role="menuitem" id="suite-perfil" href="' + rutaPerfil('') + '">Mi perfil</a>' +
         '<a class="suite-um-op" role="menuitem" id="suite-admin" href="/holaapps/admin/" hidden>Administrar</a>' +
-        '<button type="button" class="suite-um-op suite-um-instalar" role="menuitem" id="suite-instalar" hidden>Instalar app</button>' +
+        '<div class="suite-um-sep" role="separator"></div>' +
+        '<button type="button" class="suite-um-op suite-um-instalar" role="menuitem" id="suite-instalar">Instalar app</button>' +
         '<p class="suite-um-ayuda" id="suite-instalar-ayuda" role="status" hidden></p>' +
         '<div class="suite-um-sep" role="separator"></div>' +
         '<button type="button" class="suite-um-op suite-um-salir" role="menuitem" id="suite-salir">Cerrar sesión</button>' +
@@ -210,10 +211,31 @@
   Suite.setUser = function (u, sb) { if (sb) Suite.sb = sb; Suite.user = u || null; pintarUsuario(); };
   var opsMenu = function () { return [].slice.call(document.querySelectorAll('#suite-um .suite-um-op')).filter(function (b) { return !b.hidden && !b.disabled; }); };
   /* Instalación como app (PWA): usa window.HolaPWA (/pwa.js) o, en Hola Gamers y Administración, su propio GamersPWA / AdminPWA (misma interfaz). */
-  var pwaApi = function () { return window.HolaPWA || window.GamersPWA || window.AdminPWA || null; };
+  var pwaApi = function () { return window.HolaPWA || window.GamersPWA || window.AdminPWA || respaldoPWA; };
+  /* Respaldo: si la página no trajo /pwa.js (o el navegador guardó una versión vieja), el ítem se muestra igual con los pasos manuales. */
+  var diferidoPWA = null, oyentesPWA = [];
+  var enStandalone = function () { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; };
+  var avisarPWA = function () { oyentesPWA.forEach(function (f) { try { f(); } catch (e) {} }); };
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); diferidoPWA = e; avisarPWA(); });
+  window.addEventListener('appinstalled', function () { diferidoPWA = null; avisarPWA(); });
+  var respaldoPWA = {
+    estado: function () { return enStandalone() ? 'instalada' : diferidoPWA ? 'lista' : 'manual'; },
+    pasos: function () {
+      var ua = navigator.userAgent;
+      if (/iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'En iPhone o iPad abre esta página en Safari, toca Compartir y elige «Agregar a pantalla de inicio».';
+      if (/firefox/i.test(ua) && !/android/i.test(ua)) return 'Firefox de escritorio no permite instalar esta app. Ábrela en Chrome o Edge para instalarla.';
+      if (/android/i.test(ua)) return 'En el menú del navegador (los tres puntos) elige «Instalar app» o «Agregar a la pantalla de inicio».';
+      return 'Busca el ícono de instalar al final de la barra de direcciones, o en el menú del navegador elige «Instalar app».';
+    },
+    alCambiar: function (f) { oyentesPWA.push(f); },
+    instalar: function () {
+      if (!diferidoPWA) return Promise.resolve('manual');
+      var d = diferidoPWA; diferidoPWA = null; avisarPWA(); d.prompt();
+      return d.userChoice.then(function (r) { return r.outcome; }).catch(function () { return 'manual'; });
+    }
+  };
   function pintarInstalar() {
     var b = $('#suite-instalar'), ay = $('#suite-instalar-ayuda'), P = pwaApi(); if (!b) return;
-    if (!P) { b.hidden = true; ay.hidden = true; return; }
     var inst = P.estado() === 'instalada';
     b.hidden = false; b.disabled = inst; b.setAttribute('aria-disabled', String(inst));
     b.textContent = inst ? 'Ya instalada' : 'Instalar app';
