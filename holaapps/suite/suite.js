@@ -136,6 +136,8 @@
         '<div class="suite-um-quien"><span class="suite-av suite-av-grande" id="suite-av-grande" aria-hidden="true"></span><div class="suite-um-txt"><strong id="suite-um-nombre"></strong><small id="suite-um-correo"></small></div></div>' +
         '<a class="suite-um-op" role="menuitem" id="suite-perfil" href="' + rutaPerfil('') + '">Mi perfil</a>' +
         '<a class="suite-um-op" role="menuitem" id="suite-admin" href="/holaapps/admin/" hidden>Administrar</a>' +
+        '<button type="button" class="suite-um-op suite-um-instalar" role="menuitem" id="suite-instalar" hidden>Instalar app</button>' +
+        '<p class="suite-um-ayuda" id="suite-instalar-ayuda" role="status" hidden></p>' +
         '<div class="suite-um-sep" role="separator"></div>' +
         '<button type="button" class="suite-um-op suite-um-salir" role="menuitem" id="suite-salir">Cerrar sesión</button>' +
       '</div>' +
@@ -204,8 +206,25 @@
   /* El menú de usuario solo tiene Mi perfil y Cerrar sesión; las opciones propias de cada app viven en su pestaña del perfil. Se conserva por compatibilidad. */
   Suite.addMenuItems = function () {};
   Suite.setUser = function (u, sb) { if (sb) Suite.sb = sb; Suite.user = u || null; pintarUsuario(); };
-  var opsMenu = function () { return [].slice.call(document.querySelectorAll('#suite-um .suite-um-op')).filter(function (b) { return !b.hidden; }); };
-  function abrirMenu(foco) { var m = $('#suite-um'); if (!m) return; m.hidden = false; $('#suite-av-btn').setAttribute('aria-expanded', 'true'); msg(''); if (foco) { var o = opsMenu()[0]; if (o) o.focus(); } }
+  var opsMenu = function () { return [].slice.call(document.querySelectorAll('#suite-um .suite-um-op')).filter(function (b) { return !b.hidden && !b.disabled; }); };
+  /* Instalación como app (PWA): usa window.HolaPWA (/pwa.js) o, en Hola Gamers y Administración, su propio GamersPWA / AdminPWA (misma interfaz). */
+  var pwaApi = function () { return window.HolaPWA || window.GamersPWA || window.AdminPWA || null; };
+  function pintarInstalar() {
+    var b = $('#suite-instalar'), ay = $('#suite-instalar-ayuda'), P = pwaApi(); if (!b) return;
+    if (!P) { b.hidden = true; ay.hidden = true; return; }
+    var inst = P.estado() === 'instalada';
+    b.hidden = false; b.disabled = inst; b.setAttribute('aria-disabled', String(inst));
+    b.textContent = inst ? 'Ya instalada' : 'Instalar app';
+    if (inst) ay.hidden = true;
+  }
+  function instalarApp() {
+    var P = pwaApi(), ay = $('#suite-instalar-ayuda'); if (!P) return;
+    var st = P.estado();
+    if (st === 'instalada') return;
+    if (st === 'lista') { P.instalar().then(function (r) { pintarInstalar(); if (r === 'accepted') cerrarMenu(true); }); return; }
+    ay.textContent = P.pasos(); ay.hidden = !ay.hidden;
+  }
+  function abrirMenu(foco) { var m = $('#suite-um'); if (!m) return; pintarInstalar(); m.hidden = false; $('#suite-av-btn').setAttribute('aria-expanded', 'true'); msg(''); if (foco) { var o = opsMenu()[0]; if (o) o.focus(); } }
   function cerrarMenu(devolver) { var m = $('#suite-um'); if (!m || m.hidden) return; m.hidden = true; $('#suite-av-btn').setAttribute('aria-expanded', 'false'); if (devolver) $('#suite-av-btn').focus(); }
   function msg(t, error) { if (Suite.onMsg) Suite.onMsg(t, !!error); var p = $('#suite-um-msg'); if (!p) return; p.textContent = t; p.hidden = !t; p.classList.toggle('error', !!error); }
   function montarMenuUsuario() {
@@ -221,6 +240,9 @@
     });
     document.addEventListener('click', function (e) { if (!m.hidden && !e.target.closest('#suite-um') && !e.target.closest('#suite-av-btn')) cerrarMenu(false); });
     $('#suite-salir').addEventListener('click', function () { cerrarMenu(false); Suite.signOut(); });
+    $('#suite-instalar').addEventListener('click', instalarApp);
+    var enlazar = function () { var P = pwaApi(); if (P && P.alCambiar) P.alCambiar(pintarInstalar); pintarInstalar(); };
+    if (document.readyState === 'complete') enlazar(); else window.addEventListener('load', enlazar);
   }
   /* Recorta al centro y reduce a 256×256 JPEG para que pese poco. */
   function reducir(f) {

@@ -2,7 +2,10 @@
    Uso: <script src="/pwa.js" data-sw="sw.js" data-name="Nombre" data-icon="icon-192.png" data-accent="#hex" defer></script>
    - Registra el service worker indicado en data-sw (relativo a la página).
    - Al arrancar muestra un aviso para instalar (Chrome, Edge, Android) o las instrucciones de "Añadir a pantalla de inicio" (iOS).
-   - No aparece si la app ya está instalada ni durante 3 días después de pulsar "Ahora no". */
+   - No aparece si la app ya está instalada ni durante 3 días después de pulsar "Ahora no".
+   - data-silencioso: no muestra el aviso flotante; solo expone window.HolaPWA para el botón "Instalar app" del menú de usuario (suite.js).
+   window.HolaPWA.estado() devuelve 'instalada', 'lista' (el navegador permite instalar con un clic) o 'manual' (hay que seguir pasos);
+   pasos() da las instrucciones del dispositivo; instalar() abre el aviso del navegador; alCambiar(f) avisa cuando cambia el estado. */
 (function () {
   'use strict';
   var s = document.currentScript;
@@ -66,14 +69,37 @@
     root.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(true); });
   }
   function show(ios) {
-    if (shown || standalone() || muted()) return;
+    if (D.silencioso !== undefined || shown || standalone() || muted()) return;
     shown = true; build(ios);
     setTimeout(function () { host.shadowRoot ? host.shadowRoot.querySelector('.b').classList.add('on') : host.firstChild.classList.add('on'); }, 1500);
   }
   function whenBody(fn) { if (document.body) fn(); else addEventListener('DOMContentLoaded', fn); }
 
-  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); dp = e; whenBody(function () { show(false); }); });
-  addEventListener('appinstalled', function () { dp = null; hide(false); shown = true; });
+  var oyentes = [];
+  function cambio() { oyentes.forEach(function (f) { try { f(); } catch (e) {} }); }
+  var esIOS = function () { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); };
+  function pasos() {
+    var ua = navigator.userAgent;
+    if (esIOS()) return 'En iPhone o iPad abre esta página en Safari, toca Compartir y elige «Agregar a pantalla de inicio».';
+    if (/firefox/i.test(ua) && !/android/i.test(ua)) return 'Firefox de escritorio no permite instalar esta app. Ábrela en Chrome o Edge para instalarla.';
+    if (/android/i.test(ua)) return 'En el menú del navegador (los tres puntos) elige «Instalar app» o «Agregar a la pantalla de inicio».';
+    return 'Busca el ícono de instalar al final de la barra de direcciones, o en el menú del navegador elige «Instalar ' + name + '».';
+  }
+  window.HolaPWA = {
+    estado: function () { return standalone() ? 'instalada' : dp ? 'lista' : 'manual'; },
+    pasos: pasos,
+    alCambiar: function (f) { oyentes.push(f); },
+    instalar: function () {
+      if (standalone()) return Promise.resolve('instalada');
+      if (!dp) return Promise.resolve('manual');
+      var p = dp; dp = null; hide(false); cambio();
+      p.prompt();
+      return p.userChoice.then(function (c) { return c.outcome; }).catch(function () { return 'manual'; });
+    }
+  };
+
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); dp = e; cambio(); whenBody(function () { show(false); }); });
+  addEventListener('appinstalled', function () { dp = null; hide(false); shown = true; cambio(); });
   whenBody(function () {
     var ua = navigator.userAgent;
     var ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
