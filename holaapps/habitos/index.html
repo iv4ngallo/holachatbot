@@ -217,6 +217,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--yl),var(--or))}
 
 /* ---------- Identidad ---------- */
+.id-fixed{display:flex;gap:16px;align-items:flex-start;margin-bottom:20px;border-left:6px solid var(--or);background:linear-gradient(160deg,#fff 0%,var(--or-50) 100%)}
+.id-fixed .ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--or);color:var(--onc);flex:none}
+.id-fixed .body{flex:1;min-width:0}
+.id-fixed .eyebrow{color:var(--or-d);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.id-fixed .id-text{margin:6px 0 0;font-size:18px;line-height:1.5;font-weight:800;overflow-wrap:anywhere}
+.id-fixed .id-chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.id-fixed .id-chips li{background:#fff;border:2px solid var(--or-100);border-radius:99px;padding:6px 12px;font-weight:700;font-size:14px}
 .id-duo{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr);align-items:stretch;margin-bottom:20px}
 .id-arrow{display:grid;place-items:center;color:var(--or)}
 .id-arrow svg{width:32px;height:32px}
@@ -1285,7 +1292,6 @@ function vInicio(){
   chk.forEach(it=>{const s=statsForItem(it).streak;if(s>best){best=s;bestName=it.title}});
   const real=S.habits.filter(x=>x.kind!=='fijo'&&!x.archived);
   const pos=real.filter(x=>x.type==='pos').length,neg=real.filter(x=>x.type==='neg').length;
-  const future=S.identity.statements[0]?S.identity.statements[0].text:'';
   const C=2*Math.PI*26;
   const started=hasContent(S);
   const okI=!!(S.identity.future||S.identity.statements.length),okH=S.habits.length>0,okS=S.stacks.length>0,okC=okS&&okH;
@@ -1304,8 +1310,9 @@ function vInicio(){
     <div class="eyebrow">${esc(greet)} · ${esc(longDate(now))}</div>
     <h1>${chk.length?(doneN===chk.length?'¡Día completo! Cada voto cuenta.':`Hoy tienes ${chk.length} ${chk.length===1?'hábito':'hábitos'} para votar por tu nueva identidad.`):'Pequeños cambios, resultados notables.'}</h1>
     <p>${chk.length?'Mejora un poquito cada día. No necesitas un día perfecto: solo no fallar dos veces seguidas.':'Empieza presentando a tu nuevo yo. Los hábitos vienen después.'}</p>
-    ${future?`<div class="id-line">${esc(future)}</div>`:''}
   </div></section>
+
+  ${identityCard()}
 
   ${signals(items,k)}
 
@@ -1351,6 +1358,14 @@ function todayRow(it,k){
     ?`<button class="chk ${it.neg?'neg':''} ${done?'on':''}" data-act="toggle" data-key="${esc(it.key)}" data-date="${k}" aria-pressed="${done}" aria-label="${done?'Desmarcar':'Marcar'} ${esc(it.title)}">${ic('check')}</button>`
     :`<span class="bullet ${it.cls==='ancla'?'ancla':''}"><i></i></span>`;
   return `<div class="trow ${done?'done':''} ${skip?'skip':''}">${left}<span class="tm">${it.start!=null?fromMin(it.start):'—'}</span><div class="tt"><b>${esc(it.title)}</b><small>${esc(skip?'Omitido sin culpa · no cuenta como fallo':sub)}</small></div><button class="icon-btn" data-act="open-item" data-key="${esc(it.key)}" data-date="${k}" aria-label="Detalles">${ic('right')}</button></div>`;
+}
+function identityCard(){
+  const fut=(S.identity.future||'').trim(),st=S.identity.statements;
+  if(!fut&&!st.length)return '';
+  return `<section class="card id-fixed" aria-label="Tu nueva identidad"><span class="ico">${ic('user')}</span><div class="body"><div class="eyebrow">Tu nueva identidad</div>
+    ${fut?`<p class="id-text">${esc(fut)}</p>`:''}
+    ${st.length?`<ul class="id-chips">${st.map(x=>`<li>${esc(x.text)}</li>`).join('')}</ul>`:''}</div>
+    <a class="btn ghost sm" href="#identidad">${ic('edit')} Editar</a></section>`;
 }
 function identityVotesHtml(){
   const st=S.identity.statements;
