@@ -768,7 +768,7 @@ const HORARIOS = {
 };
 
 const cacheProv = {};
-function proveedoresDe(ciudad) {
+function demoDe(ciudad) {
   if (cacheProv[ciudad]) return cacheProv[ciudad];
   const c = CIUDADES.find((x) => x.ciudad === ciudad) || CIUDADES[0];
   const r = rng(hash('prov-' + c.ciudad));
@@ -802,9 +802,79 @@ function proveedoresDe(ciudad) {
   cacheProv[ciudad] = out;
   return out;
 }
-function proveedor(id) { for (const c of CIUDADES) { const p = proveedoresDe(c.ciudad).find((x) => x.id === id); if (p) return p; } return null; }
-const servDe = (p, sid) => p.servicios.find((s) => s.id === sid);
-const staffDe = (p, sid) => p.staff.find((s) => s.id === sid);
+function proveedoresDe(ciudad) { return Object.values(reales).filter((p) => p.activo && p.ciudad === ciudad).concat(demoDe(ciudad)); }
+function proveedor(id) { if (reales[id]) return reales[id]; for (const c of CIUDADES) { const p = demoDe(c.ciudad).find((x) => x.id === id); if (p) return p; } return null; }
+const servDe = (p, sid) => p.servicios.find((s) => s.id === sid) || (p.real ? { id: sid, nombre: 'Servicio', dur: 30, precio: 0 } : undefined);
+const staffDe = (p, sid) => (p.staffTodos || p.staff).find((s) => s.id === sid) || (p.real ? { id: sid, nombre: 'El equipo', color: STAFF_COL[0] } : undefined);
+
+/* ---------- Negocios y turnos reales (Supabase: agendia_negocios, agendia_turnos) ---------- */
+let SB = null, UID = null;
+const reales = {};      // id -> negocio real, ya con la forma de los de ejemplo
+let miNegocio = null;   // el negocio del usuario con sesión (rol de proveedor)
+const turnosNeg = {};   // id de negocio -> turnos (completos para el dueño; solo horarios ocupados para los demás)
+let misReales = [];     // turnos reales que agendó este usuario como cliente
+const todasReservas = () => estado.reservas.concat(misReales);
+function inicialesDe(nombre) { return String(nombre).replace(/&|\./g, '').split(/\s+/).filter((w) => w.length > 2 || /^[A-ZÁÉÍÓÚ]/.test(w)).filter((w) => !['del', 'de', 'la', 'el', 'en', 'tu', 'las', 'los'].includes(w.toLowerCase())).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?'; }
+function mapNegocio(n) {
+  const c = n.config || {};
+  const cat = catDe(n.cat) ? n.cat : 'barberia';
+  const staffTodos = Array.isArray(c.staff) && c.staff.length ? c.staff : [{ id: 'st0', nombre: 'Principal', color: STAFF_COL[0] }];
+  const servicios = Array.isArray(c.servicios) ? c.servicios : [];
+  const horario = Array.isArray(c.horario) && c.horario.length === 7 ? c.horario : HORARIOS[cat].map((h) => (h ? h.slice() : null));
+  const staff = staffTodos.filter((x) => !x.baja);
+  const vis = servicios.filter((x) => !x.oculto);
+  return {
+    real: true, raw: n, id: n.id, slug: n.id, nombre: n.nombre, cat, modo: n.modo, reservaTipo: 'plataforma', barrio: n.barrio || n.ciudad, ciudad: n.ciudad, activo: n.activo, dueno: n.dueno,
+    staffTodos, staff: staff.length ? staff : [staffTodos[0]], servicios, horario, ajustes: Object.assign({ buffer: 0, anticipacion: 30 }, c.ajustes || {}),
+    direccion: n.modo === 'domicilio' ? `Atiende en ${n.barrio || n.ciudad} y barrios cercanos` : (n.direccion || n.barrio || n.ciudad),
+    rating: 0, resenas: 0, demanda: 0, gcal: '', desde: vis.length ? Math.min(...vis.map((x) => x.precio)) : 0, iniciales: inicialesDe(n.nombre),
+  };
+}
+const configDe = (p) => ({ staff: p.staffTodos, servicios: p.servicios, horario: p.horario, ajustes: p.ajustes });
+let tNeg;
+function aplicarConfig(p, patch) {
+  p.raw.config = Object.assign(configDe(p), patch);
+  const np = mapNegocio(p.raw);
+  Object.assign(p, np);
+  clearTimeout(tNeg);
+  tNeg = setTimeout(async () => {
+    const r = await SB.from('agendia_negocios').update({ config: p.raw.config }).eq('id', p.id);
+    if (r.error) { console.warn('AgendIA: no se guardó el negocio', r.error); toast('No se pudieron guardar los cambios del negocio. Revisa tu conexión.', 'alert'); }
+  }, 500);
+}
+async function cargarTurnosNeg(p) {
+  if (!SB || !p || !p.real) return;
+  const desde = dkSuma(-1), hasta = dkSuma(60);
+  const r = miNegocio && p.id === miNegocio.id
+    ? await SB.from('agendia_turnos').select('*').eq('negocio_id', p.id).eq('estado', 'confirmado').gte('dk', desde).lte('dk', hasta)
+    : await SB.rpc('agendia_ocupado', { p_negocio: p.id, p_desde: desde, p_hasta: hasta });
+  if (!r.error) turnosNeg[p.id] = r.data || [];
+}
+async function cargarReales() {
+  if (!SB) return;
+  const r = await SB.from('agendia_negocios').select('*').order('creado_en').limit(500);
+  if (r.error) { console.warn('AgendIA: no se pudieron cargar los negocios', r.error); return; }
+  Object.keys(reales).forEach((k) => delete reales[k]);
+  miNegocio = null;
+  r.data.forEach((n) => { const p = mapNegocio(n); reales[n.id] = p; if (n.dueno === UID) miNegocio = p; });
+  await Promise.all(Object.values(reales).filter((p) => p.activo || p === miNegocio).map(cargarTurnosNeg));
+}
+async function cargarMisReales() {
+  if (!SB || !UID) return;
+  const r = await SB.from('agendia_turnos').select('*').eq('cliente_id', UID).eq('tipo', 'reserva').order('dk', { ascending: false }).limit(200);
+  if (r.error) { console.warn('AgendIA: no se pudieron cargar tus turnos', r.error); return; }
+  const faltan = [...new Set(r.data.map((t) => t.negocio_id))].filter((id) => !reales[id]);
+  if (faltan.length) { const n = await SB.from('agendia_negocios').select('*').in('id', faltan); (n.data || []).forEach((x) => { reales[x.id] = mapNegocio(x); }); }
+  misReales = r.data.map((t) => ({ id: 't-' + t.id, turnoId: t.id, real: true, provId: t.negocio_id, ciudad: (reales[t.negocio_id] || {}).ciudad, dk: t.dk, ini: t.ini, dur: t.dur, staff: t.staff, servicio: t.servicio, precio: t.precio, cliente: t.cliente_nombre, tel: t.tel, dir: t.dir, nota: t.nota, estado: t.estado === 'cancelado' ? 'cancelada' : 'confirmado', creado: Date.parse(t.creado_en), recordatorio: false }));
+}
+async function cancelarMiReal(r) {
+  const x = await SB.rpc('agendia_cancelar', { p_turno: r.turnoId });
+  confirmandoCancel = null;
+  if (x.error) { toast('No se pudo cancelar el turno. Inténtalo de nuevo.', 'alert'); renderMis(); return; }
+  await cargarMisReales(); const p = proveedor(r.provId); if (p) await cargarTurnosNeg(p);
+  renderMis(); actualizarCuenta(); toast('Turno cancelado. El horario quedó libre para otros clientes.');
+}
+function limpiarReales() { Object.keys(reales).forEach((k) => delete reales[k]); Object.keys(turnosNeg).forEach((k) => delete turnosNeg[k]); miNegocio = null; misReales = []; SB = null; UID = null; }
 
 /* ---------- Estado ---------- */
 let CLAVE = 'agendia.v1.invitado'; // pasa a agendia.v1.<id de usuario> al iniciar sesión
@@ -869,9 +939,11 @@ function iniciarUsuario(user, sb) {
   nubeDetener();
   CLAVE = 'agendia.v1.' + user.id; cargarLocal(); refrescarTodo();
   nubeIniciar(sb, user.id);
+  limpiarReales(); SB = sb; UID = user.id;
+  cargarReales().then(cargarMisReales).then(() => { if (UID === user.id) renderTodo(); });
 }
 function alSalir() {
-  nubeDetener(); CLAVE = 'agendia.v1.invitado'; cargarLocal();
+  nubeDetener(); limpiarReales(); CLAVE = 'agendia.v1.invitado'; cargarLocal();
   try { const h = $('#hoja'); if (h && h.open) h.close(); const d = $('#dlg'); if (d && d.open) d.close(); } catch (e) {}
   refrescarTodo();
 }
@@ -882,8 +954,8 @@ let reserva = null;
 const panel = { tab: 'calendario', offset: 0, agendaDk: null, ocultosStaff: {}, n: 7 };
 
 const horarioDe = (p, dow) => ((estado.horarios[p.id] || p.horario)[dow]);
-const ajustesDe = (p) => Object.assign({ buffer: 0, anticipacion: 30 }, estado.ajustes[p.id] || {});
-const servVisibles = (p) => p.servicios.filter((s) => !(estado.ocultos[p.id] || []).includes(s.id));
+const ajustesDe = (p) => Object.assign({ buffer: 0, anticipacion: 30 }, p.real ? p.ajustes : (estado.ajustes[p.id] || {}));
+const servVisibles = (p) => p.servicios.filter((s) => (p.real ? !s.oculto : !(estado.ocultos[p.id] || []).includes(s.id)));
 const syncOn = (p) => estado.sync[p.id] !== false;
 
 /* ---------- Motor de agenda (simula lo que leería del Google Calendar del proveedor) ---------- */
@@ -919,6 +991,7 @@ function semilla(p, k) {
   return evs;
 }
 function eventosDe(p, k) {
+  if (p.real) return (turnosNeg[p.id] || []).filter((t) => t.dk === k).map((t) => ({ id: t.id, tipo: t.tipo === 'bloqueo' ? 'bloqueo' : 'reserva', staff: t.staff, ini: t.ini, dur: t.dur, servicio: t.servicio, cliente: t.cliente_nombre || 'Cliente', tel: t.tel || '', dir: t.dir || '', nota: t.nota || '', motivo: t.nota || '', precio: t.precio || 0, origen: t.origen === 'panel' ? 'Panel' : 'AgendIA' })).sort((a, b) => a.ini - b.ini);
   const canc = estado.canceladas;
   const base = semilla(p, k).filter((e) => !canc.includes(e.id));
   const mias = estado.reservas.filter((r) => r.provId === p.id && r.dk === k && r.estado !== 'cancelada').map((r) => ({ ...r, tipo: 'reserva', origen: 'AgendIA', mia: true }));
@@ -1027,7 +1100,7 @@ function renderVista() {
 }
 function renderTodo() { renderVista(); actualizarCuenta(); }
 function actualizarCuenta() {
-  const n = estado.reservas.filter((r) => r.estado !== 'cancelada' && (diffDias(r.dk) > 0 || (diffDias(r.dk) === 0 && r.ini + r.dur > minAhora()))).length;
+  const n = todasReservas().filter((r) => r.estado !== 'cancelada' && (diffDias(r.dk) > 0 || (diffDias(r.dk) === 0 && r.ini + r.dur > minAhora()))).length;
   const c = $('#cuenta-mis'); c.hidden = !n; c.textContent = n;
   requestAnimationFrame(() => moverIndicador($('#tabs-nav')));
 }
@@ -1075,6 +1148,7 @@ function provsFiltrados() {
   const hoy = hoyK();
   let lista = proveedoresDe(estado.ciudad).map((p) => ({ p, prox: proximoTurno(p) }));
   lista = lista.filter(({ p, prox }) => {
+    if (p.real && !servVisibles(p).length) return false;
     if (f.cat !== 'todas' && p.cat !== f.cat) return false;
     if (f.modo === 'local' && p.modo === 'domicilio') return false;
     if (f.modo === 'domicilio' && p.modo === 'local') return false;
@@ -1089,7 +1163,7 @@ function provsFiltrados() {
   if (f.orden === 'pronto') lista.sort((a, b) => llave(a) - llave(b));
   else if (f.orden === 'rating') lista.sort((a, b) => b.p.rating - a.p.rating || b.p.resenas - a.p.resenas);
   else if (f.orden === 'precio') lista.sort((a, b) => a.p.desde - b.p.desde);
-  else lista.sort((a, b) => (b.p.rating * Math.log(b.p.resenas + 10) - llave(b) / 3000) - (a.p.rating * Math.log(a.p.resenas + 10) - llave(a) / 3000));
+  else lista.sort((a, b) => ((b.p.real ? 100 : b.p.rating * Math.log(b.p.resenas + 10)) - llave(b) / 3000) - ((a.p.real ? 100 : a.p.rating * Math.log(a.p.resenas + 10)) - llave(a) / 3000));
   return lista;
 }
 function tarjetaProv({ p, prox }, i, cambios) {
@@ -1097,7 +1171,7 @@ function tarjetaProv({ p, prox }, i, cambios) {
   const modoTxt = p.modo === 'domicilio' ? 'A domicilio' : p.modo === 'ambos' ? 'Local y domicilio' : 'En el local';
   const modoIco = p.modo === 'local' ? 'store' : 'van';
   const proxTxt = prox ? `Próximo turno <strong>${fmtDia(prox.dk)} · ${fmtHora(prox.t)}</strong>` : 'Sin turnos en los próximos días';
-  const syncTxt = p.reservaTipo === 'google' ? `${ico('link')}Reserva con su página de Google Calendar` : p.reservaTipo === 'ambos' ? `${ico('calcheck')}Reserva aquí o en su Google Calendar` : `${ico('calcheck')}Reserva aquí · Google Calendar sincronizado`;
+  const syncTxt = p.reservaTipo === 'google' ? `${ico('link')}Reserva con su página de Google Calendar` : p.reservaTipo === 'ambos' ? `${ico('calcheck')}Reserva aquí o en su Google Calendar` : p.real ? `${ico('calcheck')}Reserva aquí` : `${ico('calcheck')}Reserva aquí · Google Calendar sincronizado`;
   const botones = p.reservaTipo === 'google'
     ? `<button class="btn primario" type="button" data-a="glink" data-id="${p.id}">${ico('ext')}Reservar en Google</button>`
     : `<button class="btn primario" type="button" data-a="agendar" data-id="${p.id}">${ico('cal')}Agendar</button>${p.reservaTipo === 'ambos' ? `<button class="btn sec" type="button" data-a="glink" data-id="${p.id}" aria-label="Enlace de Google Calendar de ${esc(p.nombre)}">${ico('link')}</button>` : ''}`;
@@ -1107,7 +1181,7 @@ function tarjetaProv({ p, prox }, i, cambios) {
     <div class="prov-cuerpo">
       <h3>${esc(p.nombre)}</h3>
       <p class="meta"><span>${esc(cat.nombre)}</span><span>${ico('pin', 'sm')}${esc(p.barrio)}</span></p>
-      <p class="meta"><span class="estrellas">${ico('star', 'sm relleno')}${p.rating.toFixed(1)} <small>(${p.resenas})</small></span><span>Desde <strong style="color:var(--ink)">${cop(p.desde)}</strong></span></p>
+      <p class="meta">${p.real ? '<span class="estrellas">Nuevo en AgendIA</span>' : `<span class="estrellas">${ico('star', 'sm relleno')}${p.rating.toFixed(1)} <small>(${p.resenas})</small></span>`}<span>Desde <strong style="color:var(--ink)">${cop(p.desde)}</strong></span></p>
       <div class="proximo ${prox ? '' : 'sin'} ${cambios && cambios.has(p.id) ? 'cambio' : ''}">${prox ? '<span class="punto-vivo" aria-hidden="true"></span>' : ico('clock', 'sm')}<span>${proxTxt}</span></div>
       <div class="sync-linea">${syncTxt}</div>
     </div>
@@ -1134,13 +1208,14 @@ function abrirHoja(id) {
   reserva = { provId: id, paso: 1, servicio: vis.length === 1 ? vis[0].id : null, staff: null, dk: null, t: null, domicilio: p.modo === 'domicilio', aviso: null, tomados: [], datos: Object.assign({}, estado.perfil, { nota: '', recordatorio: true }), errores: {} };
   renderHoja();
   const d = $('#hoja'); if (!d.open) d.showModal();
+  if (p.real) cargarTurnosNeg(p).then(() => { if (reserva && reserva.provId === p.id && reserva.paso === 2) renderHoja(); });
 }
 function cerrarHoja() { const d = $('#hoja'); if (d.open) d.close(); }
 function precioReserva(p) { const sv = servDe(p, reserva.servicio); if (!sv) return 0; return sv.precio + (p.modo === 'ambos' && reserva.domicilio ? 12000 : 0); }
 function linkGoogle(p) { return `calendar.app.google/${p.slug}`; }
 function cabHoja(p) {
   const cat = catDe(p.cat);
-  return `<header class="hoja-cab" style="--c1:${cat.c1};--c2:${cat.c2}"><span class="avatar">${esc(p.iniciales)}</span><div class="tit"><h2 id="hoja-titulo">${esc(p.nombre)}</h2><p>${esc(cat.nombre)} · ${esc(p.barrio)} · ${ico('star', 'sm relleno')} ${p.rating.toFixed(1)}</p></div><button class="icon-btn" type="button" data-a="cerrar-hoja" aria-label="Cerrar">${ico('x')}</button></header>`;
+  return `<header class="hoja-cab" style="--c1:${cat.c1};--c2:${cat.c2}"><span class="avatar">${esc(p.iniciales)}</span><div class="tit"><h2 id="hoja-titulo">${esc(p.nombre)}</h2><p>${esc(cat.nombre)} · ${esc(p.barrio)}${p.real ? '' : ` · ${ico('star', 'sm relleno')} ${p.rating.toFixed(1)}`}</p></div><button class="icon-btn" type="button" data-a="cerrar-hoja" aria-label="Cerrar">${ico('x')}</button></header>`;
 }
 function renderHoja() {
   const p = proveedor(reserva.provId);
@@ -1227,10 +1302,10 @@ function pasoConfirmar(p) {
       <div class="fila total"><span>Pagas en el lugar</span><span class="num">${cop(precioReserva(p))}</span></div>
     </div>
     ${reserva.aviso ? `<div class="aviso peligro sacude">${ico('alert')}<p>${reserva.aviso}</p></div>` : ''}
-    <div class="aviso info">${ico('calcheck')}<p>Al confirmar, el turno se escribe en el Google Calendar de ${esc(p.nombre)} y el horario deja de aparecer para otros clientes. Puedes cancelar gratis hasta 2 horas antes.</p></div>`;
+    <div class="aviso info">${ico('calcheck')}<p>Al confirmar, el turno ${p.real ? 'queda en la agenda de' : 'se escribe en el Google Calendar de'} ${esc(p.nombre)} y el horario deja de aparecer para otros clientes. Puedes cancelar gratis hasta 2 horas antes.</p></div>`;
 }
 function vistaExito(p) {
-  const r = estado.reservas[estado.reservas.length - 1];
+  const r = reserva.ultimo || estado.reservas[estado.reservas.length - 1];
   const sv = servDe(p, r.servicio);
   return `<div class="exito">
     <span class="sello-ok">${ico('check')}</span>
@@ -1271,7 +1346,8 @@ function confirmarReserva() {
   const sv = servDe(p, reserva.servicio);
   const btn = $('#btn-confirmar');
   btn.setAttribute('aria-busy', 'true'); btn.disabled = true;
-  btn.innerHTML = `${ico('refresh')}Escribiendo en su Google Calendar…`;
+  btn.innerHTML = `${ico('refresh')}${p.real ? 'Confirmando tu turno…' : 'Escribiendo en su Google Calendar…'}`;
+  if (p.real) { confirmarReal(p, sv); return; }
   setTimeout(() => {
     const sl = slotsDe(p, reserva.dk, sv, reserva.staff, reserva.domicilio).find((s) => s.t === reserva.t);
     if (!sl) {
@@ -1286,6 +1362,28 @@ function confirmarReserva() {
     reserva.paso = 'ok'; renderHoja(); confeti();
     actualizarCuenta(); refrescarVivo();
   }, 1100);
+}
+async function confirmarReal(p, sv) {
+  const tomado = (txt) => { reserva.tomados = [reserva.t]; reserva.aviso = txt; reserva.t = null; reserva.paso = 2; renderHoja(); };
+  await cargarTurnosNeg(p);
+  const t0 = reserva.t;
+  const sl = slotsDe(p, reserva.dk, sv, reserva.staff, reserva.domicilio).find((x) => x.t === t0);
+  if (!sl) { tomado(`El turno de las ${fmtHora(t0)} se reservó mientras confirmabas. Elige otro horario, los demás siguen libres.`); return; }
+  const staff = reserva.staff || sl.staff[0];
+  const d = reserva.datos;
+  const dir = (p.modo === 'domicilio' || reserva.domicilio) ? d.dir : '';
+  const r = await SB.rpc('agendia_reservar', { p_negocio: p.id, p_dk: reserva.dk, p_ini: t0, p_dur: sv.dur, p_staff: staff, p_servicio: sv.id, p_precio: precioReserva(p), p_cliente_nombre: d.nombre, p_tel: d.tel, p_dir: dir || '', p_nota: d.nota || '', p_tipo: 'reserva' });
+  if (r.error) {
+    if (/horario_ocupado/.test(r.error.message)) { await cargarTurnosNeg(p); tomado(`Alguien acaba de reservar el turno de las ${fmtHora(t0)}. Elige otro horario.`); return; }
+    reserva.aviso = /fecha_pasada/.test(r.error.message) ? 'Esa fecha ya pasó. Elige otro día.' : 'No se pudo confirmar tu turno. Revisa tu conexión e inténtalo de nuevo.';
+    renderHoja(); return;
+  }
+  estado.perfil = { nombre: d.nombre, tel: d.tel, dir: d.dir || estado.perfil.dir };
+  guardar();
+  reserva.ultimo = { id: 't-' + r.data, turnoId: r.data, real: true, provId: p.id, ciudad: p.ciudad, dk: reserva.dk, ini: t0, dur: sv.dur, staff, servicio: sv.id, precio: precioReserva(p), cliente: d.nombre, tel: d.tel, dir, nota: d.nota || '', recordatorio: !!d.recordatorio };
+  reserva.paso = 'ok'; renderHoja(); confeti();
+  await Promise.all([cargarMisReales(), cargarTurnosNeg(p)]);
+  actualizarCuenta(); refrescarVivo();
 }
 function mostrarEnlaceGoogle(id) {
   const p = proveedor(id);
@@ -1307,8 +1405,8 @@ function renderMis() {
   const cont = $('#vista-mis-turnos');
   const ahora = minAhora();
   const esFuturo = (r) => diffDias(r.dk) > 0 || (diffDias(r.dk) === 0 && r.ini + r.dur > ahora);
-  const prox = estado.reservas.filter((r) => esFuturo(r) && r.estado !== 'cancelada').sort((a, b) => (a.dk + pad(a.ini)).localeCompare(b.dk + pad(b.ini)));
-  const resto = estado.reservas.filter((r) => !prox.includes(r)).sort((a, b) => b.creado - a.creado);
+  const prox = todasReservas().filter((r) => esFuturo(r) && r.estado !== 'cancelada').sort((a, b) => (a.dk + pad(a.ini)).localeCompare(b.dk + pad(b.ini)));
+  const resto = todasReservas().filter((r) => !prox.includes(r)).sort((a, b) => b.creado - a.creado);
   const item = (r, i) => {
     const p = proveedor(r.provId); if (!p) return '';
     const cat = catDe(p.cat); const sv = servDe(p, r.servicio); const d = fechaDe(r.dk);
@@ -1331,9 +1429,10 @@ function renderMis() {
 
 /* ---------- Panel de proveedor ---------- */
 function panelProv() {
-  const provs = proveedoresDe(estado.ciudad);
-  let p = provs.find((x) => x.id === estado.panelProv);
-  if (!p) { p = provs.find((x) => x.reservaTipo !== 'google' && x.staff.length >= 3) || provs[0]; estado.panelProv = p.id; }
+  const provs = demoDe(estado.ciudad);
+  let p = miNegocio && estado.panelProv === miNegocio.id ? miNegocio : provs.find((x) => x.id === estado.panelProv);
+  if (!p && miNegocio) p = miNegocio;
+  if (!p) p = provs.find((x) => x.reservaTipo !== 'google' && x.staff.length >= 3) || provs[0]; // el predeterminado no se guarda: así el negocio propio, que carga después, gana
   return p;
 }
 function metricasHoy(p) {
@@ -1350,13 +1449,15 @@ function metricasHoy(p) {
 function renderPanel() {
   const cont = $('#vista-panel');
   const p = panelProv(); const cat = catDe(p.cat);
+  if (p.real && !turnosNeg[p.id]) { turnosNeg[p.id] = []; cargarTurnosNeg(p).then(() => { if (vista === 'panel') renderPanel(); }); }
   const m = metricasHoy(p);
-  const provs = proveedoresDe(estado.ciudad);
+  const provs = demoDe(estado.ciudad);
   const scroll = $('.cal-scroll', cont); const sx = scroll ? scroll.scrollLeft : 0;
   cont.innerHTML = `
     <section class="tarjeta panel-top" style="--c1:${cat.c1};--c2:${cat.c2}">
       <div class="negocio-id"><span class="avatar">${esc(p.iniciales)}</span><div style="min-width:0"><p class="eyebrow">Panel de proveedor</p><h2>${esc(p.nombre)}</h2><p><span>${esc(cat.nombre)}</span><span>${esc(p.barrio)}, ${esc(p.ciudad)}</span><span>${p.staff.length} ${p.staff.length === 1 ? 'profesional' : 'profesionales'}</span></p></div></div>
-      <label class="cambiar-negocio" for="sel-negocio">Ver como (demo)<select class="selector" id="sel-negocio">${provs.map((x) => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select></label>
+      <label class="cambiar-negocio" for="sel-negocio">${miNegocio ? 'Ver negocio' : 'Ver como (demo)'}<select class="selector" id="sel-negocio">${miNegocio ? `<option value="${miNegocio.id}" ${miNegocio.id === p.id ? 'selected' : ''}>Mi negocio: ${esc(miNegocio.nombre)}</option>` : ''}${provs.map((x) => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${miNegocio ? 'Demo: ' : ''}${esc(x.nombre)}</option>`).join('')}</select></label>
+      ${!miNegocio ? `<button class="btn primario mini" type="button" data-a="negocio-nuevo">${ico('plus')}Crear mi negocio</button>` : ''}
     </section>
     <section class="kpis" aria-label="Resumen de hoy">
       <div class="kpi"><span class="lbl">${ico('calcheck')}Turnos hoy</span><span class="val">${m.res.length}</span><span class="det">${m.desdeApp} reservados desde AgendIA</span></div>
@@ -1378,7 +1479,15 @@ function renderPanel() {
   renderPanelContenido();
   const nuevo = $('.cal-scroll', cont); if (nuevo) nuevo.scrollLeft = sx;
 }
+function ladoIntegracionReal(p) {
+  return `<section class="tarjeta lado-card">
+    <h3>${ico('calcheck')}Google Calendar</h3>
+    <div class="conexion off"><span class="cal-ico">${ico('cal')}</span><div class="txt"><strong>Sin conectar</strong><span>Próximamente</span></div></div>
+    <p class="seccion-txt" style="font-size:12px">Por ahora tus turnos viven en AgendIA: los clientes reservan aquí y los ves en tu calendario y en la agenda. Pronto podrás conectar tu Google Calendar.</p>
+  </section>`;
+}
 function ladoIntegracion(p) {
+  if (p.real) return ladoIntegracionReal(p);
   const on = syncOn(p);
   return `<section class="tarjeta lado-card">
     <h3>${ico('calcheck')}Google Calendar</h3>
@@ -1510,10 +1619,103 @@ function renderDisponibilidad(c, p) {
     </div>
     ${p.modo !== 'local' ? `<div class="aviso info" style="margin-top:12px">${ico('van')}<p>Para servicios a domicilio, AgendIA reserva 30 minutos de traslado entre turnos.</p></div>` : ''}`;
 }
-function renderServicios(c, p) {
-  const oc = estado.ocultos[p.id] || [];
+function renderServiciosBase(c, p) {
+  const oc = p.real ? p.servicios.filter((x) => x.oculto).map((x) => x.id) : (estado.ocultos[p.id] || []);
   c.innerHTML = `<p class="seccion-txt" style="margin-bottom:12px">Estos son los servicios que tus clientes ven al agendar. Apaga los que no quieras ofrecer en línea.</p>
     <div class="serv-tabla">${p.servicios.map((s) => `<div class="serv-fila ${oc.includes(s.id) ? 'oculto' : ''}"><div><strong>${esc(s.nombre)}</strong><small>${fmtDur(s.dur)}${p.modo === 'domicilio' ? ' · incluye domicilio' : ''}</small></div><span class="precio">${cop(s.precio)}</span><button class="switch-btn" type="button" role="switch" aria-checked="${!oc.includes(s.id)}" aria-label="Mostrar ${esc(s.nombre)} en AgendIA" data-a="serv-toggle" data-v="${s.id}"><span class="knob"></span></button></div>`).join('')}</div>`;
+}
+function setHorarios(p, hs) { if (p.real) aplicarConfig(p, { horario: hs }); else { estado.horarios[p.id] = hs; guardar(); } }
+function renderServicios(c, p) {
+  renderServiciosBase(c, p);
+  if (!p.real) return;
+  if (!p.servicios.length) c.insertAdjacentHTML('afterbegin', `<div class="aviso info" style="margin-bottom:12px">${ico('info')}<p>Aún no tienes servicios. Agrega el primero abajo; tu negocio aparece en el directorio cuando tengas al menos uno visible.</p></div>`);
+  c.insertAdjacentHTML('beforeend', `<h3 class="sub-tit" style="margin:18px 0 10px">Agregar servicio</h3>
+    <form class="form-grid" id="form-serv" novalidate>
+      <label for="sv-nom">Nombre<input class="campo" id="sv-nom" name="nombre" maxlength="60" placeholder="Ej. Corte clásico" autocomplete="off"></label>
+      <div class="dos">
+        <label for="sv-dur">Duración<select class="campo" id="sv-dur" name="dur">${[15, 30, 45, 60, 75, 90, 120, 150, 180].map((v) => `<option value="${v}" ${v === 30 ? 'selected' : ''}>${fmtDur(v)}</option>`).join('')}</select></label>
+        <label for="sv-pre">Precio (COP)<input class="campo" id="sv-pre" name="precio" type="number" inputmode="numeric" min="0" step="1000" placeholder="25000"></label>
+      </div>
+      <p class="aviso peligro" id="sv-err" hidden></p>
+      <button class="btn primario" type="submit">${ico('plus')}Agregar servicio</button>
+    </form>
+    <h3 class="sub-tit" style="margin:18px 0 10px">Equipo</h3>
+    <div class="serv-tabla">${p.staffTodos.filter((x) => !x.baja).map((x) => `<div class="serv-fila"><div><strong>${esc(x.nombre)}</strong></div><span></span><button class="btn fantasma mini" type="button" data-a="staff-baja" data-v="${x.id}" ${p.staff.length <= 1 ? 'disabled' : ''}>Quitar</button></div>`).join('')}</div>
+    <form class="form-grid" id="form-staff" novalidate style="margin-top:10px">
+      <label for="st-nom">Agregar profesional<input class="campo" id="st-nom" name="nombre" maxlength="40" placeholder="Nombre" autocomplete="off"></label>
+      <button class="btn sec" type="submit">${ico('plus')}Agregar al equipo</button>
+    </form>`);
+}
+function agregarServicio(f) {
+  const p = panelProv(); if (!p.real) return;
+  const nombre = f.nombre.value.trim(), precio = Math.round(Number(f.precio.value)), dur = Number(f.dur.value);
+  const err = $('#sv-err');
+  const msg = nombre.length < 2 ? 'Escribe el nombre del servicio.' : !(precio >= 0) || f.precio.value === '' ? 'Escribe el precio, por ejemplo 25000.' : p.servicios.some((x) => norm(x.nombre) === norm(nombre)) ? 'Ya tienes un servicio con ese nombre.' : '';
+  if (msg) { err.textContent = msg; err.hidden = false; return; }
+  const ids = p.servicios.map((x) => Number(String(x.id).replace('sv', '')) || 0);
+  aplicarConfig(p, { servicios: p.servicios.concat([{ id: 'sv' + (Math.max(-1, ...ids) + 1), nombre, dur, precio }]) });
+  toast('Servicio agregado', 'check'); renderPanel();
+}
+function agregarStaff(f) {
+  const p = panelProv(); if (!p.real) return;
+  const nombre = f.nombre.value.trim(); if (nombre.length < 2) return;
+  const ids = p.staffTodos.map((x) => Number(String(x.id).replace('st', '')) || 0);
+  const n = Math.max(-1, ...ids) + 1;
+  aplicarConfig(p, { staff: p.staffTodos.concat([{ id: 'st' + n, nombre, color: STAFF_COL[n % STAFF_COL.length] }]) });
+  toast('Profesional agregado', 'check'); renderPanel();
+}
+function abrirNegocioNuevo() {
+  const c = CIUDADES.find((x) => x.ciudad === estado.ciudad) || CIUDADES[0];
+  $('#dlg').innerHTML = `<header class="hoja-cab"><span class="avatar" style="--c1:var(--brand-solid);--c2:var(--accent)">${ico('store')}</span><div class="tit"><h2 id="dlg-titulo">Crear mi negocio</h2><p>${esc(c.ciudad)}</p></div><button class="icon-btn" type="button" data-a="cerrar-dlg" aria-label="Cerrar">${ico('x')}</button></header>
+    <div class="hoja-cuerpo"><form class="form-grid" id="form-negocio" novalidate>
+      <label for="ng-nom">Nombre del negocio<input class="campo" id="ng-nom" name="nombre" maxlength="60" autocomplete="off" placeholder="Ej. Barbería El Clásico"></label>
+      <label for="ng-cat">Categoría<select class="campo" id="ng-cat" name="cat">${CATS.map((x) => `<option value="${x.id}">${esc(x.nombre)}</option>`).join('')}</select></label>
+      <label for="ng-modo">Dónde atiendes<select class="campo" id="ng-modo" name="modo"><option value="local">En el local</option><option value="ambos">Local y domicilio</option><option value="domicilio">Solo a domicilio</option></select></label>
+      <label for="ng-bar">Barrio<input class="campo" id="ng-bar" name="barrio" list="ng-barrios" maxlength="50" autocomplete="off"><datalist id="ng-barrios">${c.barrios.map((b) => `<option value="${esc(b)}"></option>`).join('')}</datalist></label>
+      <label for="ng-dir">Dirección (opcional)<input class="campo" id="ng-dir" name="direccion" maxlength="120" autocomplete="off"></label>
+      <p class="aviso peligro" id="ng-err" hidden></p>
+      <button class="btn primario" type="submit">${ico('check')}Crear negocio</button>
+    </form></div>`;
+  const d = $('#dlg'); if (!d.open) d.showModal();
+}
+async function crearNegocio(f) {
+  const nombre = f.nombre.value.trim(), barrio = f.barrio.value.trim();
+  const err = $('#ng-err');
+  if (nombre.length < 2) { err.textContent = 'Escribe el nombre del negocio.'; err.hidden = false; return; }
+  if (barrio.length < 2) { err.textContent = 'Escribe el barrio.'; err.hidden = false; return; }
+  if (!SB || miNegocio) return;
+  const cat = f.cat.value, modo = cat === 'domicilio' ? 'domicilio' : f.modo.value;
+  const id = (slugify(nombre).slice(0, 50) || 'negocio') + '-' + Math.random().toString(36).slice(2, 7);
+  const nombreStaff = (estado.perfil.nombre || '').trim().split(/\s+/)[0] || 'Principal';
+  const config = { staff: [{ id: 'st0', nombre: nombreStaff, color: STAFF_COL[0] }], servicios: [], horario: HORARIOS[cat].map((h) => (h ? h.slice() : null)), ajustes: { buffer: 0, anticipacion: 30 } };
+  const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+  const r = await SB.from('agendia_negocios').insert({ id, dueno: UID, nombre, cat, modo, ciudad: estado.ciudad, barrio, direccion: f.direccion.value.trim(), config }).select().single();
+  btn.disabled = false;
+  if (r.error) { err.textContent = 'No se pudo crear el negocio. Inténtalo de nuevo.'; err.hidden = false; return; }
+  const p = mapNegocio(r.data); reales[p.id] = p; miNegocio = p; turnosNeg[p.id] = [];
+  estado.panelProv = p.id; panel.tab = 'servicios'; panel.offset = 0; guardar();
+  $('#dlg').close(); renderPanel();
+  toast('Negocio creado. Agrega tus servicios para aparecer en el directorio.', 'check');
+}
+async function cancelarEventoReal(k, id) {
+  const p = panelProv();
+  const r = await SB.rpc('agendia_cancelar', { p_turno: id });
+  if (r.error) { toast('No se pudo cancelar. Inténtalo de nuevo.', 'alert'); return; }
+  await cargarTurnosNeg(p);
+  $('#dlg').close(); renderPanel();
+  toast('Turno cancelado y horario liberado', 'check');
+}
+async function guardarNuevoReal(p, n, dur) {
+  const sv = n.tipo === 'reserva' ? servDe(p, n.servicio) : null;
+  const r = await SB.rpc('agendia_reservar', { p_negocio: p.id, p_dk: n.k, p_ini: n.ini, p_dur: dur, p_staff: n.staff, p_servicio: sv ? sv.id : null, p_precio: sv ? sv.precio : 0, p_cliente_nombre: n.tipo === 'reserva' ? n.cliente : '', p_tel: '', p_dir: '', p_nota: n.tipo === 'bloqueo' ? (n.motivo || '') : '', p_tipo: n.tipo });
+  if (r.error) {
+    n.error = /horario_ocupado/.test(r.error.message) ? 'Ese horario acaba de ocuparse. Elige otro.' : /fecha_pasada/.test(r.error.message) ? 'Esa fecha ya pasó.' : 'No se pudo guardar. Inténtalo de nuevo.';
+    await cargarTurnosNeg(p); pintarNuevo(p, horarioDe(p, fechaDe(n.k).getDay())); return;
+  }
+  await cargarTurnosNeg(p);
+  $('#dlg').close();
+  toast(n.tipo === 'reserva' ? `Turno agendado a las ${fmtHora(n.ini)}` : `Horario bloqueado desde las ${fmtHora(n.ini)}`, 'calcheck');
+  renderPanel();
 }
 function buscarEvento(p, k, id) { return eventosDe(p, k).find((e) => e.id === id); }
 let confirmandoEv = false;
@@ -1541,6 +1743,7 @@ function pintarEvento(p, k, e) {
 }
 function cancelarEvento(k, id) {
   const p = panelProv();
+  if (p.real) { cancelarEventoReal(k, id); return; }
   const mia = estado.reservas.find((r) => r.id === id);
   if (mia) mia.estado = 'cancelada';
   else if (externas.some((e) => e.id === id)) externas = externas.filter((e) => e.id !== id);
@@ -1593,6 +1796,7 @@ function guardarNuevo() {
   const choque = eventosDe(p, n.k).find((e) => e.staff === n.staff && e.ini < n.ini + dur && n.ini < e.ini + e.dur);
   if (choque) { n.error = `${staffDe(p, n.staff).nombre} ya tiene ${choque.tipo === 'gcal' ? `"${choque.titulo}" en Google Calendar` : choque.tipo === 'bloqueo' ? 'un bloqueo' : `un turno con ${choque.cliente}`} a las ${fmtHora(choque.ini)}. Elige otra hora o profesional.`; pintarNuevo(p, horarioDe(p, fechaDe(n.k).getDay())); return; }
   if (n.tipo === 'reserva' && n.cliente.length < 2) { n.error = 'Escribe el nombre del cliente.'; pintarNuevo(p, horarioDe(p, fechaDe(n.k).getDay())); return; }
+  if (p.real) { guardarNuevoReal(p, n, dur); return; }
   const base = { id: (n.tipo === 'reserva' ? 'm-' : 'b-') + Date.now(), provId: p.id, dk: n.k, ini: n.ini, dur, staff: n.staff };
   if (n.tipo === 'reserva') { const sv = servDe(p, n.servicio); estado.bloqueos.push({ ...base, tipo: 'reserva', servicio: sv.id, cliente: n.cliente, precio: sv.precio, origen: 'Panel' }); }
   else estado.bloqueos.push({ ...base, tipo: 'bloqueo', motivo: n.motivo });
@@ -1610,8 +1814,9 @@ function simularReserva() {
   let p;
   if (hojaAbierta && Math.random() < 0.5) p = proveedor(reserva.provId);
   else if (vista === 'panel' && Math.random() < 0.65) p = panelProv();
-  else p = pick(Math.random, provs.filter((x) => servVisibles(x).length));
-  if (!p || p.ciudad !== estado.ciudad && !(hojaAbierta && p.id === reserva.provId)) return;
+  else p = pick(Math.random, provs.filter((x) => !x.real && servVisibles(x).length));
+  if (!p || p.real) return;
+  if (p.ciudad !== estado.ciudad && !(hojaAbierta && p.id === reserva.provId)) return;
   const enHoja = hojaAbierta && reserva.provId === p.id && reserva.dk;
   const k = enHoja ? reserva.dk : (Math.random() < 0.65 ? hoyK() : dkSuma(1));
   const vis = servVisibles(p); if (!vis.length) return;
@@ -1685,7 +1890,7 @@ document.addEventListener('click', (ev) => {
     case 'copiar': copiar(t.dataset.v, t); break;
     case 'cancelar': confirmandoCancel = t.dataset.v; renderMis(); break;
     case 'cancelar-no': confirmandoCancel = null; renderMis(); break;
-    case 'cancelar-si': { const r = estado.reservas.find((x) => x.id === t.dataset.v); if (r) r.estado = 'cancelada'; confirmandoCancel = null; guardar(); renderMis(); actualizarCuenta(); toast('Turno cancelado. El horario quedó libre para otros clientes.'); break; }
+    case 'cancelar-si': { const rr = misReales.find((x) => x.id === t.dataset.v); if (rr) { cancelarMiReal(rr); break; } const r = estado.reservas.find((x) => x.id === t.dataset.v); if (r) r.estado = 'cancelada'; confirmandoCancel = null; guardar(); renderMis(); actualizarCuenta(); toast('Turno cancelado. El horario quedó libre para otros clientes.'); break; }
     case 'ptab': panel.tab = t.dataset.v; $$('#tabs-panel .tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === panel.tab))); moverIndicador($('#tabs-panel')); renderPanelContenido(); break;
     case 'cal-prev': panel.offset -= 1; renderPanelContenido(); break;
     case 'cal-next': panel.offset += 1; renderPanelContenido(); break;
@@ -1712,14 +1917,17 @@ document.addEventListener('click', (ev) => {
       const pp = panelProv(); const dow = Number(t.dataset.v);
       const hs = (estado.horarios[pp.id] || pp.horario).map((h) => (h ? h.slice() : null));
       hs[dow] = hs[dow] ? null : (pp.horario[dow] || [540, 1080]).slice();
-      estado.horarios[pp.id] = hs; guardar(); renderPanel();
+      setHorarios(pp, hs); renderPanel();
       toast(hs[dow] ? `${DIAS_L[dow]} abierto en AgendIA` : `${DIAS_L[dow]} cerrado, ya no se muestran turnos`, 'cal'); break;
     }
     case 'serv-toggle': {
-      const pp = panelProv(); const oc = estado.ocultos[pp.id] || []; const i = oc.indexOf(t.dataset.v);
+      const pp = panelProv();
+      if (pp.real) { const sv = pp.servicios.map((x) => ({ ...x })); const x = sv.find((y) => y.id === t.dataset.v); if (x) { x.oculto = !x.oculto; aplicarConfig(pp, { servicios: sv }); } renderPanelContenido(); break; } const oc = estado.ocultos[pp.id] || []; const i = oc.indexOf(t.dataset.v);
       if (i >= 0) oc.splice(i, 1); else if (pp.servicios.length - oc.length > 1) oc.push(t.dataset.v); else { toast('Deja al menos un servicio visible', 'info'); return; }
       estado.ocultos[pp.id] = oc; guardar(); renderPanelContenido(); break;
     }
+    case 'negocio-nuevo': abrirNegocioNuevo(); break;
+    case 'staff-baja': { const pp = panelProv(); if (pp.real && pp.staff.length > 1) { aplicarConfig(pp, { staff: pp.staffTodos.map((x) => (x.id === t.dataset.v ? { ...x, baja: true } : x)) }); renderPanel(); toast('Profesional quitado del equipo', 'check'); } break; }
     case 'sync-toggle': { const pp = panelProv(); estado.sync[pp.id] = !syncOn(pp); guardar(); renderPanel(); toast(syncOn(pp) ? 'Sincronización con Google Calendar activa' : 'Sincronización en pausa', 'cal'); break; }
     case 'sync-ahora': {
       t.setAttribute('aria-busy', 'true'); t.disabled = true;
@@ -1739,17 +1947,20 @@ document.addEventListener('change', (ev) => {
     const hs = (estado.horarios[pp.id] || pp.horario).map((h) => (h ? h.slice() : null));
     const v = Number(t.value);
     if (c === 'disp-desde') hs[dow][0] = Math.min(v, hs[dow][1] - 60); else hs[dow][1] = Math.max(v, hs[dow][0] + 60);
-    estado.horarios[pp.id] = hs; guardar(); renderPanel();
+    setHorarios(pp, hs); renderPanel();
     toast(`Horario del ${DIAS_L[dow].toLowerCase()} actualizado`, 'clock');
   } else if (c === 'aj-buffer' || c === 'aj-ant') {
     const aj = ajustesDe(pp);
     if (c === 'aj-buffer') aj.buffer = Number(t.value); else aj.anticipacion = Number(t.value);
-    estado.ajustes[pp.id] = aj; guardar(); toast('Reglas de reserva guardadas', 'check');
+    if (pp.real) aplicarConfig(pp, { ajustes: aj }); else { estado.ajustes[pp.id] = aj; guardar(); } toast('Reglas de reserva guardadas', 'check');
   }
 });
 document.addEventListener('submit', (ev) => {
   ev.preventDefault();
   if (ev.target.id === 'form-nuevo') guardarNuevo();
+  else if (ev.target.id === 'form-negocio') crearNegocio(ev.target);
+  else if (ev.target.id === 'form-serv') agregarServicio(ev.target);
+  else if (ev.target.id === 'form-staff') agregarStaff(ev.target);
 });
 $('#form-buscar').addEventListener('submit', (ev) => { ev.preventDefault(); estado.filtros.q = $('#q').value.trim(); guardar(); renderExplorar(); $('#res-titulo').scrollIntoView({ behavior: reducido() ? 'auto' : 'smooth', block: 'center' }); });
 let tBusca;
@@ -1780,6 +1991,23 @@ setInterval(tickTiempos, 1000);
 setInterval(() => { if (!document.hidden) { ultimoSync = Date.now(); tickTiempos(); } }, 15000);
 (function programar() { setTimeout(() => { simularReserva(); programar(); }, 16000 + Math.random() * 14000); })();
 setTimeout(simularReserva, 7000);
+setInterval(async () => {
+  if (document.hidden || !SB) return;
+  const lista = Object.values(reales).filter((p) => p.activo || p === miNegocio);
+  if (!lista.length) return;
+  const antes = JSON.stringify(turnosNeg);
+  await Promise.all(lista.map(cargarTurnosNeg));
+  if (JSON.stringify(turnosNeg) === antes) return;
+  const hojaAbierta = $('#hoja').open;
+  if (hojaAbierta && reserva && reserva.paso === 2) {
+    const p = proveedor(reserva.provId);
+    if (p && p.real) {
+      if (reserva.t != null && !slotsDe(p, reserva.dk, servDe(p, reserva.servicio), reserva.staff, reserva.domicilio).some((s) => s.t === reserva.t)) { reserva.aviso = `Alguien acaba de reservar el turno de las ${fmtHora(reserva.t)}. Elige otro horario.`; reserva.t = null; }
+      const fd = $('#franja-dias'), cu = $('#hoja-cuerpo'); const x = fd ? fd.scrollLeft : 0, y = cu ? cu.scrollTop : 0;
+      renderHoja(); const fd2 = $('#franja-dias'); if (fd2) fd2.scrollLeft = x; if (cu) $('#hoja-cuerpo').scrollTop = y;
+    }
+  } else if (!hojaAbierta && !$('#dlg').open) { if (vista === 'panel') renderPanel(); else if (vista === 'explorar') renderResultados(); }
+}, 30000);
 Suite.init({ app: 'agendia', gate: true, onUser: iniciarUsuario, onLogout: alSalir });
 setInterval(() => { if (document.hidden) return; if (vista === 'panel' && panel.tab === 'calendario' && !$('#dlg').open) renderPanelContenido(); }, 60000);
 </script>
