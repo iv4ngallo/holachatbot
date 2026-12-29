@@ -764,6 +764,13 @@ button:active:not(:disabled){transform:scale(.93)}
 .slashrow{display:flex;gap:8px;margin-top:6px}
 .slashrow .field{flex:1;min-width:0}
 #slashmenu{width:260px;max-height:320px;overflow:auto}
+#slashmenu .mi{flex:none;justify-content:flex-start}
+#slashmenu .mi svg{width:18px;height:18px;flex:none}
+.foot{flex-wrap:wrap}
+.foot>.tiny{flex:1 1 200px}
+.factions{display:flex;flex-wrap:nowrap;gap:8px;margin-left:auto}
+.factions .ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;padding:8px 12px;font-size:13px}
+.factions svg{width:16px;height:16px;flex:none}
 /* tablero libre */
 .board{display:none;flex:1;min-height:0;position:relative}
 .app.board-mode .board{display:block}
@@ -782,7 +789,7 @@ button:active:not(:disabled){transform:scale(.93)}
 .bct{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .bcn{flex:1;min-height:0;font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 .bcm{display:flex;gap:10px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap;font-size:12px;color:var(--ink2)}
-.bz{position:absolute;box-sizing:border-box;border:2px dashed var(--kc);border-radius:32px;background:color-mix(in srgb,var(--kc) 7%,transparent);z-index:1}
+.bz{position:absolute;box-sizing:border-box;border:4px dashed var(--kc);border-radius:32px;background:color-mix(in srgb,var(--kc) 7%,transparent);z-index:1}
 .bz.drop{border-style:solid;background:color-mix(in srgb,var(--kc) 18%,transparent)}
 .bzh{position:absolute;left:0;right:0;top:0;height:calc(var(--g)*2);padding:0 20px;display:flex;align-items:center;gap:10px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:30px 30px 0 0}
 .bzh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font-d);text-transform:uppercase;letter-spacing:.06em}
@@ -1223,7 +1230,7 @@ function renderDetail(keepScroll){
   if(s.kind==="semilla"&&layersOf(s)>=2&&!s.nosug)html+='<div class="sug"><span>Esta idea ya tiene dos capas de contenido. ¿La conviertes en proyecto?</span><div><button class="btn" data-a="setkind" data-k="proyecto">Convertir en proyecto</button><button class="ghost" data-a="nosug">Ahora no</button></div></div>';
   html+=s.mods.map(function(m){return modHTML(s,m)}).join("");
   if(!s.loose)html+='<div class="slashrow"><input id="slash" class="field" type="text" autocomplete="off" placeholder="Escribe / para agregar un bloque, o escribe texto para una nota" aria-label="Agregar bloque" aria-haspopup="menu"><button class="ghost" data-a="slashbtn" aria-haspopup="menu" title="Agregar bloque">+ Bloque</button></div>';
-  html+='<div class="foot"><span class="tiny">Arrastra módulos desde el toolbox, o usa / para sumar bloques.</span>'+(s.loose?'':'<button class="ghost'+(canToTask(s)?"":" off")+'" data-a="totask" data-id="'+s.id+'" title="'+RULE_TASK+'">Convertir en tarea</button>')+'<button class="ghost" data-a="mvitem" data-id="'+s.id+'">Mover a otro workspace</button><button class="ghost danger" data-a="del">Eliminar seed</button></div></div>';
+  html+='<div class="foot"><span class="tiny">Arrastra módulos desde el toolbox, o usa / para sumar bloques.</span><div class="factions">'+(s.loose?'':'<button class="ghost'+(canToTask(s)?"":" off")+'" data-a="totask" data-id="'+s.id+'" aria-label="Convertir en tarea" title="Convertir en tarea. '+RULE_TASK+'">'+ico("tareas")+'<span>Tarea</span></button>')+'<button class="ghost" data-a="mvitem" data-id="'+s.id+'" aria-label="Mover a otro workspace" title="Mover a otro workspace"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h13M12 7l5 5-5 5M21 5v14"/></svg><span>Mover</span></button><button class="ghost danger" data-a="del" title="Eliminar seed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Eliminar</span></button></div></div></div>';
   el.innerHTML=html;
   renderTools();
   var t=$("#ttl");grow(t);
@@ -2630,7 +2637,7 @@ document.addEventListener("click",function(e){
     return;
   }
   if(act==="rmmod"&&s.loose){toast("Es un módulo individual. Conviértelo en idea o elimínalo completo.");return}
-  if(act==="del"){if(a.dataset.sure){var id2=s.id;S.seeds=S.seeds.filter(function(z){return z.id!==id2});S.seeds.forEach(function(z){if(z.parent===id2)z.parent=null;z.rel=z.rel.filter(function(r){return r!==id2})});S.ui.sel=null;save();renderList();renderDetail();toast("Seed eliminado")}else{a.dataset.sure="1";a.textContent="Confirmar eliminación";setTimeout(function(){if(a.isConnected){delete a.dataset.sure;a.textContent="Eliminar seed"}},3000)}return}
+  if(act==="del"){if(a.dataset.sure){var id2=s.id;S.seeds=S.seeds.filter(function(z){return z.id!==id2});S.seeds.forEach(function(z){if(z.parent===id2)z.parent=null;z.rel=z.rel.filter(function(r){return r!==id2})});S.ui.sel=null;save();renderList();renderDetail();toast("Seed eliminado")}else{a.dataset.sure="1";(a.querySelector("span")||a).textContent="Confirmar";setTimeout(function(){if(a.isConnected){delete a.dataset.sure;(a.querySelector("span")||a).textContent="Eliminar"}},3000)}return}
   if(act==="rmmod"&&a.dataset.k==="brotes"){
     var n=kids(s).length;
     showDlg('<h2 style="font-size:18px;margin-bottom:8px" class="bar">Quitar contenido</h2><p>'+(n?'Este seed tiene '+n+(n===1?' elemento.':' elementos.')+' Al quitar el módulo se desvinculan y quedan como seeds independientes en la lista. No se eliminan ni pierden su contenido.':'Este seed no tiene contenido. Se quitará el módulo.')+'</p><div class="inline" style="justify-content:flex-end"><button class="ghost" data-a="dlgclose">Cancelar</button><button class="btn" data-a="rmbrotes-ok">Quitar módulo</button></div>');
