@@ -128,7 +128,7 @@
       '<button class="suite-btn" type="button" id="suite-abrir" aria-haspopup="true" aria-expanded="false" aria-controls="suite-pop" aria-label="Herramientas">' +
         svg('<circle cx="5" cy="5" r="1.6"/><circle cx="12" cy="5" r="1.6"/><circle cx="19" cy="5" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/><circle cx="5" cy="19" r="1.6"/><circle cx="12" cy="19" r="1.6"/><circle cx="19" cy="19" r="1.6"/>', ' fill="currentColor" stroke="none"') +
       '</button>' +
-      '<span class="suite-marca">Hola Apps</span>' + (actual ? '<span class="suite-actual">· ' + actual.nombre + '</span>' : '') +
+      '<a class="suite-marca" href="/holaapps/" title="Ir a la página de Hola Apps">Hola Apps</a>' + (actual ? '<span class="suite-actual">· ' + actual.nombre + '</span>' : '') +
       '<span class="suite-sp"></span>' +
       '<a class="suite-btn suite-sky" id="suite-sky" href="/skyport/" title="Ir a Sky Port" hidden><span class="suite-sky-dot" aria-hidden="true"></span>Sky Port</a>' +
       '<span class="suite-user" id="suite-user" hidden>' +
