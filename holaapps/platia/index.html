@@ -409,6 +409,8 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
 
 .theme-ctl { display: flex; align-items: center; gap: var(--space-2); }
 .theme-ctl label { font-weight: 600; font-size: 14px; }
+.histbtn { display: inline-flex; align-items: center; justify-content: center; }
+.histbtn:disabled { opacity: .4; cursor: default; }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
@@ -438,6 +440,7 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="../suite/config.js?v=2"></script>
 <script src="../suite/suite.js?v=24"></script>
+<script src="../suite/undo.js?v=1"></script>
 <script>
 (function () {
   "use strict";
@@ -1107,6 +1110,7 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
     var menu = '<div class="menu" id="vistas-menu" role="menu" aria-label="Vistas"' + (menuOpen ? "" : " hidden") + ">" +
       VIEWS.map(function (v) { return '<button class="mitem" id="tab-' + v[0] + '" role="menuitemradio" aria-checked="' + (view === v[0]) + '" data-act="view" data-v="' + v[0] + '"><span>' + v[1] + '</span><span class="mcheck" aria-hidden="true"></span></button>'; }).join("") + "</div>";
     return '<div class="viewbar"><div class="menuwrap"><button class="btn small" id="vistas-btn" data-act="menu" aria-haspopup="menu" aria-expanded="' + menuOpen + '" aria-controls="vistas-menu">Vistas <span class="caret" aria-hidden="true"></span></button>' + menu + "</div>" +
+      (canWrite ? '<button type="button" class="btn small histbtn" data-hist="undo" disabled aria-label="Deshacer" title="Deshacer (Ctrl + Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button type="button" class="btn small histbtn" data-hist="redo" disabled aria-label="Rehacer" title="Rehacer (Ctrl + Shift + Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>' : "") +
       (canWrite ? '<button class="btn small" data-act="cats-open">Categorías</button>' : "") +
       '<span class="curview">Vista: <b>' + cur[1] + "</b></span></div>";
   }
@@ -1172,6 +1176,10 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
 
   function render() {
     if (dragState) { dragDirty = true; return; }
+    draw();
+    Hist.commit(); Hist.refresh();
+  }
+  function draw() {
     if (!session) { monthCtl.innerHTML = ""; app.innerHTML = '<section class="card state"><h2>Inicia sesión</h2><p>Accede con tu cuenta de Hola Apps para ver tu presupuesto.</p></section>'; return; }
     var opts = months.map(function (m) { return '<option value="' + m.id + '"' + (m.id === sel ? " selected" : "") + ">" + monthLabel(m.id) + "</option>"; }).join("");
     monthCtl.innerHTML = (months.length ? '<label for="mes">Mes</label><select id="mes" aria-label="Mes del presupuesto">' + opts + "</select>" + (canWrite && sel ? '<button class="btn" data-act="editmonth"' + (busy ? " disabled" : "") + ">Editar o eliminar mes</button>" : "") : "") +
@@ -1377,7 +1385,7 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
   });
   document.addEventListener("change", function (e) {
     var t = e.target;
-    if (t.id === "tema") { applyTheme(t.value); store("pp-tema", t.value); return; }
+    if (t.id === "tema") { applyTheme(t.value); store("pp-tema", t.value); Hist.commit(); return; }
     if (t.id === "mes") { selMode = {}; sel = t.value; calDay = 0; store("pp-mes", sel); render(); return; }
     if (t.id === "m-grupo") { var gc = catMap[t.value], rw = document.getElementById("m-ref-wrap"); if (rw) rw.hidden = !!(gc && gc.tipo === "ingreso"); return; }
     if (t.id === "tb-cat") { tabla.cat = t.value; render(); return; }
@@ -1461,6 +1469,7 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
         };
       },
       has: function (n, id) { return col(n)[id] !== undefined; },
+      all: function (n) { return Object.keys(col(n)).map(function (id) { return { id: id, data: col(n)[id] }; }); },
       count: function (n) { return Object.keys(col(n)).length; },
       load: function () {
         return persist.loadAll().then(function (all) {
@@ -1525,6 +1534,42 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
     return Promise.all(writes);
   }
 
+  /* Deshacer y rehacer: meses, items, categorías y ajustes de vista */
+  var HIST_COLS = ["meses", "items", "categorias"];
+  var Hist = window.HolaUndo ? HolaUndo({
+    read: function () {
+      var o = { "ui/view": view, "ui/sel": sel, "ui/collapsed": collapsed, "ui/tabla": tabla, "ui/calDay": calDay, "ui/tema": temaSel.value };
+      if (theStore) HIST_COLS.forEach(function (n) { theStore.all(n).forEach(function (d) { o[n + "/" + d.id] = d.data; }); });
+      return o;
+    },
+    write: function (list) {
+      if (!theStore) return;
+      closeModal(); menuOpen = false; selMode = {};
+      list.forEach(function (c) {
+        var cut = c.k.indexOf("/"), n = c.k.slice(0, cut), id = c.k.slice(cut + 1), v = c.value;
+        if (n !== "ui") {
+          /* directo al almacén: la memoria cambia de inmediato */
+          var r = theStore.collection(n).doc(id);
+          (v === undefined ? r.delete() : r.set(v)).catch(function () { toast("No se pudo guardar el cambio. Intenta de nuevo."); });
+          return;
+        }
+        if (id === "view") { view = v; store("pp-vista", v); }
+        else if (id === "sel") { sel = v; store("pp-mes", v || ""); }
+        else if (id === "collapsed") { collapsed = v; store("pp-colapsadas", JSON.stringify(v)); }
+        else if (id === "tabla") tabla = v;
+        else if (id === "calDay") calDay = v;
+        else if (id === "tema") { applyTheme(v); store("pp-tema", v); }
+      });
+      pickMonth(); render();
+    },
+    blocked: function () { return !!modal || !!dragState || busy; },
+    notify: function (m) { toast(m); },
+    onState: function (u, r) {
+      var a = app.querySelector('[data-hist="undo"]'), b = app.querySelector('[data-hist="redo"]');
+      if (a) a.disabled = !u; if (b) b.disabled = !r;
+    }
+  }) : { commit: function () {}, pause: function () {}, resume: function () {}, start: function () {}, stop: function () {}, refresh: function () {} };
+
   var timer = null, lastLoad = 0;
   function done() { if (loadedM && loadedI && loadedC) clearTimeout(timer); }
   function subscribeAll() {
@@ -1544,20 +1589,21 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
     }));
   }
   function connect(persist) {
+    Hist.stop();
     months = []; items = []; cats = []; catMap = {}; sel = null;
     loadedM = loadedI = loadedC = false; slow = false; dbMissing = false; canWrite = true;
     var st = createStore(persist); theStore = st; db = st;
     subscribeAll(); render();
     clearTimeout(timer); timer = setTimeout(function () { slow = true; render(); }, 10000);
     lastLoad = Date.now();
-    st.load().then(function () { return seedIfNew(st); }).catch(function (e) {
+    st.load().then(function () { return seedIfNew(st); }).then(function () { if (st === theStore) Hist.start("hola.platia.hist." + (session ? session.user.id : "local")); }).catch(function (e) {
       if (st !== theStore) return;
       if (window.console) console.error(e);
       clearTimeout(timer); dbMissing = true; render();
     });
   }
   function disconnect() {
-    theStore = null; db = null; months = []; items = []; cats = []; catMap = {}; sel = null;
+    Hist.stop(); theStore = null; db = null; months = []; items = []; cats = []; catMap = {}; sel = null;
     loadedM = loadedI = loadedC = false; modal = null; modalRoot.innerHTML = "";
   }
   var theStore = null;
@@ -1566,7 +1612,7 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
     if (document.visibilityState !== "visible" || !session || !theStore || modal || dragState || busy) return;
     if (Date.now() - lastLoad < 30000) return;
     lastLoad = Date.now();
-    theStore.load().catch(function () { /* se conserva lo que ya se ve */ });
+    Hist.pause(); theStore.load().catch(function () { /* se conserva lo que ya se ve */ }).then(function () { Hist.resume(); });
   });
 
   /* Acceso compartido de Hola Apps: lo gestiona Suite (barra negra superior + login único) */

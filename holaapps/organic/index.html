@@ -799,6 +799,8 @@ button:active:not(:disabled){transform:scale(.93)}
 .bz.drag>.bzh{cursor:grabbing}
 .bsnap{position:absolute;box-sizing:border-box;border:2px dashed var(--ink2);border-radius:26px;pointer-events:none;z-index:40;opacity:.6}
 .bempty{position:absolute;left:60px;top:90px;color:var(--ink2);font-size:14px}
+.histbtn{flex:none}
+.histbtn:disabled{opacity:.4;cursor:default}
 .btools{display:none;align-items:center;gap:2px;background:var(--panel);padding:3px;border-radius:999px;transform-origin:left center}
 .app.board-mode .btools{display:flex;animation:btin .3s cubic-bezier(.2,.8,.2,1)}
 @keyframes btin{from{opacity:0;transform:translateX(-14px) scaleX(.7)}to{opacity:1;transform:none}}
@@ -864,6 +866,7 @@ button:active:not(:disabled){transform:scale(.93)}
       </div>
       <div class="tools-row">
         <button class="iconbtn" id="boardbtn" data-a="boardtoggle" aria-pressed="false" title="Cambiar a vista de tablero" aria-label="Cambiar a vista de tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.500" height="6.500" rx="2"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="2"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="2"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="2"/></svg></button>
+        <button type="button" class="iconbtn histbtn" data-hist="undo" disabled aria-label="Deshacer" title="Deshacer (Ctrl + Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button type="button" class="iconbtn histbtn" data-hist="redo" disabled aria-label="Rehacer" title="Rehacer (Ctrl + Shift + Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
   <div class="btools" id="btools" role="toolbar" aria-label="Herramientas del tablero">
     <button class="iconbtn" id="btool-ptr" data-a="btool" data-k="ptr" aria-pressed="true" title="Mover tarjetas" aria-label="Mover tarjetas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 7-6.200 2L11 19z"/></svg></button>
     <button class="iconbtn" id="btool-hand" data-a="btool" data-k="hand" aria-pressed="false" title="Mano: arrastra para desplazarte (o mantén Espacio)" aria-label="Mano: arrastra para desplazarte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v6M10 10.500V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.800 0-4.500-.9-6-2.300l-3.600-3.600a2 2 0 0 1 2.800-2.800L7 15"/></svg></button>
@@ -940,6 +943,7 @@ button:active:not(:disabled){transform:scale(.93)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="../suite/suite.js?v=24"></script>
+<script src="../suite/undo.js?v=1"></script>
 <script>
 (function(){
 "use strict";
@@ -1027,8 +1031,43 @@ function load(){
   /* el toolbox siempre arranca cerrado */
   S.ui.dockMin=true;S.ui.dockOpenM=false;S.ui.dockHiddenM=true;
 }
-var saveT;
+var saveT,histT;
+/* ajustes de vista que también se pueden deshacer */
+var HIST_UI=["board","ws","filter","bz","dock","dockMin","parOn","par","welcomeOff","fold"];
+var Hist=window.HolaUndo?HolaUndo({
+  read:function(){
+    var o={ws:S.workspaces,order:S.seeds.map(function(s){return s.id})};
+    S.seeds.forEach(function(s){o["s/"+s.id]=s});
+    HIST_UI.forEach(function(k){o["ui/"+k]=S.ui[k]===undefined?null:S.ui[k]});
+    return o;
+  },
+  write:function(list){
+    var order=null;
+    list.forEach(function(c){
+      var v=c.value;
+      if(c.k==="ws")S.workspaces=v;
+      else if(c.k==="order")order=v;
+      else if(c.k.indexOf("ui/")===0)S.ui[c.k.slice(3)]=v;
+      else{
+        var id=c.k.slice(2),x=byId(id);
+        if(v===undefined)S.seeds=S.seeds.filter(function(s){return s.id!==id});
+        else if(x)replaceInPlace(x,v);else S.seeds.push(v);
+      }
+    });
+    if(order)orderSeeds(order);
+    if(!wsById(S.ui.ws))S.ui.ws=null;
+    migrate();if(S.ui.sel&&!byId(S.ui.sel))S.ui.sel=null;
+    closeMenu();save();renderAll();setDockClass(false);welcomeSync();
+  },
+  blocked:function(){return $("#ov").classList.contains("on")},
+  notify:function(m){toast(m)},
+  onState:function(u,r){
+    var a=$('[data-hist="undo"]'),b=$('[data-hist="redo"]');if(a)a.disabled=!u;if(b)b.disabled=!r;
+  }
+}):{commit:function(){},pause:function(){},resume:function(){},start:function(){},stop:function(){},refresh:function(){}};
+function histStart(){Hist.start(KEY+".hist")}
 function save(){
+  clearTimeout(histT);histT=setTimeout(Hist.commit,0);
   clearTimeout(saveT);
   saveT=setTimeout(function(){
     try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!Sync.ready)toast("No hay espacio para guardar. Quita imágenes pesadas o exporta tus datos.")}
@@ -2970,17 +3009,19 @@ function syncChoose(merge){
   toast(merge?"Datos combinados con la nube":"Cargué tus datos de la nube");
 }
 function finishInit(changed){
+  Hist.pause();
   if(!wsById(S.ui.ws))S.ui.ws=null;
   migrate();
   if(S.ui.sel&&!byId(S.ui.sel))S.ui.sel=null;
   Sync.ready=true;localWrite();
   if(changed)remoteRender();
+  Hist.resume();
   setSync("ok");syncFlush();
 }
 
 /* cambios que llegan de otros dispositivos */
 function onSeeds(snap){
-  if(!Sync.ready)return;var dirty=false;
+  if(!Sync.ready)return;var dirty=false;Hist.pause();
   snap.docChanges().forEach(function(ch){
     var id=ch.doc.id;
     if(ch.type==="removed"){
@@ -2993,13 +3034,14 @@ function onSeeds(snap){
     if(l){if(JSON.stringify(l)!==j){replaceInPlace(l,c);dirty=true}}else{S.seeds.push(c);dirty=true}
   });
   if(dirty){if(Sync.metaJ){try{orderSeeds(JSON.parse(Sync.metaJ).order)}catch(e){}}saveBase();localWrite();remoteRender()}
+  Hist.resume();
 }
 function onMeta(snap){
   if(!Sync.ready||!snap.exists)return;var o=snap.data(),j=JSON.stringify(o);if(j===Sync.metaJ)return;
-  Sync.metaJ=j;var m=JSON.parse(j);
+  Sync.metaJ=j;var m=JSON.parse(j);Hist.pause();
   if(Array.isArray(m.workspaces)&&m.workspaces.length)S.workspaces=m.workspaces;
   applyPar(m);
-  orderSeeds(m.order);if(!wsById(S.ui.ws))S.ui.ws=null;migrate();saveBase();localWrite();remoteRender();
+  orderSeeds(m.order);if(!wsById(S.ui.ws))S.ui.ws=null;migrate();saveBase();localWrite();remoteRender();Hist.resume();
 }
 /* Backend Supabase: tabla organic_docs (una fila por seed + una fila «meta» por usuario).
    Expone la misma interfaz que usaba la nube anterior (doc().set/delete y onSnapshot). */
@@ -3115,7 +3157,7 @@ function entrarUsuario(u){
   resetS();load();
   if(S.ui.sel&&!byId(S.ui.sel))S.ui.sel=null;
   if(window.innerWidth<=860)S.ui.sel=null;
-  closeMenu();renderAll();authHide();pintarUsuario();
+  closeMenu();renderAll();authHide();pintarUsuario();histStart();
   var id=u.id;setTimeout(function(){if(Auth.user&&Auth.user.id===id)startSync(Auth.sb,id)},0);
 }
 function salirUsuario(){
@@ -3212,6 +3254,7 @@ load();
 if(S.ui.sel&&!byId(S.ui.sel))S.ui.sel=null;
 if(window.innerWidth<=860)S.ui.sel=null;
 renderAll();
+histStart();
 iniciarAuth();
 })();
 </script>
