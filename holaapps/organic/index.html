@@ -1541,7 +1541,9 @@ function animDetail(el,s,keep){
 }
 
 /* ---------- tablero libre (rejilla con snap) ---------- */
-var GRID=40,CW=6,CH=3,BM={tool:"ptr",space:false},bd=null,bnew={};
+var GRID=40,CW=6,CH=3,BM={tool:"ptr",space:false},bd=null,bnew={},bvis=null;
+/* una tarjeta oculta por el filtro (ej. hecha en "Pendientes") no debe ocupar espacio en el tablero */
+function bShown(k){return !bvis||!!bvis[k.id]}
 function isCont(s){return !s.loose&&(s.kind==="proyecto"||s.kind==="ecosistema")}
 function hasPos(s){return typeof s.bx==="number"&&typeof s.by==="number"&&isFinite(s.bx)&&isFinite(s.by)}
 function bdims(s){return isCont(s)?{w:s.bw||23,h:s.bh||8}:{w:CW,h:CH}}
@@ -1580,7 +1582,7 @@ function boardLayout(all){
   var sc=$("#bscroll"),ax=sc?Math.max(2,Math.floor(sc.scrollLeft/GRID/bz())+1):2,ay=sc?Math.max(2,Math.floor(sc.scrollTop/GRID/bz())+1):2;
   var cols=sc&&sc.clientWidth?Math.max(24,Math.floor(sc.clientWidth/GRID/bz())-2):40;
   function freeRoot(sz){
-    var rs=all.filter(function(x){return !parentOf(x)&&hasPos(x)}).map(rectOf);
+    var rs=all.filter(function(x){return !parentOf(x)&&hasPos(x)&&bShown(x)}).map(rectOf);
     for(var y=ay;y<ay+600;y++)for(var x=ax;x<ax+cols;x++){
       var r={x:x,y:y,w:sz.w,h:sz.h},bad=false;
       for(var i=0;i<rs.length;i++)if(bover(r,rs[i],1)){bad=true;break}
@@ -1589,7 +1591,7 @@ function boardLayout(all){
     return {x:ax,y:ay};
   }
   function inside(z,s){
-    var sz=tsize(s),sib=all.filter(function(k){return k.parent===z.id&&k.id!==s.id&&hasPos(k)}).map(rectOf);
+    var sz=tsize(s),sib=all.filter(function(k){return k.parent===z.id&&k.id!==s.id&&hasPos(k)&&bShown(k)}).map(rectOf);
     for(var guard=0;guard<80;guard++){
       for(var y=3;y<=z.bh-sz.h-1;y++)for(var x=1;x<=z.bw-sz.w-1;x++){
         var r={x:z.bx+x,y:z.by+y,w:sz.w,h:sz.h},bad=false;
@@ -1626,7 +1628,7 @@ function renderBoard(){
     vis[s.id]=1;var p=s.parent?byId(s.parent):null,g=0;
     while(p&&g++<20){vis[p.id]=1;p=p.parent?byId(p.parent):null}
   });
-  bnew={};
+  bvis=vis;bnew={};
   if(boardLayout(all))save();
   var list=all.filter(function(s){return vis[s.id]&&hasPos(s)}),mx=0,my=0;
   all.forEach(function(s){if(hasPos(s)){var d=bdims(s);mx=Math.max(mx,s.bx+d.w);my=Math.max(my,s.by+d.h)}});
@@ -1684,7 +1686,7 @@ function bDelta(b,e){
 /* hermanos de s para efectos de separacion: mismos padre (o raiz), sin contar a s */
 function bSibs(s,pid){
   var ids={};wsSeeds().forEach(function(k){ids[k.id]=1});
-  return wsSeeds().filter(function(k){return k.id!==s.id&&hasPos(k)&&((k.parent&&ids[k.parent]?k.parent:null)===pid)}).map(rectOf);
+  return wsSeeds().filter(function(k){return k.id!==s.id&&hasPos(k)&&bShown(k)&&((k.parent&&ids[k.parent]?k.parent:null)===pid)}).map(rectOf);
 }
 function bFree(r,sib){for(var i=0;i<sib.length;i++)if(bover(r,sib[i],1))return false;return true}
 /* ubica s lo mas cerca posible de (x,y) dejando al menos una celda libre contra sus hermanos y dentro de su zona */
