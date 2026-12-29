@@ -1542,10 +1542,15 @@ function animDetail(el,s,keep){
 
 /* ---------- tablero libre (rejilla con snap) ---------- */
 var GRID=40,CW=6,CH=3,BM={tool:"ptr",space:false},bd=null,bnew={},bvis=null;
-/* una tarjeta oculta por el filtro (ej. hecha en "Pendientes") no debe ocupar espacio en el tablero */
+/* el tablero es solo de trabajo: muestra pendientes; lo oculto no ocupa espacio */
 function bShown(k){return !bvis||!!bvis[k.id]}
+function bMatch(s){
+  if(s.done)return false;
+  var f=S.ui.filter;if(f!=="hechos")return matches(s);
+  S.ui.filter="pendientes";var r=matches(s);S.ui.filter=f;return r;
+}
 function isCont(s){return !s.loose&&(s.kind==="proyecto"||s.kind==="ecosistema")}
-function hasPos(s){return typeof s.bx==="number"&&typeof s.by==="number"&&isFinite(s.bx)&&isFinite(s.by)}
+function hasPos(s){return s.bl===2&&typeof s.bx==="number"&&typeof s.by==="number"&&isFinite(s.bx)&&isFinite(s.by)}
 function bdims(s){return isCont(s)?{w:s.bw||23,h:s.bh||8}:{w:CW,h:CH}}
 function rectOf(s){var d=bdims(s);return {x:s.bx,y:s.by,w:d.w,h:d.h}}
 function bover(a,b,m){return a.x<b.x+b.w+m&&b.x<a.x+a.w+m&&a.y<b.y+b.h+m&&b.y<a.y+a.h+m}
@@ -1558,17 +1563,20 @@ function bflow(items,W){
   });
   return {pos:pos,h:y+rh+1};
 }
+/* sin pendientes dentro: la zona queda compacta, salvo que se haya redimensionado a mano */
+function bEmpty(s){return !S.seeds.some(function(k){return k.parent===s.id&&!k.done})}
 function boardLayout(all){
   var changed=false,inWs={};all.forEach(function(x){inWs[x.id]=1});
   function parentOf(s){return s.parent&&inWs[s.parent]?byId(s.parent):null}
   function tsize(s){
     if(!isCont(s))return {w:CW,h:CH};
+    if(bEmpty(s))return {w:12,h:6,f:{pos:[]},ks:[]};
     var ks=all.filter(function(k){return k.parent===s.id}),its=ks.map(tsize),W=23;
     its.forEach(function(i){W=Math.max(W,i.w+2)});
     var f=bflow(its,W);return {w:W,h:Math.max(8,f.h),f:f,ks:ks};
   }
   function ptree(s,ox,oy){
-    s.bx=ox;s.by=oy;changed=true;
+    s.bx=ox;s.by=oy;s.bl=2;changed=true;
     if(isCont(s)){var t=tsize(s);s.bw=t.w;s.bh=t.h;t.ks.forEach(function(k,i){ptree(k,ox+t.f.pos[i].x,oy+t.f.pos[i].y)})}
   }
   /* un hijo que quedó fuera de su zona (por vincularlo desde otro lado) se reubica adentro */
@@ -1592,6 +1600,8 @@ function boardLayout(all){
   }
   function inside(z,s){
     var sz=tsize(s),sib=all.filter(function(k){return k.parent===z.id&&k.id!==s.id&&hasPos(k)&&bShown(k)}).map(rectOf);
+    if(!z.bman&&z.bw<23){z.bw=23;changed=true}
+    if(z.bw<sz.w+2){z.bw=sz.w+2;changed=true}
     for(var guard=0;guard<80;guard++){
       for(var y=3;y<=z.bh-sz.h-1;y++)for(var x=1;x<=z.bw-sz.w-1;x++){
         var r={x:z.bx+x,y:z.by+y,w:sz.w,h:sz.h},bad=false;
@@ -1601,12 +1611,13 @@ function boardLayout(all){
       z.bh+=sz.h+1;changed=true;
     }
   }
-  all.filter(function(s){return !parentOf(s)&&!hasPos(s)}).forEach(function(s){var sz=tsize(s),p=freeRoot(sz);ptree(s,p.x,p.y);bnew[s.id]=1});
+  all.filter(function(s){return !parentOf(s)&&!hasPos(s)}).sort(function(a,b){return (isCont(b)?1:0)-(isCont(a)?1:0)}).forEach(function(s){var sz=tsize(s),p=freeRoot(sz);ptree(s,p.x,p.y);bnew[s.id]=1});
   all.filter(function(s){return parentOf(s)&&!hasPos(s)}).sort(function(a,b){return depthOf(a)-depthOf(b)}).forEach(function(s){
     var p=parentOf(s);
     if(p&&isCont(p)&&hasPos(p)){inside(p,s);bnew[s.id]=1}
     else{var sz=tsize(s),f=freeRoot(sz);ptree(s,f.x,f.y);bnew[s.id]=1}
   });
+  all.forEach(function(s){if(isCont(s)&&hasPos(s)&&!s.bman&&bEmpty(s)&&(s.bw!==12||s.bh!==6)){s.bw=12;s.bh=6;changed=true}});
   return changed;
 }
 function bz(){var z=S.ui.bz;return typeof z==="number"&&z>=.3&&z<=2.5?z:1}
@@ -1624,14 +1635,15 @@ function boardSync(on){
 }
 function renderBoard(){
   var all=wsSeeds(),vis={};
-  all.filter(matches).forEach(function(s){
+  all.filter(bMatch).forEach(function(s){
     vis[s.id]=1;var p=s.parent?byId(s.parent):null,g=0;
     while(p&&g++<20){vis[p.id]=1;p=p.parent?byId(p.parent):null}
   });
   bvis=vis;bnew={};
-  if(boardLayout(all))save();
+  var shown=all.filter(bShown),moved=boardLayout(shown);
+  if(bSettle(shown)||moved)save();
   var list=all.filter(function(s){return vis[s.id]&&hasPos(s)}),mx=0,my=0;
-  all.forEach(function(s){if(hasPos(s)){var d=bdims(s);mx=Math.max(mx,s.bx+d.w);my=Math.max(my,s.by+d.h)}});
+  shown.forEach(function(s){if(hasPos(s)){var d=bdims(s);mx=Math.max(mx,s.bx+d.w);my=Math.max(my,s.by+d.h)}});
   var sc=$("#bscroll"),wd=$("#bworld");
   var z=bz(),inner=$("#binner"),ww=Math.max(mx+30,Math.ceil(sc.clientWidth/GRID/z)+10)*GRID,wh=Math.max(my+24,Math.ceil(sc.clientHeight/GRID/z)+8)*GRID;
   inner.style.width=ww+"px";inner.style.height=wh+"px";inner.style.transform="scale("+z+")";
@@ -1639,7 +1651,7 @@ function renderBoard(){
   var zl=$("#bzlabel");if(zl)zl.textContent=Math.round(z*100)+"%";
   var now=Date.now(),zones=list.filter(isCont).sort(function(a,b){return depthOf(a)-depthOf(b)}),cards=list.filter(function(s){return !isCont(s)});
   var h=zones.map(function(s){
-    var st=stageOf(s),n=all.filter(function(k){return k.parent===s.id}).length;
+    var st=stageOf(s),n=shown.filter(function(k){return k.parent===s.id}).length;
     return '<div class="bz k-'+st+(S.ui.sel===s.id?" sel":"")+(s.done?" done":"")+'" data-id="'+s.id+'" style="left:'+s.bx*GRID+'px;top:'+s.by*GRID+'px;width:'+s.bw*GRID+'px;height:'+s.bh*GRID+'px">'+
       '<div class="bzh" tabindex="0" role="button" aria-label="Abrir '+esc(s.title||"seed sin título")+'"><span class="stage '+st+'">'+gico(st)+stageName(st)+'</span><b>'+(esc(truncW(s.title,6))||"Sin título")+'</b><span class="tiny">'+n+'</span></div>'+
       '<div class="bzr" title="Cambiar tamaño" aria-hidden="true"></div></div>';
@@ -1654,7 +1666,7 @@ function renderBoard(){
       '<div class="bcn">'+(esc(truncW(s.title,12))||(s.loose?'<span class="dimt">'+esc(truncW(looseLabel(s)))+'</span>':"Seed sin título"))+'</div>'+
       (meta?'<div class="bcm">'+meta+'</div>':'')+'</div>';
   }).join("");
-  inner.innerHTML=h||'<div class="bempty">Este tablero está vacío. Escribe una idea arriba y presiona Enter.</div>';
+  inner.innerHTML=h||'<div class="bempty">No hay pendientes en este tablero. Escribe una idea arriba y presiona Enter.</div>';
   var nid=Object.keys(bnew).filter(function(k){return vis[k]})[0];
   if(nid){var ne=wd.querySelector('[data-id="'+nid+'"]');if(ne)ne.scrollIntoView({block:"nearest",inline:"nearest"})}
   var bx=$("#board");bx.classList.toggle("hand",BM.tool==="hand"||BM.space);
@@ -1667,7 +1679,7 @@ function boardReveal(id){
 }
 function bMinSize(z){
   var w=12,h=6;
-  S.seeds.forEach(function(k){if(k.parent===z.id&&hasPos(k)){var d=bdims(k);w=Math.max(w,k.bx+d.w-z.bx+1);h=Math.max(h,k.by+d.h-z.by+1)}});
+  S.seeds.forEach(function(k){if(k.parent===z.id&&hasPos(k)&&bShown(k)){var d=bdims(k);w=Math.max(w,k.bx+d.w-z.bx+1);h=Math.max(h,k.by+d.h-z.by+1)}});
   return {w:w,h:h};
 }
 function bDrop(s,rect){
@@ -1691,7 +1703,8 @@ function bSibs(s,pid){
 function bFree(r,sib){for(var i=0;i<sib.length;i++)if(bover(r,sib[i],1))return false;return true}
 /* ubica s lo mas cerca posible de (x,y) dejando al menos una celda libre contra sus hermanos y dentro de su zona */
 function bFit(s,x,y,tg){
-  var d=bdims(s),sib=bSibs(s,tg?tg.id:null),x0=1,y0=1,x1=1e5,y1=1e5;
+  var d=bdims(s);if(tg&&(tg.bw||23)<d.w+2)tg.bw=d.w+2;
+  var sib=bSibs(s,tg?tg.id:null),x0=1,y0=1,x1=1e5,y1=1e5;
   if(tg){var zd=bdims(tg);x0=tg.bx+1;y0=tg.by+3;x1=tg.bx+zd.w-1-d.w;y1=tg.by+zd.h-1-d.h}
   function ok(cx,cy){return cx>=x0&&cx<=x1&&cy>=y0&&cy<=y1&&bFree({x:cx,y:cy,w:d.w,h:d.h},sib)}
   x=Math.max(x0,Math.min(x,Math.max(x0,x1)));y=Math.max(y0,Math.min(y,Math.max(y0,y1)));
@@ -1706,6 +1719,25 @@ function bFit(s,x,y,tg){
   if(best)return best;
   if(tg){tg.bh=(tg.bh||8)+d.h+1;return bFit(s,x,y,tg)}
   return {x:x,y:y};
+}
+/* separa lo que se cruce (ej. algo que vuelve a pendiente) y ajusta la zona a su contenido; de adentro hacia afuera */
+function bSettle(shown){
+  var changed=false,ids={},done={};shown.forEach(function(k){ids[k.id]=1});
+  shown.slice().sort(function(a,b){return depthOf(b)-depthOf(a)}).forEach(function(s){
+    if(!hasPos(s))return;
+    var p=s.parent&&ids[s.parent]?byId(s.parent):null,key=p?p.id:"",ok=done[key]||(done[key]=[]);
+    if(!bFree(rectOf(s),ok)){
+      var f=bFit(s,s.bx,s.by,p&&isCont(p)&&hasPos(p)?p:null),dx=f.x-s.bx,dy=f.y-s.by;
+      if(dx||dy){descIds(s.id).forEach(function(i){var k=byId(i);if(k&&hasPos(k)){k.bx+=dx;k.by+=dy}});changed=true}
+    }
+    var r=rectOf(s);ok.push(r);
+    if(p&&isCont(p)&&hasPos(p)){
+      var w=r.x+r.w+1-p.bx,h=r.y+r.h+1-p.by;
+      if(w>(p.bw||23)){p.bw=w;changed=true}
+      if(h>(p.bh||8)){p.bh=h;changed=true}
+    }
+  });
+  return changed;
 }
 function bPlace(b,e){
   var s=byId(b.id),dl=bDelta(b,e),d=bdims(s),tg=bDrop(s,{x:s.bx+dl.dx,y:s.by+dl.dy,w:d.w,h:d.h});
@@ -1778,7 +1810,7 @@ function bClear(b){
     if(b.mode==="pan"){if(!b.moved&&b.id&&!cancel)open(b.id);return}
     if(b.mode==="bg"){if(!b.moved&&!cancel&&S.ui.sel){S.ui.sel=null;save();renderList();renderDetail()}return}
     if(b.mode==="resize"){
-      if(b.moved&&!cancel&&b.nw){var z=byId(b.id);z.bw=b.nw;z.bh=b.nh;save()}
+      if(b.moved&&!cancel&&b.nw){var z=byId(b.id);z.bw=b.nw;z.bh=b.nh;z.bman=1;save()}
       renderBoard();return;
     }
     if(!b.moved||cancel||!b.started){bClear(b);if(!b.moved&&!cancel)open(b.id);else renderBoard();return}
