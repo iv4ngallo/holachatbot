@@ -40,7 +40,7 @@
    "categoria": "Ideas",
    "icono": "<path d=\"M12 21v-8\"/><path d=\"M12 13c0-4 2.6-6.4 7-6.4 0 4.2-2.7 6.4-7 6.4Z\"/><path d=\"M12 15.5c0-3-2-4.9-5.5-4.9 0 3.2 2.1 4.9 5.5 4.9Z\"/>",
    "tagline": "Planta una idea. Mírala crecer.",
-   "descripcion": "Guarda tus semillas, con imágenes incluidas, y vuelve a ellas cuando quieras. Puedes exportar e importar tus datos.",
+   "descripcion": "Guarda tus ideas, con imágenes incluidas, y vuelve a ellas cuando quieras. Puedes exportar e importar tus datos.",
    "funciones": [["sprout","Ideas","Captura ideas con texto e imágenes."],
       ["cloud","Sincronización por cuenta","Tus ideas viajan con tu sesión."],
       ["devices","Exportar e importar","Lleva tus datos adonde los necesites."]],

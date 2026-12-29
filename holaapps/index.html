@@ -29,7 +29,6 @@
   --line:#6A6C72; --control-border:#8A8C92; --focus-ring:#B9B6F2;
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:84px}
 body{margin:0;background:var(--surface);color:var(--ink);font:400 16px/1.6 var(--font-sans);-webkit-font-smoothing:antialiased}
 img,svg{display:block}
 a{color:var(--brand)}
@@ -37,7 +36,6 @@ button{font-family:inherit}
 :focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .wrap{max-width:1180px;margin:0 auto;padding:0 var(--space-6)}
-section{padding:var(--space-16) 0}
 .skip{position:absolute;left:var(--space-4);top:-60px;background:var(--brand);color:var(--on-brand);padding:var(--space-2) var(--space-4);border-radius:var(--radius-md);z-index:100;font-weight:600}
 .skip:focus{top:var(--space-2)}
 
@@ -71,30 +69,45 @@ section{padding:var(--space-16) 0}
 /* ===== Icon ===== */
 .ic{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
-/* ===== Header ===== */
-.top{position:sticky;top:0;z-index:50;background:var(--surface);border-bottom:2px solid var(--line)}
-.top .wrap{display:flex;align-items:center;gap:var(--space-6);height:68px}
-.logo{font-family:var(--font-display);font-size:22px;text-transform:uppercase;text-decoration:none;color:var(--brand);line-height:1;display:flex;flex-direction:column;gap:2px}
-.logo b{font-weight:400;color:var(--brand)}.logo b span{color:var(--accent)}
-.logo small{font:600 10px/1 var(--font-sans);letter-spacing:.04em;color:var(--gray-neutral);text-transform:none}
+/* ===== Hero único a pantalla completa ===== */
+.hero{--bg:#4B3FC4;--fg:#FEFEFE;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);transition:background-color .5s,color .5s;overflow:hidden}
+.hero :focus-visible{outline-color:var(--fg)}
+.hero .face :focus-visible{outline-color:currentColor}
+.hero .wrap{width:100%}
+.top .wrap{display:flex;align-items:center;gap:var(--space-4);min-height:68px}
+.logo{font-family:var(--font-display);font-size:22px;text-transform:uppercase;text-decoration:none;color:inherit;line-height:1;display:flex;flex-direction:column;gap:2px}
+.logo b{font-weight:400}
+.logo small{font:600 10px/1 var(--font-sans);letter-spacing:.04em;text-transform:none}
 .nav{display:flex;gap:var(--space-1);margin-left:auto}
-.nav a{padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);text-decoration:none;color:var(--ink);font:600 14px/20px var(--font-sans)}
-.nav a:hover{background:var(--surface-raised)}
-.tbtn{width:44px;height:44px;border-radius:var(--radius-md);border:2px solid var(--control-border);background:var(--surface);color:var(--brand);display:grid;place-items:center;cursor:pointer;font-size:20px}
+.nav button{padding:var(--space-2) var(--space-3);border:0;background:none;border-radius:var(--radius-md);color:inherit;font:600 14px/20px var(--font-sans);cursor:pointer}
+.nav button:hover{background:color-mix(in srgb,var(--fg) 16%,transparent)}
+.tbtn{width:44px;height:44px;border-radius:var(--radius-md);border:2px solid currentColor;background:transparent;color:inherit;display:grid;place-items:center;cursor:pointer;font-size:20px;flex:none}
+.top .hc-btn,.intro .hc-btn{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .top .hc-btn{padding:var(--space-2) var(--space-4)}
-@media(max-width:860px){.nav{display:none}.top .wrap{gap:var(--space-3)}.top .tbtn{margin-left:auto}}
-
-/* ===== Hero ===== */
-.hero{padding:var(--space-12) 0 var(--space-16);background:var(--surface-raised);overflow:hidden}
-.hero .wrap{display:grid;grid-template-columns:5fr 7fr;gap:var(--space-8);align-items:center}
-.hero-cta{display:flex;flex-wrap:wrap;gap:var(--space-3);margin-top:var(--space-8)}
-.hero-stats{display:flex;gap:var(--space-8);margin-top:var(--space-8);flex-wrap:wrap}
-.hero-stats b{display:block;font:700 28px/1.1 var(--font-sans);color:var(--brand)}
-.stage-wrap{position:relative;overflow:hidden;padding:var(--space-2) 0}
+.intro .hc-btn--secondary{background:transparent;color:var(--fg)}
+.main{flex:1;display:grid;grid-template-columns:5fr 7fr;gap:var(--space-8);align-items:center;padding-top:var(--space-3);padding-bottom:var(--space-3)}
+.intro{min-width:0}
+.intro .eyebrow{color:inherit;margin-bottom:var(--space-2)}
+.intro .t1{color:inherit;font-size:clamp(26px,min(3vw,5.2vh),40px)}
+.intro .lead{color:inherit;font-size:16px;margin-top:var(--space-3)}
+.now{margin-top:var(--space-4);padding-top:var(--space-4);border-top:2px solid color-mix(in srgb,var(--fg) 40%,transparent)}
+.now h2{margin:0;font:800 28px/1.15 var(--font-sans);display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap}
+.now h2 small{font:600 13px/18px var(--font-sans);letter-spacing:.06em;text-transform:uppercase}
+.now p{margin:var(--space-2) 0 0;max-width:52ch}
+.now ul{list-style:none;margin:var(--space-3) 0 0;padding:0;display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.now li{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1) var(--space-3);border-radius:var(--radius-pill);border:2px solid color-mix(in srgb,var(--fg) 40%,transparent);font:600 13px/18px var(--font-sans)}
+.hero-cta{display:flex;flex-wrap:wrap;gap:var(--space-3);margin-top:var(--space-4)}
+.dock{padding-bottom:var(--space-3)}
+.dock .wrap{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-6);justify-content:space-between;align-items:center}
+.dock nav{display:flex;gap:var(--space-1) var(--space-4);flex-wrap:wrap}
+.dock a{color:inherit;font:600 13px/28px var(--font-sans);text-decoration:none}
+.dock a:hover,.dock a[aria-current]{text-decoration:underline;text-underline-offset:4px}
+.dock span{font-size:13px}
+.stage-wrap{position:relative;overflow:hidden;padding:var(--space-2) 0;min-width:0}
 .stage{position:relative;height:480px;perspective:1700px;perspective-origin:50% 40%;outline-offset:6px;touch-action:pan-y;cursor:grab;user-select:none}
 .stage.drag{cursor:grabbing}
 .c3{position:absolute;left:50%;top:0;width:min(330px,74vw);height:440px;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.75,.2,1),opacity .6s;will-change:transform}
-.face{position:absolute;inset:0;border-radius:var(--radius-lg);padding:var(--space-6);display:flex;flex-direction:column;gap:var(--space-3);transition:transform .25s ease-out;border:2px solid transparent;overflow:hidden}
+.face{position:absolute;inset:0;border-radius:var(--radius-lg);padding:var(--space-6);display:flex;flex-direction:column;gap:var(--space-3);transition:transform .25s ease-out;border:2px solid transparent;overflow:hidden;box-shadow:0 18px 48px rgba(0,0,0,.32),0 0 0 2px color-mix(in srgb,var(--fg) 45%,transparent)}
 .v0{background:var(--brand);color:var(--on-brand)}
 .v1{background:var(--accent);color:var(--on-accent)}
 .v2{background:var(--surface);color:var(--ink);border-color:var(--brand)}
@@ -113,12 +126,23 @@ section{padding:var(--space-16) 0}
 .c3.side{cursor:pointer}
 .ctrls{display:flex;align-items:center;justify-content:center;gap:var(--space-4);margin-top:var(--space-4)}
 .dots{display:flex;gap:var(--space-2)}
-.dot{width:12px;height:12px;border-radius:var(--radius-pill);border:2px solid var(--control-border);background:transparent;padding:0;cursor:pointer;transition:width .3s,background .3s}
-.dot[aria-current="true"]{width:32px;background:var(--brand);border-color:var(--brand)}
-.arrow{width:44px;height:44px;border-radius:var(--radius-md);border:2px solid var(--control-border);background:var(--surface);color:var(--brand);cursor:pointer;font-size:20px;display:grid;place-items:center}
-.arrow:hover{background:var(--brand);color:var(--on-brand)}
-@media(max-width:960px){.hero .wrap{grid-template-columns:1fr}.stage{height:470px}}
-@media(prefers-reduced-motion:reduce){.c3{transition:opacity .3s}html{scroll-behavior:auto}}
+.dot{width:12px;height:12px;border-radius:var(--radius-pill);border:2px solid var(--fg);background:transparent;padding:0;cursor:pointer;transition:width .3s,background .3s}
+.dot[aria-current="true"]{width:28px;background:var(--fg)}
+.arrow{width:44px;height:44px;border-radius:var(--radius-md);border:2px solid var(--fg);background:transparent;color:var(--fg);cursor:pointer;font-size:20px;display:grid;place-items:center;flex:none}
+.arrow:hover{background:var(--fg);color:var(--bg)}
+.arrow.txt{width:auto;padding:0 var(--space-3);font:600 13px/1 var(--font-sans)}
+@media(max-width:960px){.main{grid-template-columns:minmax(0,1fr)}.intro{display:contents}.stage-wrap{order:1}.now{order:2;margin-top:0}.main{gap:var(--space-3)}.nav button{white-space:nowrap;padding:var(--space-2);font-size:13px}.nav{order:5;width:100%;margin:0;overflow-x:auto}.top .wrap{flex-wrap:wrap;padding-top:var(--space-2)}.top .tbtn{margin-left:auto}.stage{height:460px}.dots{gap:4px}.ctrls{gap:var(--space-2)}}
+@media(prefers-reduced-motion:reduce){.c3{transition:opacity .3s}.hero{transition:none}}
+
+/* ===== Paneles ===== */
+dialog.sheet{width:min(1100px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:2px solid var(--line);border-radius:var(--radius-lg);background:var(--surface);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+dialog.sheet::backdrop{background:rgba(10,9,30,.66)}
+.sheet-bar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:var(--space-4);padding:var(--space-3) var(--space-6);background:var(--surface);border-bottom:2px solid var(--line)}
+.sheet-bar h2{margin:0;font:700 18px/24px var(--font-sans);color:var(--brand)}
+.sheet-bar button{border:2px solid var(--control-border);background:var(--surface);color:var(--brand);border-radius:var(--radius-md);padding:var(--space-2) var(--space-4);font:600 14px/20px var(--font-sans);cursor:pointer}
+.sheet-body{padding:var(--space-6)}
+.sheet-body>.lead{margin:0 0 var(--space-6)}
+.sheet-body .grid3+h3{margin-top:var(--space-8)}
 
 /* ===== Login / ecosistema ===== */
 .eco{display:grid;grid-template-columns:5fr 7fr;gap:var(--space-8);align-items:start}
@@ -205,20 +229,10 @@ section{padding:var(--space-16) 0}
 .steps li:nth-child(3){background:var(--ink);color:var(--surface)}
 @media(max-width:760px){.steps{grid-template-columns:1fr}}
 
-/* ===== CTA + footer ===== */
-.cta{background:var(--brand);color:var(--on-brand);border-radius:var(--radius-lg);padding:var(--space-12);display:flex;flex-wrap:wrap;gap:var(--space-6);align-items:center;justify-content:space-between}
+/* ===== CTA ===== */
+.cta{background:var(--brand);color:var(--on-brand);border-radius:var(--radius-lg);padding:var(--space-6);display:flex;flex-wrap:wrap;gap:var(--space-6);align-items:center;justify-content:space-between}
 .cta .t2{color:var(--on-brand)}
 .cta .hc-btn{background:var(--surface);color:var(--brand)}
-footer{border-top:2px solid var(--line);padding:var(--space-8) 0}
-footer .wrap{display:flex;flex-wrap:wrap;gap:var(--space-6);justify-content:space-between;align-items:center}
-footer nav{display:flex;gap:var(--space-4);flex-wrap:wrap}
-footer a{font:600 14px/20px var(--font-sans);color:var(--ink);text-decoration:none}
-footer a:hover{color:var(--brand);text-decoration:underline}
-
-/* ===== Reveal ===== */
-.rv{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}
-.rv.in{opacity:1;transform:none}
-@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--ink);color:var(--surface);padding:var(--space-3) var(--space-6);border-radius:var(--radius-md);font:600 14px/20px var(--font-sans);transition:transform .35s;z-index:80}
 .toast.on{transform:translate(-50%,0)}
 </style>
@@ -229,7 +243,7 @@ footer a:hover{color:var(--brand);text-decoration:underline}
 <script data-pwa-tag src="/pwa.js?v=2" data-sw="sw.js" data-name="Hola Apps" data-icon="icon-192.png" data-accent="#3D3A86" data-on="#FFFFFF" data-bg="#FFFFFF" data-fg="#1E1C46" data-muted="#5B5D60" defer></script>
 </head>
 <body>
-<a class="skip" href="#apps">Saltar al contenido</a>
+<a class="skip" href="#contenido">Saltar al contenido</a>
 
 <!-- Íconos de línea: set provisional (el sistema de marca aún no define iconografía) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -252,57 +266,55 @@ footer a:hover{color:var(--brand);text-decoration:underline}
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></symbol>
 </svg>
 
+<div class="hero" id="hero">
 <header class="top">
   <div class="wrap">
-    <a class="logo" href="#top" aria-label="Hola Apps, inicio"><b>HOLA <span>APPS</span></b><small>by Hola Chatbot</small></a>
+    <a class="logo" href="./" aria-label="Hola Apps, inicio"><b>HOLA APPS</b><small>by Hola Chatbot</small></a>
     <nav class="nav" aria-label="Principal">
-      <a href="#login">Un solo login</a>
-      <a href="#apps">Las apps</a>
-      <a href="#funciones">Funciones</a>
-      <a href="#empezar">Empezar</a>
+      <button type="button" data-open="login">Un solo login</button>
+      <button type="button" data-open="apps">Las apps</button>
+      <button type="button" data-open="funciones">Funciones</button>
+      <button type="button" data-open="empezar">Empezar</button>
     </nav>
     <button class="tbtn" id="theme" aria-label="Cambiar entre tema claro y oscuro"><svg class="ic"><use href="#i-moon"/></svg></button>
-    <a class="hc-btn" href="#login">Entrar</a>
+    <button type="button" class="hc-btn" data-open="login">Entrar</button>
   </div>
 </header>
 
-<main id="top">
-<!-- ===== HERO ===== -->
-<section class="hero" aria-labelledby="h1">
-  <div class="wrap">
-    <div class="rv">
-      <p class="eyebrow">Hola Apps</p>
-      <h1 class="t1" id="h1">Tus apps. Un solo login.</h1>
-      <p class="lead">Compras, agenda, presupuesto, hábitos, ideas, piezas para redes e inglés para niños. Siete herramientas en un mismo lugar, con la misma cuenta y tus datos donde los dejaste.</p>
-      <div class="hero-cta">
-        <a class="hc-btn" href="#login">Entrar con mi cuenta</a>
-        <a class="hc-btn hc-btn--secondary" href="#apps">Ver las apps</a>
-      </div>
-      <div class="hero-stats">
-        <div><b class="n-num">·</b><span class="small">apps en la suite</span></div>
-        <div><b>1</b><span class="small">cuenta para todas</span></div>
-        <div><b>0</b><span class="small">apps que instalar</span></div>
-      </div>
-    </div>
-    <div class="stage-wrap rv">
-      <div class="stage" id="stage" tabindex="0" role="group" aria-roledescription="carrusel" aria-label="Apps de Hola Apps. Usa las flechas del teclado para cambiar."></div>
-      <div class="ctrls">
-        <button class="arrow" id="prev" aria-label="App anterior"><svg class="ic"><use href="#i-left"/></svg></button>
-        <div class="dots" id="dots"></div>
-        <button class="arrow" id="next" aria-label="App siguiente"><svg class="ic"><use href="#i-right"/></svg></button>
-      </div>
-      <p class="sr" id="live" aria-live="polite"></p>
-    </div>
+<main class="main wrap" id="contenido">
+  <div class="intro">
+    <p class="eyebrow">Hola Apps</p>
+    <h1 class="t1">Tus apps. Un solo login.</h1>
+    <p class="lead"><b class="n-words cap">Varias</b> herramientas en un mismo lugar, con la misma cuenta y tus datos donde los dejaste. Sin instalar nada.</p>
+    <div class="now" id="now"><p id="apps-estado" role="status">Cargando apps…</p></div>
   </div>
-</section>
+  <div class="stage-wrap">
+    <div class="stage" id="stage" tabindex="0" role="group" aria-roledescription="carrusel" aria-label="Apps de Hola Apps. Usa las flechas del teclado para cambiar."></div>
+    <div class="ctrls">
+      <button class="arrow" id="prev" aria-label="App anterior"><svg class="ic"><use href="#i-left"/></svg></button>
+      <div class="dots" id="dots"></div>
+      <button class="arrow" id="next" aria-label="App siguiente"><svg class="ic"><use href="#i-right"/></svg></button>
+      <button class="arrow txt" id="play" type="button">Pausar</button>
+    </div>
+    <p class="sr" id="live" aria-live="polite"></p>
+  </div>
+</main>
 
-<!-- ===== LOGIN / ECOSISTEMA ===== -->
-<section id="login" aria-labelledby="h-login">
-  <div class="wrap eco" id="eco">
-    <div class="rv">
-      <p class="eyebrow">El ecosistema</p>
-      <h2 class="t2" id="h-login">Una cuenta, <span class="n-words">varias</span> apps</h2>
-      <p class="lead">Crea tu cuenta una vez y úsala en todas. Cada app guarda lo tuyo por separado, y solo tú puedes verlo.</p>
+<footer class="dock">
+  <div class="wrap">
+    <nav aria-label="Apps" id="foot-apps"></nav>
+    <span>© 2026 Hola Ibagué</span>
+  </div>
+</footer>
+</div>
+
+<dialog class="sheet" id="login" aria-labelledby="h-login">
+  <div class="sheet-bar"><h2 id="h-login">Un solo login</h2><button type="button" data-close>Cerrar</button></div>
+  <div class="sheet-body">
+    <div class="eco" id="eco">
+    <div class="">
+      <h3 class="t3">Una cuenta, <span class="n-words">varias</span> apps</h3>
+      <p class="small">Crea tu cuenta una vez y úsala en todas. Cada app guarda lo tuyo por separado, y solo tú puedes verlo.</p>
       <div class="card" style="margin-top:var(--space-6)">
         <form class="form" id="loginForm" novalidate>
           <h3 class="t3" id="lf-t">Iniciar sesión</h3>
@@ -326,7 +338,7 @@ footer a:hover{color:var(--brand);text-decoration:underline}
         </div>
       </div>
     </div>
-    <div class="rv">
+    <div class="">
       <div class="hub" id="hub" aria-label="Diagrama: una cuenta conectada a todas las apps">
         <svg class="lines" id="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div class="core"><svg class="ic"><use href="#i-key"/></svg>Tu cuenta</div>
@@ -334,63 +346,43 @@ footer a:hover{color:var(--brand);text-decoration:underline}
       <p class="hubcap small" id="hubcap">Toca una app para ver qué guarda.</p>
     </div>
   </div>
-</section>
-
-<!-- ===== APPS ===== -->
-<section id="apps" style="background:var(--surface-raised)" aria-labelledby="h-apps">
-  <div class="wrap">
-    <div class="sec-head rv">
-      <p class="eyebrow">Las apps</p>
-      <h2 class="t2" id="h-apps">Elige una y pruébala</h2>
-      <p class="lead">Cada app resuelve una tarea concreta. Aquí tienes una muestra interactiva de cada una.</p>
-    </div>
+  </div>
+</dialog>
+<dialog class="sheet" id="apps" aria-labelledby="h-apps">
+  <div class="sheet-bar"><h2 id="h-apps">Las apps</h2><button type="button" data-close>Cerrar</button></div>
+  <div class="sheet-body">
+    <p class="lead">Cada app resuelve una tarea concreta. Elige una para ver su detalle.</p>
     <div class="tabs" id="tabs" role="tablist" aria-label="Apps"></div>
-    <div class="panel" id="panel" role="tabpanel" aria-live="polite"><p class="small" id="apps-estado">Cargando apps…</p></div>
+    <div class="panel" id="panel" role="tabpanel"></div>
   </div>
-</section>
-
-<!-- ===== FUNCIONES ===== -->
-<section id="funciones" aria-labelledby="h-fn">
-  <div class="wrap">
-    <div class="sec-head rv">
-      <p class="eyebrow">Funciones de la suite</p>
-      <h2 class="t2" id="h-fn">Lo que comparten todas</h2>
-    </div>
+</dialog>
+<dialog class="sheet" id="funciones" aria-labelledby="h-funciones">
+  <div class="sheet-bar"><h2 id="h-funciones">Lo que comparten todas</h2><button type="button" data-close>Cerrar</button></div>
+  <div class="sheet-body">
     <div class="grid3">
-      <article class="fc rv"><svg class="ic"><use href="#i-key"/></svg><h3>Un solo login</h3><p>Un correo y una contraseña abren todas las apps. Sin cuentas repetidas.</p></article>
-      <article class="fc rv"><svg class="ic"><use href="#i-cloud"/></svg><h3>Tus datos en la nube</h3><p>Lo que guardas queda asociado a tu cuenta, no a un solo navegador.</p></article>
-      <article class="fc rv"><svg class="ic"><use href="#i-devices"/></svg><h3>Cambia de dispositivo</h3><p>Entra desde otro computador o el celular y retoma donde lo dejaste.</p></article>
-      <article class="fc rv"><svg class="ic"><use href="#i-grid"/></svg><h3>Menú de la suite</h3><p>Una barra superior con un botón de nueve puntos te lleva de una app a otra.</p></article>
-      <article class="fc rv"><svg class="ic"><use href="#i-lock"/></svg><h3>Privado por usuario</h3><p>Cada cuenta ve solo lo suyo. Tus listas, hábitos y presupuestos no se mezclan.</p></article>
-      <article class="fc rv"><svg class="ic"><use href="#i-moon"/></svg><h3>Sin instalar nada</h3><p>Funcionan en el navegador, en cualquier pantalla. Abre el enlace y listo.</p></article>
+      <article class="fc"><svg class="ic"><use href="#i-key"/></svg><h3>Un solo login</h3><p>Un correo y una contraseña abren todas las apps. Sin cuentas repetidas.</p></article>
+      <article class="fc"><svg class="ic"><use href="#i-cloud"/></svg><h3>Tus datos en la nube</h3><p>Lo que guardas queda asociado a tu cuenta, no a un solo navegador.</p></article>
+      <article class="fc"><svg class="ic"><use href="#i-devices"/></svg><h3>Cambia de dispositivo</h3><p>Entra desde otro computador o el celular y retoma donde lo dejaste.</p></article>
+      <article class="fc"><svg class="ic"><use href="#i-grid"/></svg><h3>Menú de la suite</h3><p>Una barra superior con un botón de nueve puntos te lleva de una app a otra.</p></article>
+      <article class="fc"><svg class="ic"><use href="#i-lock"/></svg><h3>Privado por usuario</h3><p>Cada cuenta ve solo lo suyo. Tus listas, hábitos y presupuestos no se mezclan.</p></article>
+      <article class="fc"><svg class="ic"><use href="#i-moon"/></svg><h3>Sin instalar nada</h3><p>Funcionan en el navegador, en cualquier pantalla. Abre el enlace y listo.</p></article>
     </div>
   </div>
-</section>
-
-<!-- ===== EMPEZAR ===== -->
-<section id="empezar" style="padding-top:0" aria-labelledby="h-go">
-  <div class="wrap">
-    <div class="sec-head rv"><p class="eyebrow">Empezar</p><h2 class="t2" id="h-go">Tres pasos</h2></div>
+</dialog>
+<dialog class="sheet" id="empezar" aria-labelledby="h-empezar">
+  <div class="sheet-bar"><h2 id="h-empezar">Tres pasos para empezar</h2><button type="button" data-close>Cerrar</button></div>
+  <div class="sheet-body">
     <ol class="steps">
-      <li class="rv"><b>Abre cualquier app</b>Elige la que necesites hoy. Todas viven en holaibague.co/holaapps.</li>
-      <li class="rv"><b>Crea tu cuenta</b>Correo y contraseña. Una sola vez para toda la suite.</li>
-      <li class="rv"><b>Salta entre apps</b>Usa el menú de nueve puntos. Ya estás dentro en todas.</li>
+      <li ><b>Abre cualquier app</b>Elige la que necesites hoy. Todas viven en holaibague.co/holaapps.</li>
+      <li ><b>Crea tu cuenta</b>Correo y contraseña. Una sola vez para toda la suite.</li>
+      <li ><b>Salta entre apps</b>Usa el menú de nueve puntos. Ya estás dentro en todas.</li>
     </ol>
-    <div class="cta rv" style="margin-top:var(--space-8)">
+    <div class="cta" style="margin-top:var(--space-8)">
       <h2 class="t2">Tu día, en orden</h2>
-      <a class="hc-btn" id="cta-app" href="#apps">Ver las apps</a>
+      <a class="hc-btn" id="cta-app" href="./">Ver las apps</a>
     </div>
   </div>
-</section>
-</main>
-
-<footer>
-  <div class="wrap">
-    <a class="logo" href="#top"><b>HOLA <span>APPS</span></b><small>by Hola Chatbot</small></a>
-    <nav aria-label="Apps" id="foot-apps"></nav>
-    <span class="small">© 2026 Hola Ibagué</span>
-  </div>
-</footer>
+</dialog>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -413,7 +405,7 @@ function cargarApps(){
     var l=(j&&j.apps)||[];
     return l.filter(function(a){return a&&a.id&&a.nombre&&a.ruta}).map(function(a){return {
       id:a.id,name:a.nombre,href:a.ruta,icon:a.icono||"",tag:a.categoria||"",status:a.estado||"Disponible",
-      tagline:a.tagline||"",desc:a.descripcion||"",feats:a.funciones||[],mini:a.mini||[]
+      color:a.color||"",tagline:a.tagline||"",desc:a.descripcion||"",feats:a.funciones||[],mini:a.mini||[]
     }});
   });
 }
@@ -422,13 +414,50 @@ function toast(t){var e=$("#toast");e.textContent=t;e.classList.add("on");clearT
 /* ===== Tema ===== */
 var root=document.documentElement;
 try{var sv=localStorage.getItem("hola-theme");if(sv)root.dataset.theme=sv;else if(window.matchMedia("(prefers-color-scheme: dark)").matches)root.dataset.theme="dark"}catch(e){}
-$("#theme").onclick=function(){var d=root.dataset.theme==="dark"?"light":"dark";root.dataset.theme=d;try{localStorage.setItem("hola-theme",d)}catch(e){}};
+$("#theme").onclick=function(){var d=root.dataset.theme==="dark"?"light":"dark";root.dataset.theme=d;try{localStorage.setItem("hola-theme",d)}catch(e){}tema()};
+
+/* ===== Color del hero según la app ===== */
+var COLORES={},hero=$("#hero"),painted=-1;
+function rgb(h){h=h.replace("#","");return [0,2,4].map(function(i){return parseInt(h.substr(i,2),16)})}
+function lum(c){var v=c.map(function(x){x/=255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*v[0]+.7152*v[1]+.0722*v[2]}
+function tema(){
+  var a=APPS[painted];if(!a)return;
+  var c=rgb(/^#[0-9a-f]{6}$/i.test(a.color)?a.color:"#3D3A86");
+  if(root.dataset.theme==="dark")c=c.map(function(x){return Math.round(x*.45)});
+  var L=lum(c),claro=(1.05)/(L+.05),oscuro=(L+.05)/(lum([21,20,46])+.05);
+  var bg="rgb("+c.join(",")+")";
+  hero.style.setProperty("--bg",bg);hero.style.setProperty("--fg",claro>=oscuro?"#FEFEFE":"#15142E");
+  document.body.style.backgroundColor=bg;
+}
+function paint(i){
+  if(i===painted)return;painted=i;var a=APPS[i];tema();
+  $("#now").innerHTML='<h2>'+appIc(a)+esc(a.name)+'<small>'+esc(a.tag)+" · "+esc(a.status)+'</small></h2><p>'+esc(a.desc)+'</p>'+
+   '<ul>'+a.feats.map(function(f){return "<li>"+ic(f[0])+esc(f[1])+"</li>"}).join("")+'</ul>'+
+   '<div class="hero-cta"><a class="hc-btn" href="'+a.href+'">Abrir '+esc(a.name)+'</a><button type="button" class="hc-btn hc-btn--secondary" data-open="apps" data-app="'+i+'">'+(DEMOS[a.id]?"Probar la demo":"Ver el detalle")+'</button></div>';
+  [].forEach.call($("#foot-apps").children,function(l,j){if(j===i)l.setAttribute("aria-current","true");else l.removeAttribute("aria-current")});
+}
+
+/* ===== Paneles ===== */
+function abrir(id,i){
+  var d=document.getElementById(id);if(!d||!d.classList.contains("sheet"))return;
+  [].forEach.call(document.querySelectorAll("dialog[open]"),function(o){if(o!==d)o.close()});
+  if(id==="apps"&&N)show(i===undefined?cur:i);
+  if(!d.open)d.showModal();
+}
+document.addEventListener("click",function(e){
+  var o=e.target.closest("[data-open]");
+  if(o){abrir(o.dataset.open,o.dataset.app===undefined?undefined:+o.dataset.app);return}
+  if(e.target.closest("[data-close]")||e.target.classList.contains("sheet"))e.target.closest("dialog").close();
+});
+function porHash(){var h=location.hash.slice(1);if(/^(login|apps|funciones|empezar)$/.test(h)){abrir(h);history.replaceState(null,"",location.pathname+location.search)}}
+window.addEventListener("hashchange",porHash);
 
 /* ===== HERO 3D ===== */
 var stage=$("#stage"),dots=$("#dots"),cur=0,cards=[],timer=null,hover=false;
 function heroInit(){
 APPS.forEach(function(a,i){
   var c=document.createElement("div");c.className="c3";c.dataset.i=i;
+  c.setAttribute("data-app",a.id);
   c.innerHTML='<div class="face v'+(i%4)+'"><div class="row"><span>'+String(i+1).padStart(2,"0")+" / "+String(N).padStart(2,"0")+'</span><span class="hc-seal"><i></i>'+esc(a.status)+'</span></div>'+
    appIc(a,"big-ic")+'<h3>'+esc(a.name)+'</h3><p>'+esc(a.tagline)+'</p>'+
    '<div class="mini">'+a.mini.map(function(m){return "<div><span>"+esc(m[0])+"</span><span>"+esc(m[1])+"</span></div>"}).join("")+'</div>'+
@@ -452,13 +481,20 @@ function layout(){
     if(!on)c.querySelector(".face").style.transform="";
   });
   [].forEach.call(dots.children,function(d,i){d.setAttribute("aria-current",i===cur?"true":"false")});
-  $("#live").textContent=APPS[cur].name+", "+(cur+1)+" de "+N;
+  if(timer===null||hover)$("#live").textContent=APPS[cur].name+", "+(cur+1)+" de "+N;
+  paint(cur);
 }
 function go(i,user){cur=((i%N)+N)%N;layout();if(user)restart()}
-function restart(){clearInterval(timer);if(reduce)return;timer=setInterval(function(){if(!hover&&!document.hidden)go(cur+1)},4500)}
+function restart(){clearInterval(timer);timer=null;if(paused)return;timer=setInterval(function(){if(!hover&&!document.hidden&&!document.querySelector("dialog[open]")&&!$("#now").contains(document.activeElement))go(cur+1)},4500)}
+var paused=reduce,play=$("#play");
+function playLabel(){play.textContent=paused?"Reproducir":"Pausar";play.setAttribute("aria-label",paused?"Reproducir el carrusel":"Pausar el carrusel")}
+play.onclick=function(){paused=!paused;playLabel();restart()};playLabel();
+/* Al pasar el cursor por una card se pinta su app sin mover el carrusel. */
+stage.addEventListener("pointermove",function(e){if(e.pointerType!=="mouse"||sx!==null)return;var c=e.target.closest(".c3");if(c)paint(+c.dataset.i)});
+$("#now").addEventListener("mouseenter",function(){hover=true});$("#now").addEventListener("mouseleave",function(){hover=false});
 $("#next").onclick=function(){go(cur+1,true)};$("#prev").onclick=function(){go(cur-1,true)};
 stage.addEventListener("keydown",function(e){if(e.key==="ArrowRight"){go(cur+1,true);e.preventDefault()}if(e.key==="ArrowLeft"){go(cur-1,true);e.preventDefault()}});
-stage.addEventListener("mouseenter",function(){hover=true});stage.addEventListener("mouseleave",function(){hover=false;cards.forEach(function(c){c.querySelector(".face").style.transform=""})});
+stage.addEventListener("mouseenter",function(){hover=true});stage.addEventListener("mouseleave",function(){hover=false;paint(cur);cards.forEach(function(c){c.querySelector(".face").style.transform=""})});
 stage.addEventListener("focusin",function(){hover=true});stage.addEventListener("focusout",function(){hover=false});
 /* arrastre / swipe + clic en tarjetas laterales + inclinación */
 var sx=null,moved=false;
@@ -476,7 +512,7 @@ stage.addEventListener("pointermove",function(e){
   var px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;
   if(Math.abs(px)<.9&&Math.abs(py)<.9)c.querySelector(".face").style.transform="rotateX("+(-py*10)+"deg) rotateY("+(px*12)+"deg)";
 });
-window.addEventListener("resize",layout);layout();restart();
+window.addEventListener("resize",layout);restart();layout();
 }
 
 /* ===== Ecosistema / login simulado ===== */
@@ -581,7 +617,7 @@ if(recovering){setMode("nueva")}
 if(sb){
   /* Dentro del callback no se llama a Supabase: se difiere con setTimeout. */
   sb.auth.onAuthStateChange(function(ev,session){
-    if(ev==="PASSWORD_RECOVERY"){recovering=true;setTimeout(function(){setMode("nueva");$("#login").scrollIntoView()},0);return}
+    if(ev==="PASSWORD_RECOVERY"){recovering=true;setTimeout(function(){setMode("nueva");abrir("login")},0);return}
     if(ev==="SIGNED_OUT"){setTimeout(clearUser,0);return}
     if(session&&!recovering)setTimeout(function(){setUser(session.user)},0);
   });
@@ -675,8 +711,8 @@ var DEMOS={
  },
  palabritas:function(box){
   var P=[["dog","dogo","Imagina un dogo enorme que ladra: dog, dog."],["cat","catre","Un gato duerme en tu catre y ronronea: cat."],["horse","Jorge","Jorge monta un caballo por el parque: horse."]];
-  box.innerHTML='<h4>Palabra y ancla</h4><div class="tabs" id="pw" style="margin:var(--space-3) 0 0"></div><p id="pp" role="status" style="margin-top:var(--space-3)"></p>';
-  var pw=$("#pw"),pp=$("#pp");
+  box.innerHTML='<h4>Palabra y ancla</h4><div class="tabs" id="pal" style="margin:var(--space-3) 0 0"></div><p id="pp" role="status" style="margin-top:var(--space-3)"></p>';
+  var pw=$("#pal"),pp=$("#pp");
   function set(i){pp.innerHTML="<b>"+esc(P[i][0])+"</b> suena como <b>"+esc(P[i][1])+"</b>. "+esc(P[i][2]);[].forEach.call(pw.children,function(c,j){c.setAttribute("aria-pressed",j===i)})}
   P.forEach(function(w,i){var b=document.createElement("button");b.className="hc-chip";b.textContent=w[0];b.onclick=function(){set(i)};pw.appendChild(b)});
   set(0);
@@ -687,25 +723,23 @@ var DEMOS={
 var lastUser=null;
 function textoApps(){
   var w=N<PAL.length?PAL[N]:String(N);
-  [].forEach.call(document.querySelectorAll(".n-words"),function(e){e.textContent=w});
+  [].forEach.call(document.querySelectorAll(".n-words"),function(e){e.textContent=e.classList.contains("cap")?w.charAt(0).toUpperCase()+w.slice(1):w});
   [].forEach.call(document.querySelectorAll(".n-num"),function(e){e.textContent=N});
 }
 function arrancarApps(list){
   APPS=list;N=APPS.length;
   if(!N)throw 0;
-  textoApps();heroInit();hubInit();tabsInit();show(0);
   $("#foot-apps").innerHTML=APPS.map(function(a){return '<a href="'+a.href+'">'+esc(a.name)+"</a>"}).join("");
+  textoApps();hubInit();tabsInit();heroInit();
   var c=$("#cta-app");c.href=APPS[0].href;c.textContent="Empezar con "+APPS[0].name;
   if(lastUser)setUser(lastUser);
+  porHash();
 }
 cargarApps().then(arrancarApps).catch(function(){
   stage.innerHTML="";$("#apps-estado").textContent="No se pudo cargar la lista de apps. Recarga la página.";
   toast("No se pudo cargar la lista de apps");
 });
 
-/* ===== Reveal on scroll ===== */
-var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{threshold:.12});
-[].forEach.call(document.querySelectorAll(".rv"),function(el){io.observe(el)});
 })();
 </script>
 </body>
