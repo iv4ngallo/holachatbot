@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Página no encontrada</title><meta name="robots" content="noindex">
+<style>body{font:16px/1.5 system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;background:#15142e;color:#fefefe;text-align:center;padding:24px}a{color:#9fd0ff}</style>
+<script>
+/* Enlaces viejos de Hola Apps: si /holaapps/<alias>/ figura como alias en apps.json, redirige a la ruta actual de esa app. */
+(function(){
+  var m=location.pathname.match(/^\/holaapps\/([^\/]+)\/?/);if(!m)return;
+  fetch('/holaapps/apps.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():Promise.reject()}).then(function(j){
+    var a=((j&&j.apps)||[]).filter(function(x){return x&&x.ruta&&Array.isArray(x.alias)&&x.alias.indexOf(m[1])>=0})[0];
+    if(a)location.replace(a.ruta+location.search+location.hash);
+  }).catch(function(){});
+})();
+</script></head>
+<body><main><h1>Página no encontrada</h1><p>Esta dirección ya no existe. <a href="/holaapps/">Ir a Hola Apps</a></p></main></body></html>

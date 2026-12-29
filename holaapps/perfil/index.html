@@ -192,24 +192,17 @@ dialog p{margin:0 0 12px}
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
-  /* Datos propios de cada app: textos y tablas de Supabase donde guarda lo del usuario (todas con RLS por user_id). */
-  var INFO = {
-    precia:      { tag: 'Compras',   desc: 'Tus listas de compras, claras y a la mano.', tablas: [{ t: 'precia_docs', c: 'updated_at' }] },
-    agendia:     { tag: 'Agenda',    desc: 'Tu agenda del día, sin enredos.', tablas: [{ t: 'agendia_docs', c: 'updated_at' }] },
-    organic:     { tag: 'Ideas',     desc: 'Planta una idea y mírala crecer.', tablas: [{ t: 'organic_docs', c: 'updated_at' }] },
-    habitos:     { tag: 'Bienestar', desc: 'Cambios pequeños, resultados grandes.', tablas: [{ t: 'habitos_docs', c: 'updated_at' }] },
-    platia:      { tag: 'Finanzas',  desc: 'Tu presupuesto en pesos, mes a mes.', tablas: [{ t: 'presupuesto_docs', c: 'updated_at' }] },
-    numerica:    { tag: 'Redes',     desc: 'Piezas para redes con tu sistema de diseño.', tablas: [{ t: 'numerica_docs', c: 'updated_at' }, { t: 'numerica_files', c: 'updated_at' }] },
-    palabritas:  { tag: 'Inglés',    desc: 'Inglés para niños con memoria asociativa.', tablas: [{ t: 'palabritas_docs', c: 'updated_at' }] },
-    gamers:      { tag: 'Gamers',    desc: 'Foro y red social para gamers, con tu biblioteca de Steam.', tablas: [{ t: 'gamers_steam', c: 'vinculado_en' }, { t: 'gamers_biblioteca', c: 'creado_en' }] },
-    readyflipgo: { tag: 'Noticias',  desc: 'Lector de noticias y RSS con formato de revista.', tablas: [{ t: 'readyflipgo_docs', c: 'updated_at' }] }
+  /* Datos de cada app (categoría, texto y tablas de Supabase con RLS por user_id): vienen de /holaapps/apps.json a través de Suite.APPS. */
+  var info = function (id) {
+    var a = Suite.APPS.filter(function (x) { return x.id === id; })[0];
+    return a && a.tablas && a.tablas.length ? { tag: a.categoria || '', desc: a.tagline || '', tablas: a.tablas.map(function (x) { return { t: x[0], c: x[1] }; }) } : null;
   };
   var ZONAS_FRECUENTES = ['America/Bogota', 'America/Lima', 'America/Guayaquil', 'America/Caracas', 'America/Mexico_City', 'America/Santiago', 'America/Argentina/Buenos_Aires', 'America/New_York', 'Europe/Madrid'];
   var IDIOMAS = [['es-CO', 'Español (Colombia)'], ['es', 'Español'], ['en', 'English']];
 
   var sb = null, user = null, pestana = 'general', datosApp = {}, montado = false, tareaAvatar = false;
-  /* Solo las apps con pestaña en el perfil (INFO). El panel de administración (soloSuper) y cualquier app sin INFO quedan por fuera para no romper la página. */
-  var apps = function () { return Suite.APPS.filter(function (a) { return !a.soloSuper && INFO[a.id]; }); };
+  /* Solo las apps con tablas declaradas en apps.json tienen pestaña en el perfil. El panel de administración (soloSuper) y cualquier app sin tablas quedan por fuera para no romper la página. */
+  var apps = function () { return Suite.APPS.filter(function (a) { return !a.soloSuper && info(a.id); }); };
   var meta = function () { return (user && user.user_metadata) || {}; };
   var off = function () { return Suite.appsOff(); };
   var nombreApp = function (id) { var a = apps().filter(function (x) { return x.id === id; })[0]; return a ? a.nombre : id; };
@@ -316,12 +309,12 @@ dialog p{margin:0 0 12px}
     return apps().map(function (a) {
       var on = off().indexOf(a.id) < 0;
       return '<li><span class="ico" style="background:' + a.color + '" aria-hidden="true">' + icono(a.id) + '</span>' +
-        '<span class="nom"><strong>' + esc(a.nombre) + '</strong><span>' + esc(INFO[a.id].tag) + '</span></span>' +
+        '<span class="nom"><strong>' + esc(a.nombre) + '</strong><span>' + esc(info(a.id).tag) + '</span></span>' +
         '<a class="ir" href="#' + a.id + '" data-ir="' + a.id + '">Configurar<span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"> ' + esc(a.nombre) + '</span></a>' + interruptor(a.id) + '</li>';
     }).join('');
   }
   function panelApp(id) {
-    var inf = INFO[id], on = off().indexOf(id) < 0, href = new URL('../' + id + '/', location.href).pathname;
+    var inf = info(id), on = off().indexOf(id) < 0, href = new URL('../' + id + '/', location.href).pathname;
     return '' +
     '<div class="panel-cab"><span class="ico" style="background:' + colorApp(id) + '" aria-hidden="true">' + icono(id) + '</span><div><h2 id="t-' + id + '" tabindex="-1">' + esc(nombreApp(id)) + '</h2><p>' + esc(inf.desc) + '</p></div></div>' +
     (on ? '' : '<div class="banda-off" role="note">Esta app está deshabilitada. No aparece en el menú y, si abres su dirección, verás un aviso. Tus datos siguen guardados.</div>') +
@@ -362,7 +355,7 @@ dialog p{margin:0 0 12px}
       var s = b.getAttribute('data-tab') === pestana; b.setAttribute('aria-selected', String(s)); b.tabIndex = s ? 0 : -1;
     });
   }
-  function validaPestana(id) { return id === 'general' || !!INFO[id]; }
+  function validaPestana(id) { return id === 'general' || !!info(id); }
   function mostrar(id, foco) {
     if (!validaPestana(id)) id = 'general';
     pestana = id;
@@ -470,7 +463,7 @@ dialog p{margin:0 0 12px}
   function fechaLarga(iso) { try { return new Date(iso).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' }); } catch (e) { return iso; } }
   function cargarResumen(id) {
     var el = $('#resumen-' + id); if (!el) return;
-    Promise.all(INFO[id].tablas.map(function (x) {
+    Promise.all(info(id).tablas.map(function (x) {
       return sb.from(x.t).select(x.c).order(x.c, { ascending: false }).limit(1).then(function (r) {
         if (r.error) { if (sinTabla(r.error)) return null; throw r.error; }
         return r.data && r.data[0] ? r.data[0][x.c] : null;
@@ -487,7 +480,7 @@ dialog p{margin:0 0 12px}
   function exportar(id) {
     var msg = $('#exp-msg-' + id), btn = $('[data-exportar="' + id + '"]');
     btn.disabled = true; estado(msg, 'Preparando archivo…', 'pend');
-    Promise.all(INFO[id].tablas.map(function (x) {
+    Promise.all(info(id).tablas.map(function (x) {
       return sb.from(x.t).select('*').then(function (r) { if (r.error) { if (sinTabla(r.error)) return [x.t, []]; throw r.error; } return [x.t, r.data || []]; });
     })).then(function (pares) {
       var tablas = {}; pares.forEach(function (p) { tablas[p[0]] = p[1]; });
@@ -501,7 +494,7 @@ dialog p{margin:0 0 12px}
   }
   var LIMITE_IMPORTAR = 20 * 1024 * 1024;
   function importar(id, archivo) {
-    var msg = $('#exp-msg-' + id), nom = nombreApp(id), tablas = INFO[id].tablas.map(function (x) { return x.t; });
+    var msg = $('#exp-msg-' + id), nom = nombreApp(id), tablas = info(id).tablas.map(function (x) { return x.t; });
     if (archivo.size > LIMITE_IMPORTAR) { estado(msg, 'El archivo pesa más de 20 MB y no se puede importar.', 'mal'); return; }
     estado(msg, 'Leyendo archivo…', 'pend');
     archivo.text().then(function (txt) {
@@ -549,7 +542,7 @@ dialog p{margin:0 0 12px}
     }).then(function (si) {
       if (!si) return;
       aviso('Borrando…');
-      Promise.all(INFO[id].tablas.map(function (x) {
+      Promise.all(info(id).tablas.map(function (x) {
         return sb.from(x.t).delete().eq('user_id', user.id).then(function (r) { if (r.error && !sinTabla(r.error)) throw r.error; });
       })).then(function () { aviso('Datos de ' + nombreApp(id) + ' borrados.'); if (pestana === id) cargarResumen(id); })
         .catch(function () { aviso('No se pudieron borrar todos los datos. Inténtalo de nuevo.', { error: true }); if (pestana === id) cargarResumen(id); });

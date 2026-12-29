@@ -285,7 +285,7 @@ dialog.sheet::backdrop{background:rgba(10,9,30,.66)}
   <div class="intro">
     <p class="eyebrow">Hola Apps</p>
     <h1 class="t1">Tus apps. Un solo login.</h1>
-    <p class="lead"><b class="n-words cap">Varias</b> herramientas en un mismo lugar, con la misma cuenta y tus datos donde los dejaste. Sin instalar nada.</p>
+    <p class="lead">Tus herramientas en un mismo lugar, con la misma cuenta y tus datos donde los dejaste. Sin instalar nada.</p>
     <div class="now" id="now"><p id="apps-estado" role="status">Cargando apps…</p></div>
   </div>
   <div class="stage-wrap">
@@ -313,7 +313,7 @@ dialog.sheet::backdrop{background:rgba(10,9,30,.66)}
   <div class="sheet-body">
     <div class="eco" id="eco">
     <div class="">
-      <h3 class="t3">Una cuenta, <span class="n-words">varias</span> apps</h3>
+      <h3 class="t3">Una cuenta, todas tus apps</h3>
       <p class="small">Crea tu cuenta una vez y úsala en todas. Cada app guarda lo tuyo por separado, y solo tú puedes verlo.</p>
       <div class="card" style="margin-top:var(--space-6)">
         <form class="form" id="loginForm" novalidate>
@@ -331,7 +331,7 @@ dialog.sheet::backdrop{background:rgba(10,9,30,.66)}
           <span class="hc-seal" style="color:var(--brand);align-self:flex-start"><i></i> Sesión iniciada</span>
           <h3 class="t3" id="who">Hola</h3>
           <p class="small" id="whomail" style="margin:0"></p>
-          <p class="small" style="margin:0">Esta misma cuenta abre las <span class="n-words">varias</span> apps. Elige una:</p>
+          <p class="small" style="margin:0">Esta misma cuenta abre todas las apps. Elige una:</p>
           <div class="openapps" id="openapps"></div>
           <div class="openapps"><a href="perfil/" id="miperfil">Mi perfil y mis apps</a></div>
           <button class="hc-btn hc-btn--secondary" id="logout" type="button" style="align-self:flex-start">Cerrar sesión</button>
@@ -364,7 +364,7 @@ dialog.sheet::backdrop{background:rgba(10,9,30,.66)}
       <article class="fc"><svg class="ic"><use href="#i-cloud"/></svg><h3>Tus datos en la nube</h3><p>Lo que guardas queda asociado a tu cuenta, no a un solo navegador.</p></article>
       <article class="fc"><svg class="ic"><use href="#i-devices"/></svg><h3>Cambia de dispositivo</h3><p>Entra desde otro computador o el celular y retoma donde lo dejaste.</p></article>
       <article class="fc"><svg class="ic"><use href="#i-grid"/></svg><h3>Menú de la suite</h3><p>Una barra superior con un botón de nueve puntos te lleva de una app a otra.</p></article>
-      <article class="fc"><svg class="ic"><use href="#i-lock"/></svg><h3>Privado por usuario</h3><p>Cada cuenta ve solo lo suyo. Tus listas, hábitos y presupuestos no se mezclan.</p></article>
+      <article class="fc"><svg class="ic"><use href="#i-lock"/></svg><h3>Privado por usuario</h3><p>Cada cuenta ve solo lo suyo. Tus listas, hábitos y finanzas no se mezclan.</p></article>
       <article class="fc"><svg class="ic"><use href="#i-moon"/></svg><h3>Sin instalar nada</h3><p>Funcionan en el navegador, en cualquier pantalla. Abre el enlace y listo.</p></article>
     </div>
   </div>
@@ -528,7 +528,7 @@ APPS.forEach(function(a,i){
   hub.appendChild(n);
 });
 }
-/* Acceso real: mismo proyecto de Supabase y misma sesión que las siete apps (suite/config.js). */
+/* Acceso real: mismo proyecto de Supabase y misma sesión que las demás apps (suite/config.js). */
 var CAP0="Toca una app para ver qué guarda.";
 var sb=null,cfg=window.SUITE_CFG||{},mode="login",recovering=false;
 try{if(window.supabase&&cfg.url&&cfg.anon)sb=window.supabase.createClient(cfg.url,cfg.anon,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}catch(e){}
@@ -721,16 +721,11 @@ var DEMOS={
 
 /* ===== Arranque: con la lista de apps cargada se arma todo lo que depende de ella ===== */
 var lastUser=null;
-function textoApps(){
-  var w=N<PAL.length?PAL[N]:String(N);
-  [].forEach.call(document.querySelectorAll(".n-words"),function(e){e.textContent=e.classList.contains("cap")?w.charAt(0).toUpperCase()+w.slice(1):w});
-  [].forEach.call(document.querySelectorAll(".n-num"),function(e){e.textContent=N});
-}
 function arrancarApps(list){
   APPS=list;N=APPS.length;
   if(!N)throw 0;
   $("#foot-apps").innerHTML=APPS.map(function(a){return '<a href="'+a.href+'">'+esc(a.name)+"</a>"}).join("");
-  textoApps();hubInit();tabsInit();heroInit();
+  hubInit();tabsInit();heroInit();
   var c=$("#cta-app");c.href=APPS[0].href;c.textContent="Empezar con "+APPS[0].name;
   if(lastUser)setUser(lastUser);
   porHash();

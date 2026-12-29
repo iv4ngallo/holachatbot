@@ -83,7 +83,7 @@
       APPS.length = 0;
       l.forEach(function (a) {
         if (!a || !a.id || !a.nombre) return;
-        APPS.push({ id: a.id, nombre: a.nombre, color: a.color || '#3D3A86', ruta: a.ruta });
+        APPS.push({ id: a.id, nombre: a.nombre, color: a.color || '#3D3A86', ruta: a.ruta, categoria: a.categoria, tagline: a.tagline, tablas: a.tablas, alias: a.alias });
         if (a.icono) ICONS[a.id] = a.icono;
       });
       /* El panel de administración no va en apps.json (no es una app pública): se agrega siempre y solo lo ve el superadmin. */
