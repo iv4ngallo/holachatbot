@@ -1,6 +1,6 @@
 /* Instalación como app (PWA) para los sitios de holaibague.co.
    Uso: <script src="/pwa.js" data-sw="sw.js" data-name="Nombre" data-icon="icon-192.png" data-accent="#hex" defer></script>
-   - Registra el service worker indicado en data-sw (relativo a la página).
+   - Registra el service worker indicado en data-sw (relativo a la página). data-scope (opcional) limita su alcance.
    - Al arrancar muestra un aviso para instalar (Chrome, Edge, Android) o las instrucciones de "Añadir a pantalla de inicio" (iOS).
    - No aparece si la app ya está instalada ni durante 3 días después de pulsar "Ahora no".
    - data-silencioso: no muestra el aviso flotante; solo expone window.HolaPWA para el botón "Instalar app" del menú de usuario (suite.js).
@@ -20,7 +20,7 @@
   var dp = null, host = null, shown = false;
 
   if (swUrl && 'serviceWorker' in navigator) {
-    addEventListener('load', function () { navigator.serviceWorker.register(swUrl).catch(function () {}); });
+    addEventListener('load', function () { navigator.serviceWorker.register(swUrl, D.scope ? { scope: abs(D.scope) } : undefined).catch(function () {}); });
   }
 
   function standalone() { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches || navigator.standalone === true; }

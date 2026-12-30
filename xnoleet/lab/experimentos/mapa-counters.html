@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>x-periment-41 | Mapa de Counters</title>
 <meta name="description" content="EXP-06 de x-periment-41: grafo 3D interactivo de counters y sinergias entre los héroes de Overwatch 2.">
+<link rel="manifest" href="counters.webmanifest">
+<meta name="theme-color" content="#080d18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Counters">
+<link rel="apple-touch-icon" href="counters-apple-180.png">
+<link rel="icon" href="counters-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,600;1,700;1,800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -158,6 +164,13 @@ h1 small{display:block;font-weight:600;font-size:12px;color:var(--orange);letter
 @keyframes slideUp{from{opacity:0;transform:translateY(60px)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#install{margin-left:auto;padding:7px 10px}
+@media(max-width:480px){.brand{gap:8px}.brand h1{font-size:19px}}
+#install[hidden]{display:none}
+#install:not([hidden])+.count{margin-left:0}
+#howto{margin:auto;max-width:min(360px,88vw);background:#0b1224;color:var(--text);border:0;border-top:3px solid var(--orange);padding:18px;font-size:15px;line-height:1.45}
+#howto::backdrop{background:#02040ab3}
+#howto p{margin-bottom:14px}
 </style>
 </head>
 <body>
@@ -168,6 +181,7 @@ h1 small{display:block;font-weight:600;font-size:12px;color:var(--orange);letter
     <div class="brand">
       <div class="logo" aria-hidden="true"></div>
       <h1>Mapa de counters<small>Overwatch 2</small></h1>
+      <button type="button" class="chip" id="install" hiddenaria-label="Instalar la app">Instalar</button>
       <div class="count" id="count"></div>
     </div>
     <div class="bar" id="roleBar" role="group" aria-label="Filtrar por rol">
@@ -189,6 +203,7 @@ h1 small{display:block;font-weight:600;font-size:12px;color:var(--orange);letter
   <span class="gw" id="resetW"><button class="chip" id="reset">Restablecer vista</button></span>
   <div id="toast" role="status"></div>
 </div>
+<dialog id="howto" aria-label="Cómo instalar la app"><form method="dialog"><p id="howtoText"></p><button class="chip" autofocus>Entendido</button></form></dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -700,6 +715,30 @@ function frame(now){
 }
 rebuild();
 requestAnimationFrame(frame);
+})();
+</script>
+<script>
+/* Instalación como app. Dentro del visor del lab no se puede instalar, así que el botón abre el experimento en su propia pestaña. */
+(function(){
+  var enVisor=window.top!==window, b=document.getElementById('install');
+  var sc=document.createElement('script');
+  sc.src='/pwa.js';
+  sc.dataset.sw='counters-sw.js'; sc.dataset.scope='mapa-counters.html';
+  sc.dataset.name='Counters'; sc.dataset.icon='counters-192.png';
+  sc.dataset.accent='#f99e1a'; sc.dataset.on='#10151f'; sc.dataset.bg='#0e1526'; sc.dataset.fg='#eaf2ff'; sc.dataset.muted='#8fa2c0';
+  if(enVisor) sc.dataset.silencioso='';
+  sc.onload=function(){
+    var P=window.HolaPWA;
+    function pintar(){ b.hidden=!enVisor && P.estado()==='instalada'; }
+    P.alCambiar(pintar); addEventListener('appinstalled',function(){b.hidden=true}); pintar();
+    b.addEventListener('click',function(){
+      if(enVisor){ window.open(location.href,'_blank','noopener'); return; }
+      if(P.estado()==='lista'){ P.instalar(); return; }
+      document.getElementById('howtoText').textContent=P.pasos();
+      document.getElementById('howto').showModal();
+    });
+  };
+  document.body.appendChild(sc);
 })();
 </script>
 </body>

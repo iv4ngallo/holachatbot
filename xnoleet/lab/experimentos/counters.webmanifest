@@ -1,0 +1,30 @@
+{
+ "id": "mapa-counters.html",
+ "name": "Mapa de Counters | x-periment-41",
+ "short_name": "Counters",
+ "description": "Counters y sinergias entre los héroes de Overwatch 2 en un grafo 3D.",
+ "lang": "es-CO",
+ "start_url": "mapa-counters.html",
+ "scope": "mapa-counters.html",
+ "display": "standalone",
+ "background_color": "#080d18",
+ "theme_color": "#080d18",
+ "icons": [
+  {
+   "src": "counters-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "counters-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "counters-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
