@@ -89,18 +89,35 @@ button { cursor: pointer; }
 .top {
   background: var(--brand); color: var(--on-brand);
   padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
-  padding-block: var(--space-6) var(--space-4);
+  padding-block: var(--space-3);
+  position: sticky; top: 0; z-index: 30;
 }
 .top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); justify-content: space-between; }
 .brand { min-width: 0; }
-h1 { font-family: var(--font-display); font-weight: 400; font-size: 36px; line-height: 42px; margin: 0; overflow-wrap: anywhere; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: 28px; line-height: 34px; margin: 0; overflow-wrap: anywhere; }
 .brand small { display: block; font-weight: 400; font-size: 14px; line-height: 22px; }
-.top-ctls { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); align-items: center; min-width: 0; }
+.top-ctls { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; min-width: 0; }
 .month-ctl { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; }
 .month-ctl label { font-weight: 600; font-size: 14px; }
+.hist-ctl { display: flex; gap: var(--space-2); }
+.hist-ctl[hidden], .lbl-sm { display: none; }
+.hist-ctl .btn { min-width: 40px; min-height: 40px; }
+@media (max-width: 640px) {
+  .top { padding-block: var(--space-2); }
+  .top .wrap { gap: var(--space-2); }
+  .top-ctls { display: contents; }
+  .brand { flex: 1 1 auto; }
+  h1 { font-size: 22px; line-height: 28px; }
+  .brand small, .month-ctl label, .theme-ctl label, .lbl-lg { display: none; }
+  .lbl-sm { display: inline; }
+  .month-ctl { order: 3; width: 100%; flex-wrap: nowrap; gap: 6px; }
+  .month-ctl select#mes { min-width: 0; flex: 1 1 0; padding-inline: 6px; }
+  .month-ctl .btn { white-space: nowrap; padding-inline: 8px; }
+  select#tema { min-width: 0; width: 132px; padding-inline: 6px; }
+}
 select#mes, select#tema {
   background: var(--surface); color: var(--ink); border: 2px solid var(--control-border); border-radius: var(--radius-md);
-  padding: 7px 12px; font-weight: 600; font-size: 14px; min-width: 170px;
+  padding: 7px 12px; font-weight: 600; font-size: 14px; min-width: 140px;
 }
 .btn {
   background: var(--surface); color: var(--ink); border: 2px solid var(--control-border); border-radius: var(--radius-md);
@@ -390,6 +407,15 @@ tr.cur td { background: var(--brand-tint); }
 .selb.on:hover { background: var(--brand); }
 .selb:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .row.picked { background: var(--brand-tint); }
+/* Reordenar items dentro de una categoría */
+.card.sorting .row { position: relative; padding-left: 52px; }
+.card.sorting .cols { padding-left: 52px; }
+.igrip { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); width: 36px; height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: var(--brand); color: var(--on-brand); border: 0; border-radius: var(--radius-sm); cursor: grab; touch-action: none; }
+.igrip svg { width: 16px; height: 20px; }
+.card.sorting .row { transition: transform .18s ease; }
+.card.sorting .row.ilift { transition: none; z-index: 6; background: var(--surface-raised); outline: 3px solid var(--brand); outline-offset: -3px; }
+@media (prefers-reduced-motion: reduce) { .card.sorting .row { transition: none; } }
+@media (max-width: 640px) { .igrip { top: 10px; transform: none; } }
 .selbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); width: 100%; }
 .selbar .selcount { font-weight: 700; font-size: 13px; margin-right: auto; }
 .bulklist { margin: 0 0 var(--space-3); padding-left: var(--space-5); max-height: 40vh; overflow: auto; }
@@ -404,8 +430,8 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
 #app.reordering .card[data-cat] .gtoggle { font-size: 16px; pointer-events: none; transition: font-size .28s ease; }
 #app.reordering .card[data-cat] { transition: transform .22s cubic-bezier(.2,.8,.2,1); border-style: solid; border-color: var(--line); }
 #app.reordering .card[data-cat].lift { transition: none; position: relative; z-index: 6; outline: 3px solid var(--brand); outline-offset: 0; cursor: grabbing; }
-#app.reordering .card[data-cat].lift.catch, #app.reordering .card[data-cat].lift.settle { transition: transform .24s cubic-bezier(.2,.8,.2,1); }
-@media (prefers-reduced-motion: reduce) { #app.reordering .card[data-cat], #app.reordering .card[data-cat].lift.catch, #app.reordering .card[data-cat].lift.settle, #app.reordering .card[data-cat] .group-head { transition: none; } }
+#app.reordering .card[data-cat].lift.settle { transition: transform .24s cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) { #app.reordering .card[data-cat], #app.reordering .card[data-cat].lift.settle, #app.reordering .card[data-cat] .group-head { transition: none; } }
 
 .theme-ctl { display: flex; align-items: center; gap: var(--space-2); }
 .theme-ctl label { font-weight: 600; font-size: 14px; }
@@ -428,6 +454,7 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
     <div class="top-ctls">
       <div class="theme-ctl"><label for="tema">Tema</label><select id="tema" aria-label="Tema de color"></select></div>
       <div class="month-ctl" id="monthCtl"></div>
+      <div class="hist-ctl" id="histCtl" role="group" aria-label="Deshacer y rehacer" hidden><button type="button" class="btn small histbtn" data-hist="undo" disabled aria-label="Deshacer" title="Deshacer (Ctrl + Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button type="button" class="btn small histbtn" data-hist="redo" disabled aria-label="Rehacer" title="Rehacer (Ctrl + Shift + Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button></div>
     </div>
   </div>
 </header>
@@ -724,9 +751,7 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
     var i = -1; cats.forEach(function (c, k) { if (c.id === id) i = k; });
     var j = i + dir; if (i < 0 || j < 0 || j >= cats.length) return;
     var order = cats.slice(); var t = order[i]; order[i] = order[j]; order[j] = t;
-    var chain = Promise.resolve();
-    order.forEach(function (c, k) { if ((c.orden || 0) !== k + 1) chain = chain.then(function () { return db.collection("categorias").doc(c.id).update({ orden: k + 1 }); }); });
-    chain.catch(function () { toast("No se pudo cambiar el orden."); });
+    applyOrder(order);
   }
 
   /* Ventanas de item */
@@ -823,7 +848,7 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
     }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, fallback); else fallback();
   }
-  function rowHTML(it, showCat, selState) {
+  function rowHTML(it, showCat, selState, sorting) {
     var st = estado(it, sel), c = catOf(it), ing = isIng(it);
     var dis = canWrite ? "" : " disabled";
     var meta = [];
@@ -835,7 +860,7 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
     var firstCell = selState
       ? '<label class="chk"><input type="checkbox" id="s-' + esc(it.id) + '" data-act="pick" data-id="' + esc(it.id) + '"' + (picked ? " checked" : "") + ' aria-label="Seleccionar ' + esc(it.nombre) + '"><span class="box"></span></label>'
       : '<label class="chk"><input type="checkbox" id="c-' + esc(it.id) + '" data-act="toggle" data-id="' + esc(it.id) + '"' + (it.pagado ? " checked" : "") + dis2 + ' aria-label="Marcar ' + esc(it.nombre) + (ing ? " como recibido" : " como pagado") + '"><span class="box"></span></label>';
-    return '<li class="row' + (it.pagado ? " paid" : "") + (po ? " posp" : "") + (picked ? " picked" : "") + '">' + firstCell +
+    return '<li class="row' + (it.pagado ? " paid" : "") + (po ? " posp" : "") + (picked ? " picked" : "") + '" data-item="' + esc(it.id) + '">' + (sorting ? '<button type="button" class="igrip" id="ig-' + esc(it.id) + '" data-igrip="' + esc(it.id) + '" aria-label="Reordenar ' + esc(it.nombre) + ': arrastra o usa las flechas arriba y abajo" title="Arrastra para reordenar">' + DOTS_SVG + "</button>" : "") + firstCell +
       '<div class="nm"><strong>' + esc(it.nombre) + "</strong>" + ((showCat || meta.length) ? "<small>" + (showCat ? tag(c) + (meta.length ? " · " : "") : "") + esc(meta.join(" · ")) + "</small>" : "") + refHTML(it) + "</div>" +
       '<div class="field f-valor"><span class="mini">Programado</span><input type="text" inputmode="numeric" id="f-' + esc(it.id) + '-valor" data-field="valor" data-id="' + esc(it.id) + '" value="' + group(it.valor || 0) + '" aria-label="Valor programado de ' + esc(it.nombre) + '"' + dis + "></div>" +
       '<div class="field f-pagado"><span class="mini">' + (ing ? "Recibido" : "Pagado") + '</span><input type="text" inputmode="numeric" id="f-' + esc(it.id) + '-valorPagado" data-field="valorPagado" data-id="' + esc(it.id) + '" value="' + (it.valorPagado == null ? "" : group(it.valorPagado)) + '" placeholder="0" aria-label="Valor pagado de ' + esc(it.nombre) + '"' + dis2 + "></div>" +
@@ -920,11 +945,12 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
       var c = g.c, s = sums(g.list), ing = c.tipo === "ingreso", sm = (canWrite && !c.orphan) ? selMode[c.id] : null;
       selVisible[c.id] = g.list.map(function (x) { return x.id; });
       var vacia0 = !g.list.length; if (sm && vacia0) { delete selMode[c.id]; sm = null; }
+      var sorting = canWrite && !c.orphan && !!unlocked[c.id] && g.list.length > 1;
       var closed = !!collapsed[c.id], done = catDone(g.list), vacia = !g.list.length;
-      h += '<section class="card' + (closed ? " closed" : "") + (done ? " done" : "") + (vacia ? " empty" : "") + '"' + (c.orphan ? "" : ' data-cat="' + esc(c.id) + '"') + ' aria-labelledby="g-' + esc(c.id) + '"><div class="group-head"><h2 id="g-' + esc(c.id) + '"><button class="gtoggle" id="gt-' + esc(c.id) + '" data-act="collapse" data-g="' + esc(c.id) + '" aria-expanded="' + (!closed) + '" aria-controls="gb-' + esc(c.id) + '"><span class="chev"></span><span class="dot" style="background:' + safeColor(c.color) + '"></span><span>' + esc(c.nombre) + "</span></button></h2>" + (done ? '<span class="doneflag">¡Todo al día!</span>' : "") + (vacia ? '<span class="emptyflag">' + EMPTY_ICON + "Categoría vacía</span>" : "") +
-        '<div class="group-stats num"><span>Programado <b>' + money(s.prog) + "</b></span><span>" + (ing ? "Recibido" : "Pagado") + " <b>" + money(s.pag) + "</b></span><span>" + (ing ? "Por recibir" : "Pendiente") + " <b>" + money(s.pend) + "</b></span></div>" + (canWrite && !c.orphan && g.list.length ? SELB(c) : "") + (canWrite && !c.orphan && cats.length > 1 ? GRIP(c) : "") + "</div>" +
+      h += '<section class="card' + (closed ? " closed" : "") + (done ? " done" : "") + (vacia ? " empty" : "") + (sorting ? " sorting" : "") + '"' + (c.orphan ? "" : ' data-cat="' + esc(c.id) + '"') + ' aria-labelledby="g-' + esc(c.id) + '"><div class="group-head"><h2 id="g-' + esc(c.id) + '"><button class="gtoggle" id="gt-' + esc(c.id) + '" data-act="collapse" data-g="' + esc(c.id) + '" aria-expanded="' + (!closed) + '" aria-controls="gb-' + esc(c.id) + '"><span class="chev"></span><span class="dot" style="background:' + safeColor(c.color) + '"></span><span>' + esc(c.nombre) + "</span></button></h2>" + (done ? '<span class="doneflag">¡Todo al día!</span>' : "") + (vacia ? '<span class="emptyflag">' + EMPTY_ICON + "Categoría vacía</span>" : "") +
+        '<div class="group-stats num"><span>Programado <b>' + money(s.prog) + "</b></span><span>" + (ing ? "Recibido" : "Pagado") + " <b>" + money(s.pag) + "</b></span><span>" + (ing ? "Por recibir" : "Pendiente") + " <b>" + money(s.pend) + "</b></span></div>" + (canWrite && !c.orphan && g.list.length ? SELB(c) : "") + (canWrite && !c.orphan && (cats.length > 1 || g.list.length > 1) ? GRIP(c) : "") + "</div>" +
         '<div id="gb-' + esc(c.id) + '"' + (closed ? " hidden" : "") + ">" +
-        (g.list.length ? colsHTML().replace("<span>Pagado</span>", "<span>" + (ing ? "Recibido" : "Pagado") + "</span>") + '<ul class="rows">' + g.list.map(function (it) { return rowHTML(it, false, sm); }).join("") + "</ul>" : '<div class="empty-g vacia">' + EMPTY_ICON + "<span>Esta categoría está vacía en " + monthLabel(sel) + "." + (canWrite ? " Usa Agregar item para empezar." : "") + "</span></div>") +
+        (g.list.length ? colsHTML().replace("<span>Pagado</span>", "<span>" + (ing ? "Recibido" : "Pagado") + "</span>") + '<ul class="rows">' + g.list.map(function (it) { return rowHTML(it, false, sm, sorting); }).join("") + "</ul>" : '<div class="empty-g vacia">' + EMPTY_ICON + "<span>Esta categoría está vacía en " + monthLabel(sel) + "." + (canWrite ? " Usa Agregar item para empezar." : "") + "</span></div>") +
         (sm ? '<div class="group-foot"><div class="selbar"><span class="selcount num" aria-live="polite">' + selCount(c.id) + " de " + g.list.length + (selCount(c.id) === 1 ? " seleccionado" : " seleccionados") + '</span><button class="btn small" data-act="pickall" data-cat="' + esc(c.id) + '">' + (selCount(c.id) === g.list.length ? "Quitar selección" : "Seleccionar todo") + '</button><button class="btn small danger" data-act="bulkdel" data-cat="' + esc(c.id) + '"' + (selCount(c.id) ? "" : " disabled") + ">Eliminar" + (selCount(c.id) ? " (" + selCount(c.id) + ")" : "") + '</button><button class="btn small" data-act="selmode" data-cat="' + esc(c.id) + '">Cancelar</button></div></div>' : canWrite ? '<div class="group-foot"><span class="muted num" style="font-weight:700;font-size:13px">' + s.npag + " de " + s.n + (ing ? " recibidos" : " pagados") + "</span>" + (c.orphan ? "" : '<button class="btn small" data-act="add" data-g="' + esc(c.id) + '">Agregar item</button>') + "</div>" : "") +
         "</div></section>";
     });
@@ -1110,7 +1136,6 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
     var menu = '<div class="menu" id="vistas-menu" role="menu" aria-label="Vistas"' + (menuOpen ? "" : " hidden") + ">" +
       VIEWS.map(function (v) { return '<button class="mitem" id="tab-' + v[0] + '" role="menuitemradio" aria-checked="' + (view === v[0]) + '" data-act="view" data-v="' + v[0] + '"><span>' + v[1] + '</span><span class="mcheck" aria-hidden="true"></span></button>'; }).join("") + "</div>";
     return '<div class="viewbar"><div class="menuwrap"><button class="btn small" id="vistas-btn" data-act="menu" aria-haspopup="menu" aria-expanded="' + menuOpen + '" aria-controls="vistas-menu">Vistas <span class="caret" aria-hidden="true"></span></button>' + menu + "</div>" +
-      (canWrite ? '<button type="button" class="btn small histbtn" data-hist="undo" disabled aria-label="Deshacer" title="Deshacer (Ctrl + Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button type="button" class="btn small histbtn" data-hist="redo" disabled aria-label="Rehacer" title="Rehacer (Ctrl + Shift + Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>' : "") +
       (canWrite ? '<button class="btn small" data-act="cats-open">Categorías</button>' : "") +
       '<span class="curview">Vista: <b>' + cur[1] + "</b></span></div>";
   }
@@ -1180,9 +1205,10 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
     Hist.commit(); Hist.refresh();
   }
   function draw() {
+    document.getElementById("histCtl").hidden = !(session && canWrite);
     if (!session) { monthCtl.innerHTML = ""; app.innerHTML = '<section class="card state"><h2>Inicia sesión</h2><p>Accede con tu cuenta de Hola Apps para ver tu presupuesto.</p></section>'; return; }
     var opts = months.map(function (m) { return '<option value="' + m.id + '"' + (m.id === sel ? " selected" : "") + ">" + monthLabel(m.id) + "</option>"; }).join("");
-    monthCtl.innerHTML = (months.length ? '<label for="mes">Mes</label><select id="mes" aria-label="Mes del presupuesto">' + opts + "</select>" + (canWrite && sel ? '<button class="btn" data-act="editmonth"' + (busy ? " disabled" : "") + ">Editar o eliminar mes</button>" : "") : "") +
+    monthCtl.innerHTML = (months.length ? '<label for="mes">Mes</label><select id="mes" aria-label="Mes del presupuesto">' + opts + "</select>" + (canWrite && sel ? '<button class="btn" data-act="editmonth"' + (busy ? " disabled" : "") + '><span class="lbl-lg">Editar o eliminar mes</span><span class="lbl-sm">Editar mes</span></button>' : "") : "") +
       (canWrite && db && loadedM ? '<button class="btn" data-act="newmonth"' + (busy ? " disabled" : "") + ">" + (busy ? "Creando..." : months.length ? "Nuevo mes" : "Crear primer mes") + "</button>" : "");
 
     if (dbMissing) {
@@ -1218,16 +1244,18 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
 
   /* Reordenar categorías con arrastrar y soltar */
   function applyOrder(order) {
-    var chain = Promise.resolve();
-    order.forEach(function (c, k) { if ((c.orden || 0) !== k + 1) { var id = c.id, o = k + 1; chain = chain.then(function () { return db.collection("categorias").doc(id).update({ orden: o }); }); } });
+    var changed = [];
+    order.forEach(function (c, k) { if ((c.orden || 0) !== k + 1) changed.push({ id: c.id, orden: k + 1 }); });
     order.forEach(function (c, k) { c.orden = k + 1; });
     cats.sort(byOrder);
-    chain.catch(function () { toast("No se pudo guardar el nuevo orden. Intenta de nuevo."); });
+    /* todos a la vez: el almacén cambia de inmediato y no se repinta un orden a medias mientras responde la nube */
+    Promise.all(changed.map(function (x) { return db.collection("categorias").doc(x.id).update({ orden: x.orden }); }))
+      .catch(function () { toast("No se pudo guardar el nuevo orden. Intenta de nuevo."); });
   }
   function dragUpdate() {
     var d = dragState; if (!d) return;
     var sy = window.scrollY, n = d.rects.length, r0 = d.rects[d.from], last = d.rects[n - 1];
-    var dy = d.y + sy - (r0.top + r0.h / 2);
+    var dy = d.y + sy - d.anchor;
     dy = Math.max(d.rects[0].top - r0.top, Math.min(last.top + last.h - r0.h - r0.top, dy));
     d.cards[d.from].style.transform = "translateY(" + dy + "px)";
     var cy = r0.top + dy + r0.h / 2, to = 0;
@@ -1244,7 +1272,7 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
   function dur(ms) { return REDUCED ? 0 : ms; }
   function dragLoop() {
     var d = dragState; if (!d || d.ending) return;
-    if (d.ready && performance.now() > d.noScrollUntil) {
+    if (d.ready && Math.abs(d.y - d.y0) > 8) {
       var top = d.y, bot = window.innerHeight - d.y, sp = 0;
       if (top < 110) sp = -Math.ceil((110 - Math.max(top, 0)) / 110 * 22); else if (bot < 110) sp = Math.ceil((110 - Math.max(bot, 0)) / 110 * 22);
       if (sp) window.scrollBy(0, sp);
@@ -1276,8 +1304,68 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
       if (nc) { try { nc.scrollIntoView({ block: "center", behavior: REDUCED ? "auto" : "smooth" }); } catch (x) { /* ignorar */ } }
     }, dur(340));
   }
+  function applyItemOrder(ids) {
+    var changed = [];
+    ids.forEach(function (id, k) { var it = findItem(id); if (it && it.orden !== k + 1) { it.orden = k + 1; changed.push({ id: id, orden: k + 1 }); } });
+    Promise.all(changed.map(function (x) { return ref(x.id).update({ orden: x.orden }); }))
+      .catch(function () { toast("No se pudo guardar el nuevo orden. Intenta de nuevo."); });
+  }
+  function focusItemGrip(id) { var g = document.getElementById("ig-" + id); if (g) { try { g.focus({ preventScroll: true }); } catch (x) { /* ignorar */ } } }
+  function itemIds(row) { return [].map.call(row.parentNode.children, function (r) { return r.getAttribute("data-item"); }); }
+  function moveItem(grip, dir) {
+    var row = grip.closest(".row"), ids = itemIds(row), id = row.getAttribute("data-item"), i = ids.indexOf(id), j = i + dir;
+    if (j < 0 || j >= ids.length) return;
+    ids.splice(i, 1); ids.splice(j, 0, id); applyItemOrder(ids); render(); focusItemGrip(id);
+  }
+  function itemDragStart(e, grip) {
+    var row = grip.closest(".row"), rows = [].slice.call(row.parentNode.children), from = rows.indexOf(row);
+    if (rows.length < 2) return;
+    e.preventDefault();
+    var rects = rows.map(function (r) { var b = r.getBoundingClientRect(); return { top: b.top + window.scrollY, h: b.height }; });
+    var d = dragState = { item: true, y: e.clientY, y0: e.clientY, sy0: window.scrollY, to: from, raf: 0 };
+    var r0 = rects[from], last = rects[rects.length - 1];
+    row.classList.add("ilift"); document.body.classList.add("dragging");
+    try { grip.setPointerCapture(e.pointerId); } catch (x) { /* ignorar */ }
+    function loop() {
+      var head = document.querySelector(".top").getBoundingClientRect().bottom, sp = 0;
+      if (Math.abs(d.y - d.y0) > 8) {
+        if (d.y < head + 60) sp = -Math.ceil(Math.min(head + 60 - d.y, 60) / 4); else if (window.innerHeight - d.y < 80) sp = Math.ceil(Math.min(80 - window.innerHeight + d.y, 60) / 4);
+        if (sp) window.scrollBy(0, sp);
+      }
+      var dy = d.y - d.y0 + window.scrollY - d.sy0;
+      dy = Math.max(rects[0].top - r0.top, Math.min(last.top + last.h - r0.h - r0.top, dy));
+      row.style.transform = "translateY(" + dy + "px)";
+      var lo = r0.top + dy, hi = lo + r0.h, to = from;
+      rects.forEach(function (r, i) {
+        var mid = r.top + r.h / 2, t = 0;
+        if (i > from && hi > mid) { to = Math.max(to, i); t = -r0.h; } else if (i < from && lo < mid) { to = Math.min(to, i); t = r0.h; }
+        if (i !== from) rows[i].style.transform = t ? "translateY(" + t + "px)" : "";
+      });
+      d.to = to; d.raf = requestAnimationFrame(loop);
+    }
+    function move(ev) { d.y = ev.clientY; }
+    function up() { d.end(false); }
+    function cancel() { d.end(true); }
+    d.end = function (cancelled) {
+      cancelAnimationFrame(d.raf);
+      grip.removeEventListener("pointermove", move); grip.removeEventListener("pointerup", up); grip.removeEventListener("pointercancel", cancel);
+      var ids = itemIds(row), id = row.getAttribute("data-item");
+      dragState = null; dragDirty = false; document.body.classList.remove("dragging");
+      if (!cancelled && d.to !== from) { ids.splice(from, 1); ids.splice(d.to, 0, id); applyItemOrder(ids); }
+      render(); focusItemGrip(id);
+    };
+    grip.addEventListener("pointermove", move); grip.addEventListener("pointerup", up); grip.addEventListener("pointercancel", cancel);
+    loop();
+  }
+  document.addEventListener("pointerdown", function (e) {
+    var g = e.target.closest && e.target.closest(".igrip"); if (!g || !canWrite || dragState || (e.pointerType === "mouse" && e.button !== 0)) return;
+    itemDragStart(e, g);
+  });
+  /* el alto de la barra fija no debe tapar lo que recibe el foco */
+  if (window.ResizeObserver) new ResizeObserver(function () { document.documentElement.style.scrollPaddingTop = (document.querySelector(".top").offsetHeight + 8) + "px"; }).observe(document.querySelector(".top"));
   function dragEnd(cancel) {
-    var d = dragState; if (!d || d.ending) return;
+    var d = dragState; if (d && d.item) { d.end(cancel); return; }
+    if (!d || d.ending) return;
     d.ending = true; cancelAnimationFrame(d.raf); clearTimeout(d.t1);
     lastDragEnd = Date.now();
     d.grip.removeEventListener("pointermove", d.onMove); d.grip.removeEventListener("pointerup", d.onUp); d.grip.removeEventListener("pointercancel", d.onCancel);
@@ -1296,7 +1384,7 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
     var cards = [].slice.call(app.querySelectorAll(".card[data-cat]")), from = cards.indexOf(card);
     if (from < 0 || cards.length < 2) return;
     e.preventDefault();
-    var d = dragState = { cards: cards, from: from, to: from, y: e.clientY, grip: grip, pid: e.pointerId, raf: 0, ready: false, ending: false, noScrollUntil: 0 };
+    var d = dragState = { cards: cards, from: from, to: from, y: e.clientY, grip: grip, pid: e.pointerId, raf: 0, ready: false, ending: false };
     document.body.classList.add("dragging"); card.classList.add("lift");
     try { grip.setPointerCapture(e.pointerId); } catch (x) { /* ignorar */ }
     d.onMove = function (ev) { d.y = ev.clientY; };
@@ -1310,7 +1398,7 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
       if (!REDUCED && b.animate) b.animate([{ maxHeight: h + "px", opacity: 1, overflow: "hidden" }, { maxHeight: "0px", opacity: 0, overflow: "hidden" }], { duration: 280, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
     });
     app.classList.add("reordering");
-    /* Fase 2: ya compactas, se miden los huecos, se centra la pantalla y empieza el arrastre */
+    /* Fase 2: ya compactas, se miden los huecos y empieza el arrastre */
     d.t1 = setTimeout(function () {
       if (dragState !== d || d.ending) return;
       bodies.forEach(function (b) { (b.getAnimations ? b.getAnimations() : []).forEach(function (a) { a.cancel(); }); });
@@ -1319,11 +1407,10 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
       d.rects = cards.map(function (c) { var r = c.getBoundingClientRect(); return { top: r.top + sy, h: r.height }; });
       var n = cards.length, gap = from < n - 1 ? d.rects[from + 1].top - (d.rects[from].top + d.rects[from].h) : d.rects[from].top - (d.rects[from - 1].top + d.rects[from - 1].h);
       d.shift = d.rects[from].h + gap;
-      var r0 = d.rects[from], target = Math.max(0, r0.top + r0.h / 2 - window.innerHeight / 2);
-      d.noScrollUntil = performance.now() + (REDUCED ? 0 : 600);
-      try { window.scrollTo({ top: target, behavior: REDUCED ? "auto" : "smooth" }); } catch (x) { window.scrollTo(0, target); }
-      card.classList.add("catch");
-      setTimeout(function () { card.classList.remove("catch"); }, dur(300));
+      /* la tarjeta se queda bajo el puntero: sin moverlo, el orden no cambia */
+      var r0 = d.rects[from];
+      window.scrollTo({ top: Math.max(0, r0.top + r0.h / 2 - d.y), behavior: "instant" });
+      d.y0 = d.y; d.anchor = d.y + window.scrollY;
       d.ready = true;
     }, dur(300));
     dragLoop();
@@ -1339,7 +1426,7 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
     }
     document.addEventListener("pointermove", mv); document.addEventListener("pointerup", off); document.addEventListener("pointercancel", off);
   });
-  document.addEventListener("contextmenu", function (e) { if (dragState || (e.target.closest && e.target.closest(".grip"))) e.preventDefault(); });
+  document.addEventListener("contextmenu", function (e) { if (dragState || (e.target.closest && e.target.closest(".grip, .igrip"))) e.preventDefault(); });
 
   /* Eventos */
   function setCollapsed(all) { cats.forEach(function (c) { if (all) collapsed[c.id] = true; else delete collapsed[c.id]; }); store("pp-colapsadas", JSON.stringify(collapsed)); render(); }
@@ -1397,6 +1484,8 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
   document.addEventListener("focusin", function (e) { if (e.target.getAttribute && e.target.getAttribute("data-field") && e.target.type === "text") e.target.select(); });
   document.addEventListener("keydown", function (e) {
     if (dragState && e.key === "Escape") { dragEnd(true); return; }
+    var ig = e.target.closest && e.target.closest(".igrip");
+    if (ig && canWrite && !dragState && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); moveItem(ig, e.key === "ArrowUp" ? -1 : 1); return; }
     var gr = e.target.closest && e.target.closest(".grip");
     if (gr && canWrite && gr.classList.contains("on") && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); moveCat(gr.getAttribute("data-grip"), e.key === "ArrowUp" ? -1 : 1); return; }
     if (e.key === "Escape" && modal) closeModal();
@@ -1565,7 +1654,7 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
     blocked: function () { return !!modal || !!dragState || busy; },
     notify: function (m) { toast(m); },
     onState: function (u, r) {
-      var a = app.querySelector('[data-hist="undo"]'), b = app.querySelector('[data-hist="redo"]');
+      var a = document.querySelector('[data-hist="undo"]'), b = document.querySelector('[data-hist="redo"]');
       if (a) a.disabled = !u; if (b) b.disabled = !r;
     }
   }) : { commit: function () {}, pause: function () {}, resume: function () {}, start: function () {}, stop: function () {}, refresh: function () {} };
