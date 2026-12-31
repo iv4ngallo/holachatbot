@@ -171,6 +171,14 @@ h1 small{display:block;font-weight:600;font-size:12px;color:var(--orange);letter
 #howto{margin:auto;max-width:min(360px,88vw);background:#0b1224;color:var(--text);border:0;border-top:3px solid var(--orange);padding:18px;font-size:15px;line-height:1.45}
 #howto::backdrop{background:#02040ab3}
 #howto p{margin-bottom:14px}
+.guia{font-size:14px;line-height:1.45;color:#dbe7ff}
+.guia p{margin-top:8px}
+.guia .lbl{color:var(--muted);font-size:12.5px}
+.guia .opc{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.guia ul{margin:8px 0 0 18px}
+.guia li{margin-top:6px}
+.guia summary{cursor:pointer;margin-top:10px;color:#9cc9ff}
+.guia a{color:#9cc9ff}
 </style>
 </head>
 <body>
@@ -488,6 +496,35 @@ function mini(i){var h=heroes[i],c=RCS[h.role],tx=ini(h.name);
   return '<svg class="mini" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,3 58,18 58,46 32,61 6,46 6,18" fill="#0b1224" stroke="'+c+'" stroke-width="4"/><text x="32" y="41" text-anchor="middle" fill="#fff" font-size="'+(tx.length>2?20:26)+'" style="'+FONT+'">'+tx+'</text></svg>';}
 function dly(){return ' style="--d:'+(cc++*45+200)+'ms"';}
 function chip(i,hard){var h=heroes[i];return '<button class="hp '+RK[h.role]+'" data-h="'+i+'"'+dly()+'>'+mini(i)+h.name+(hard?'<em>Duro</em>':'')+'</button>';}
+/* ---------- Guía: cómo hacer counter ---------- */
+// Consejos orientativos redactados para este mapa. TIP: cómo ejecutar el counter con cada héroe.
+var TIP={"Winston": "Salta a su línea trasera cuando esté aislado, pon la burbuja para cortar su línea de tiro y sal antes de que se rompa.", "Sombra": "Flanquea con el Translocador ya puesto para escapar y usa Cyberspace para debilitarlo justo cuando tu equipo entre.", "Kiriko": "Apunta a la cabeza con los kunai y guarda Suzu para limpiar el efecto que más daño le haría a tu equipo.", "Widowmaker": "Toma un ángulo largo y alto, espera a que se asome y cambia de posición después de cada baja.", "Zarya": "Pon barreras cuando vaya a atacarte para cargar energía y sigue presionando con el rayo mientras estés cargada.", "Mei": "Frénalo con el hielo, sepáralo de su equipo con el muro y guarda la Criofracción para sobrevivir a su entrada.", "Reaper": "Llega por un flanco, quédate a corta distancia y conserva la Forma espectral para salir.", "Pharah": "Ataca desde arriba y desde lejos, cambia de altura y baja a cubrirte si hay francotiradores apuntándote.", "Jetpack Cat": "Mantente en el aire, ataca desde ángulos que le cueste seguir y cuida tu combustible para poder huir.", "Genji": "Guarda el Desvío para su disparo o habilidad clave y usa la movilidad para entrar y salir.", "Doomfist": "Entra cuando ya haya gastado su defensa, prioriza al objetivo aislado y deja un recurso para retirarte.", "Venture": "Muévete bajo tierra para acercarte sin recibir daño, sal cerca de él y vuelve a esconderte.", "Sigma": "Bloquea su línea de tiro con la barrera, absorbe proyectiles con el agarre cinético y castiga con la roca.", "Ana": "Guarda el dardo somnífero para su momento de entrada y usa la granada para cortarle la curación.", "Ramattra": "Usa la forma Némesis para presionar de cerca e ignorar barreras, y lanza el Vórtice para que no escape.", "Junkrat": "Dispara por rebotes desde cobertura y pon la trampa en la ruta por la que suele llegar.", "Baptiste": "Mantén distancia media, usa las ráfagas y guarda el Campo de inmortalidad para su definitiva.", "Tracer": "Ataca por la espalda en tandas cortas, gasta un parpadeo por vez y guarda la Regresión para escapar.", "Symmetra": "Carga el rayo sobre barreras o tanques, coloca las torretas juntas y obliga a pelear de cerca.", "Echo": "Vuela para buscar ángulos, lanza las bombas adhesivas y remata con el rayo cuando esté a media vida.", "Cassidy": "Juega a media distancia cerca de cobertura y usa la granada magnética sobre el objetivo que quiera moverse.", "Ashe": "Dispara apuntando desde una posición elevada y usa la dinamita para sacarlo de su cobertura.", "Soldier: 76": "Mantén presión constante a media distancia y usa el Sprint para cambiar de ángulo.", "Moira": "Persíguelo con el agarre sin necesidad de apuntar fino y usa Desvanecimiento para no quedar atrapada.", "D.Va": "Vuela hacia él para incomodarlo y activa la Matriz defensiva solo cuando dispare lo importante.", "Orisa": "Aguanta de frente con Fortificar, interrumpe con la jabalina y no lo persigas lejos de tu equipo.", "Bastion": "Activa el modo asalto cuando esté a la vista y sin barrera, y ten una cobertura cerca para después.", "Sojourn": "Carga el cañón en los tanques y suelta el disparo cargado al objetivo frágil; deslízate para reubicarte.", "Lifeweaver": "Juega atrás, saca de peligro al aliado que él quiera atacar y evita los duelos directos.", "Zenyatta": "Ponle el orbe de discordia apenas asome y pide a tu equipo disparar al mismo objetivo.", "Hazard": "Bloquea su camino con el muro de púas, cúbrete al acercarte y salta sobre quien quede separado.", "Brigitte": "Quédate junto a tu aliado amenazado y usa el látigo o el escudo para sacar al atacante.", "Torbjörn": "Pon la torreta donde vigile los flancos y donde él no pueda verla antes de entrar.", "Lúcio": "Usa la velocidad para cerrar o abrir distancia y empújalo lejos de la posición que quiere tomar.", "Hanzo": "Usa la flecha sónica para revelarlo y dispara cuando su ruta sea predecible.", "Wrecking Ball": "Entra rodando para sacarlo de su posición, ocupa su atención y retírate antes de quedar solo.", "Roadhog": "Espera oculto, engánchalo cuando haya gastado su movilidad y concentra el daño con tu equipo.", "Reinhardt": "Protege a tu equipo con el escudo, acércate por cobertura y carga solo cuando haya salida.", "Junker Queen": "Atráelo con el cuchillo cuando se exponga y entra con el Grito de mando junto a tu equipo."};
+// ROL[mi rol][rol del rival]
+var ROL={
+ T:{T:"Gana el espacio: no gastes tus defensas al tiempo que él y presiona cuando las suyas estén en espera.",D:"Córtale la línea de tiro y obliga a que se mueva; no lo persigas si eso deja sola a tu línea trasera.",S:"Entra cuando tu equipo pueda acompañarte y haz que gaste su escape antes de ir por todo."},
+ D:{T:"No le dispares solo: espera a que gaste su defensa y concentra el daño con tu equipo.",D:"Evita el duelo en su distancia favorita; atácalo desde otro ángulo mientras mira a otra parte.",S:"Es tu objetivo prioritario: flanquea, fuerza su escape y vuelve cuando no lo tenga."},
+ S:{T:"Mantén distancia, usa tu utilidad para frenar su entrada y cura primero a quien él esté presionando.",D:"Juega cerca de cobertura, avisa dónde está y ayuda al compañero que esté en su duelo.",S:"Presiónalo cuando tu equipo esté estable; si él no puede curar tranquilo, su equipo se cae."}};
+var NIVEL={
+ N:{n:"Nuevo",t:"Concéntrate en una sola cosa: ubica a este héroe antes de pelear y no lo enfrentes solo. Juega el counter que ya sepas manejar, aunque en el mapa no sea el más fuerte."},
+ I:{n:"Intermedio",t:"Cuenta sus habilidades. Ataca justo después de que gaste la defensiva o la de movilidad, y avisa a tu equipo para concentrar el daño."},
+ A:{n:"Avanzado",t:"Anticipa: sigue su definitiva y sus tiempos de espera, controla las rutas por donde puede escapar y cambia de héroe según su composición, no solo por él."}};
+var mio={r:"D",n:"N"};
+try{var g=JSON.parse(localStorage.getItem("counters.guia"));if(g&&ROL[g.r]&&NIVEL[g.n])mio=g;}catch(e){}
+function opc(k,v,txt){return '<button type="button" class="chip" data-'+k+'="'+v+'" aria-pressed="'+(mio[k==="mr"?"r":"n"]===v)+'">'+txt+'</button>';}
+function guia(s){
+  var h=heroes[s];
+  var mios=all.filter(function(e){return e.type!=="syn"&&e.t===s&&heroes[e.s].role===mio.r;});
+  var lista=mios.length?mios.map(function(e){var c=heroes[e.s].name;
+      return '<li><b>'+c+(e.hard?' (duro)':'')+':</b> '+TIP[c]+(c==="Sombra"?' <em>Esta relación se publicó antes de que Sombra pasara a apoyo; tómala con cautela.</em>':'')+'</li>';}).join('')
+    :'<li>Las fuentes no listan un counter de '+RN[mio.r].toLowerCase()+' para '+h.name+'. Sigue el consejo de tu rol.</li>';
+  return '<h3>Cómo hacerle counter</h3>'+
+    '<p class="lbl">Juego como</p><div class="opc" role="group" aria-label="Mi rol">'+opc("mr","T","Tanque")+opc("mr","D","Daño")+opc("mr","S","Apoyo")+'</div>'+
+    '<p class="lbl">Mi nivel</p><div class="opc" role="group" aria-label="Mi nivel">'+opc("mn","N","Nuevo")+opc("mn","I","Intermedio")+opc("mn","A","Avanzado")+'</div>'+
+    '<p><b>Según tu rol:</b> '+ROL[mio.r][h.role]+'</p><p><b>Según tu nivel:</b> '+NIVEL[mio.n].t+'</p><ul>'+lista+'</ul>'+
+    '<details><summary>¿Cómo funciona un counter?</summary><p>Es una ventaja, no una victoria segura. Un héroe hace counter a otro cuando su alcance, movilidad o habilidades le quitan lo que mejor hace. El duro pesa más que el suave. El resultado también depende de quién juega cada héroe, el mapa, la posición y el apoyo del equipo.</p></details>'+
+    '<p class="lbl">Consejos orientativos de este mapa, no cifras oficiales. Kit nuevo de Sombra: <a href="https://dotesports.com/overwatch/guides/overwatch-sombra-roadhog-rework" target="_blank" rel="noopener">Dot Esports</a>.</p>';
+}
+
 function renderPanel(){
   var s=state.sel, html; cc=0;
   if(s<0){
@@ -508,6 +545,7 @@ function renderPanel(){
     html='<button class="x" id="close" aria-label="Cerrar">&times;</button><div class="card-hd">'+emblem(s)+'<div><h2 class="pn-a">'+h.name+'</h2><span class="role pn-a '+RK[h.role]+'" style="--d:80ms">'+RN[h.role]+'</span></div></div>';
     if(!hasData) html+='<p class="note pn-a" style="--d:140ms">Las fuentes consultadas todavía no publican relaciones de counter para este héroe, por eso aparece sin aristas.</p>';
     html+=sec("in","Te hacen counter",inn.map(function(e){return chip(e.s,e.hard);}),"Nadie en las fuentes consultadas.",120);
+    html+='<div class="sec pn-a guia" id="guia" style="--d:150ms">'+guia(s)+'</div>';
     html+=sec("out","Le haces counter a",out.map(function(e){return chip(e.t,e.hard);}),"A nadie según las fuentes.",180);
     html+=sec("syn","Sinergias",sy.map(function(i){return chip(i,false);}),"Sin sinergias documentadas en las fuentes.",240);
     html+='<p class="note pn-a" style="--d:400ms">Duro marca el primer counter listado por la fuente para ese héroe. Es un criterio de este mapa, no una cifra oficial.</p>'+sources();
@@ -522,7 +560,11 @@ panel.addEventListener("click",function(e){
   var b=e.target.closest("button"); if(!b)return;
   if(b.id==="close"){select(-1);return;}
   if(b.id==="tog"){panelOpen=!panelOpen;panel.classList.toggle("collapsed",!panelOpen);b.setAttribute("aria-expanded",panelOpen);panelOpen?sfx.open():sfx.close();return;}
-  if(b.dataset.h!==undefined){select(+b.dataset.h);}
+  if(b.dataset.h!==undefined){select(+b.dataset.h);return;}
+  var k=b.dataset.mr?"r":b.dataset.mn?"n":null;
+  if(k){mio[k]=b.dataset.mr||b.dataset.mn;try{localStorage.setItem("counters.guia",JSON.stringify(mio));}catch(x){}
+    var d=document.getElementById("guia"),sel=k==="r"?'[data-mr="'+mio.r+'"]':'[data-mn="'+mio.n+'"]';
+    d.innerHTML=guia(state.sel);d.querySelector(sel).focus({preventScroll:true});sfx.tick();}
 });
 
 /* ---------- Controles UI ---------- */
