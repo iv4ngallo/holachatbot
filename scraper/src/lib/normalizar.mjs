@@ -15,7 +15,10 @@ const FACTOR = { kg: ['g', 1000], kilo: ['g', 1000], kilos: ['g', 1000], g: ['g'
 export function presentacion(texto) {
   const s = sinTildes(texto).replace(/(\d)[.,](\d{3})(?!\d)/g, '$1$2').replace(',', '.');
   const U = '(kg|kilos?|gramos?|grs|gr|g|litros?|lts?|lt|ml|cc|l)';
-  let m = s.match(new RegExp(`(\\d+)\\s*x\\s*(\\d+(?:\\.\\d+)?)\\s*${U}\\b`));
+  // "x6und x200ml": varias unidades de un mismo tamaño.
+  let m = s.match(new RegExp(`(\\d+)\\s*(?:und|unds?|unidades?|uds?)\\s*x\\s*(\\d+(?:\\.\\d+)?)\\s*${U}\\b`));
+  if (m) { const [u, f] = FACTOR[m[3]]; return { tamano: Number(m[1]) * Number(m[2]) * f, unidad: u }; }
+  m = s.match(new RegExp(`(\\d+)\\s*x\\s*(\\d+(?:\\.\\d+)?)\\s*${U}\\b`));
   if (m) { const [u, f] = FACTOR[m[3]]; return { tamano: Number(m[1]) * Number(m[2]) * f, unidad: u }; }
   m = s.match(new RegExp(`(\\d+(?:\\.\\d+)?)\\s*${U}\\b`));
   if (m) { const [u, f] = FACTOR[m[2]]; return { tamano: Number(m[1]) * f, unidad: u }; }
@@ -28,11 +31,12 @@ export function presentacion(texto) {
 export const familia = (u) => ({ kg: 'g', g: 'g', L: 'ml', l: 'ml', ml: 'ml', und: 'und' }[u] || 'und');
 
 // Reglas por producto. Los nombres van en singular y sin tildes, como salen de tokens().
-const ACCESORIOS = ['porta', 'contenedor', 'dispensador', 'molde', 'recipiente'];
+const ACCESORIOS = ['porta', 'contenedor', 'dispensador', 'molde', 'recipiente', 'jabon', 'shampoo', 'champu'];
 export const REGLAS = {
   huevos: { excluir: ['codorniz', 'chocolate', 'kinder'] },
   mantequilla: { excluir: ['pan', 'galleta', 'crispeta', 'palomita', 'mani', 'torta', 'ponque', 'sabor'] },
-  yogur: { excluir: ['griego', 'galleta', 'helado'] },
+  yogur: { familias: ['g', 'ml'], excluir: ['griego', 'galleta', 'helado', 'cereal', 'bonyurt'] },
+  'leche-polvo': { excluir: ['cafe', 'nescafe'] },
   'avena-liquida': { buscar: 'avena', todos: ['avena'], unidades: ['ml'], excluir: ['almendra', 'galleta', 'hojuela', 'polvo'] },
   'leche-achocolatada': { buscar: 'leche chocolate', todos: ['leche'], alguno: ['chocolate', 'achocolatada', 'chocolatada'], unidades: ['ml', 'und'], excluir: ['polvo', 'galleta', 'condensada', 'arequipe', 'helado'] },
 };
@@ -54,7 +58,7 @@ export function relevancia(prod, nombreEncontrado, pres) {
   }
   if (!todos(base) && !porAlias) return 0;
   const fam = familia(prod.unidad);
-  if (pres && (fam === 'g' || fam === 'ml') && pres.unidad !== 'und' && pres.unidad !== fam) return 0;
+  if (pres && (fam === 'g' || fam === 'ml') && pres.unidad !== 'und' && !(regla.familias || [fam]).includes(pres.unidad)) return 0;
   return 100 - Math.min(t.size - base.length, 60); // menos palabras sobrantes = más parecido
 }
 
