@@ -92,3 +92,16 @@ test('precio unitario compara presentaciones', () => {
 test('tokens quita tildes, plurales y palabras vacías', () => {
   assert.deepEqual(tokens('Plátano hartón de Ibagué'), ['platano', 'harton', 'ibague']);
 });
+
+test('las reglas por producto descartan lo que no es y aceptan los nombres reales', () => {
+  const rel = (key, nombre, n) => relevancia({ key, nombre, unidad: 'und', alias: [] }, n, presentacion(n));
+  assert.equal(rel('huevos', 'Huevos', 'Gallina Porta Huevos'), 0);
+  assert.equal(rel('huevos', 'Huevos', 'Huevos de codorniz Dórnix x24und'), 0);
+  assert.equal(rel('mantequilla', 'Mantequilla', 'Pan de Mantequilla 300g'), 0);
+  assert.equal(rel('leche-polvo', 'Leche en polvo', 'Contenedor para Leche en Polvo Pigeon'), 0);
+  assert.ok(rel('mantequilla', 'Mantequilla', 'Mantequilla Alpina Con Sal 125g') > 0);
+  assert.ok(rel('avena-liquida', 'Avena líquida', 'Avena Alpina Original x1000ml') > 0);
+  assert.equal(rel('avena-liquida', 'Avena líquida', 'Avena en hojuelas 500g'), 0);
+  assert.ok(rel('leche-achocolatada', 'Leche achocolatada', 'Leche Alquería sabor chocolate x200ml') > 0);
+  assert.equal(presentacion('Leche en Polvo x380grs').tamano, 380);
+});
