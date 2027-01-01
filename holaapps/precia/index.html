@@ -840,6 +840,8 @@ dialog.dlg-insights[open] { grid-template-rows: auto auto minmax(0, 1fr); }
 .sube-mal { color: var(--danger); }
 .baja-bien { color: var(--ok); }
 .neutro { color: var(--ink-2); }
+.item-unit { display: inline-block; font-size: 12px; color: var(--ink-2); }
+.t-precio + .item-unit { display: block; }
 .ins-cab { min-width: 0; }
 .ins-tabs { display: flex; gap: 4px; padding: 0 18px 12px; }
 .ins-tabs button { flex: 1; min-height: 44px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink-2); font: inherit; font-weight: 600; cursor: pointer; }
@@ -1693,8 +1695,8 @@ dialog.dlg-land[open] { animation: dlgEntra 320ms cubic-bezier(.2,.8,.2,1); }
           </div>
           <div class="con-precio">
             <span class="pref" aria-hidden="true">$</span>
-            <label for="nuevo-precio" class="sr-only">Precio en pesos (opcional)</label>
-            <input id="nuevo-precio" class="campo num" type="number" min="0" step="any" inputmode="numeric" placeholder="Precio (opcional)">
+            <label for="nuevo-precio" class="sr-only">Precio total en pesos (opcional)</label>
+            <input id="nuevo-precio" class="campo num" type="number" min="0" step="any" inputmode="numeric" placeholder="Precio total (opcional)">
           </div>
         </div>
         <ul class="sugerencias" id="sugerencias" role="listbox" aria-label="Sugerencias de productos" hidden></ul>
@@ -1873,7 +1875,7 @@ dialog.dlg-land[open] { animation: dlgEntra 320ms cubic-bezier(.2,.8,.2,1); }
         <label class="ed-campo"><span>Cantidad</span><input id="ed-cantidad" class="campo num" type="number" min="0" step="any" inputmode="decimal"></label>
         <label class="ed-campo"><span>Unidad</span><select id="ed-unidad" class="campo"></select></label>
         <label class="ed-campo"><span>Categoría</span><select id="ed-cat" class="campo"></select></label>
-        <label class="ed-campo"><span>Precio en pesos (opcional)</span><input id="ed-precio" class="campo num" type="number" min="0" step="any" inputmode="numeric"></label>
+        <label class="ed-campo"><span>Precio total en pesos (opcional)</span><input id="ed-precio" class="campo num" type="number" min="0" step="any" inputmode="numeric"></label>
         <label class="ed-campo ed-ancho"><span>Marca (opcional)</span><input id="ed-marca" class="campo" type="text" maxlength="40" placeholder="Por ejemplo, Diana"></label>
         <label class="ed-campo ed-ancho"><span>Nota (opcional)</span><textarea id="ed-nota" class="campo" rows="3" maxlength="200" placeholder="Por ejemplo, el de bolsa grande y sin sal"></textarea><small class="ed-cuenta num" id="ed-cuenta" aria-hidden="true"></small></label>
       </div>
@@ -2918,16 +2920,29 @@ function anotarPrecio(d, key, valor, cantidad, unidad, en) {
 const registrarPrecio = (item) => anotarPrecio(estado, item.key, item.precio, item.cantidad, item.unidad);
 // Quitar el precio de un ítem deja de sugerirlo, pero conserva el histórico.
 function olvidarPrecio(item) { const r = estado.precios[item.key]?.[aBase(item.cantidad, item.unidad).dim]; if (r) r.u = null; }
-// Completa los ítems sin precio de las listas abiertas y ajusta los completados cuando cambia la cantidad.
+// Todo precio queda ligado a la cantidad: item.precio es el total e item.precioAuto.u el valor por unidad base.
+// mem marca los precios completados desde la memoria del producto.
 function completarPrecios(d) {
   d.listas.forEach((l) => { if (l.cerrada) return; l.items.forEach((i) => {
-    const b = aBase(i.cantidad, i.unidad);
-    if (i.precio > 0 && !i.precioAuto) return;
+    const b = aBase(i.cantidad, i.unidad); if (!(b.val > 0)) return;
     if (i.precioAuto && i.precioAuto.dim !== b.dim) { delete i.precio; delete i.precioAuto; }
+    if (i.precio > 0 && !i.precioAuto) { i.precioAuto = { u: i.precio / b.val, dim: b.dim }; return; }
+    const mem = !i.precioAuto || !!i.precioAuto.mem;
     const u = i.precioAuto?.u || d.precios[i.key]?.[b.dim]?.u;
     const v = Math.round((u || 0) * b.val);
-    if (v > 0) { i.precio = v; i.precioAuto = { u, dim: b.dim }; }
+    if (v > 0) { i.precio = v; i.precioAuto = mem ? { u, dim: b.dim, mem: true } : { u, dim: b.dim }; }
   }); });
+}
+// «$ 4.000 por und»: valor por kg, L o unidad del ítem.
+function textoUnitario(i) {
+  const b = aBase(i.cantidad, i.unidad); if (!(i.precio > 0) || !(b.val > 0)) return '';
+  const [uni, f] = UNIDAD_HIST[b.dim];
+  return `${cop((i.precioAuto?.u || i.precio / b.val) * f)} por ${uni}`;
+}
+function pintarPrecioItem(fila, item) {
+  const campo = fila?.querySelector('[data-act="precio"]'); if (campo) campo.value = item.precio ?? '';
+  const unit = fila?.querySelector('[data-unitario]'); if (unit) unit.textContent = textoUnitario(item);
+  renderTotalPrecios(); renderTotalBarra();
 }
 // Primera vez: arma el histórico con los precios ya escritos, del mes más antiguo al más reciente.
 function sembrarPrecios(d) {
@@ -3808,7 +3823,7 @@ function htmlTabla(visibles) {
       <td class="t-nom"><span class="item-nombre">${esc(i.nombre)}</span>${detalleItem(i)}</td>
       <td><span class="t-cat">${catIco(c, 'sm')}<select class="cat-sel" id="c-${i.id}" data-act="categoria" aria-label="Categoría de ${esc(i.nombre)}">${opcionesCategoria(i.cat)}</select></span></td>
       <td class="n"><span class="t-qty"><input class="num" type="number" min="0" step="any" inputmode="decimal" id="q-${i.id}" data-act="cantidad" value="${i.cantidad}" aria-label="Cantidad de ${esc(i.nombre)}"><select id="u-${i.id}" data-act="unidad" aria-label="Unidad de ${esc(i.nombre)}">${UNIDADES.map((u) => `<option ${u === i.unidad ? 'selected' : ''}>${u}</option>`).join('')}</select></span></td>
-      <td class="n"><span class="t-precio"><span aria-hidden="true">$</span><input class="num" type="number" min="0" step="any" inputmode="numeric" id="p-${i.id}" data-act="precio" value="${i.precio ?? ''}" placeholder="—" aria-label="Precio de ${esc(i.nombre)} en pesos"></span></td>
+      <td class="n"><span class="t-precio"><span aria-hidden="true">$</span><input class="num" type="number" min="0" step="any" inputmode="numeric" id="p-${i.id}" data-act="precio" value="${i.precio ?? ''}" placeholder="—" aria-label="Precio total de ${esc(i.nombre)} en pesos"></span><span class="item-unit num" data-unitario>${textoUnitario(i)}</span></td>
       <td><span class="item-acc"><button class="icon-btn" type="button" data-act="editar" aria-label="Editar ${esc(i.nombre)}" title="Editar ítem">${icon('edit')}</button><button class="icon-btn" type="button" data-act="mover" aria-label="Mover ${esc(i.nombre)} a otra lista" title="Mover a otra lista">${icon('mover')}</button><button class="icon-btn quitar" type="button" data-act="quitar" aria-label="Quitar ${esc(i.nombre)} de la lista">${icon('trash')}</button></span></td>
     </tr>`;
   }).join('');
@@ -3860,7 +3875,7 @@ function htmlItems(visibles) {
     const nota = i.eleccion ? `<span class="item-nota">Elegido: ${esc(i.eleccion.producto)} en ${esc(cadenaNombre(i.eleccion.cadena))}</span>` : '';
     return `<li class="item ${i.comprado ? 'comprado' : ''} ${ui.recien === i.id ? 'entra' : ''} ${ui.tachar === i.id ? 'tacha' : ''}" data-id="${i.id}">
       <button class="check" type="button" role="checkbox" aria-checked="${i.comprado}" data-act="toggle" aria-label="${i.comprado ? 'Marcar como pendiente' : 'Marcar como comprado'}: ${esc(i.nombre)}"><span>${icon('check')}</span></button>
-      <div class="item-main"><span class="item-nombre">${esc(i.nombre)}</span>${detalleItem(i)}${nota}<div class="item-meta"><label class="sr-only" for="c-${i.id}">Categoría de ${esc(i.nombre)}</label><select class="cat-sel" id="c-${i.id}" data-act="categoria">${opcionesCategoria(i.cat)}</select><label class="item-precio"><span aria-hidden="true">$</span><input class="num" type="number" min="0" step="any" inputmode="numeric" id="p-${i.id}" data-act="precio" value="${i.precio ?? ''}" placeholder="Precio" aria-label="Precio de ${esc(i.nombre)} en pesos"></label></div></div>
+      <div class="item-main"><span class="item-nombre">${esc(i.nombre)}</span>${detalleItem(i)}${nota}<div class="item-meta"><label class="sr-only" for="c-${i.id}">Categoría de ${esc(i.nombre)}</label><select class="cat-sel" id="c-${i.id}" data-act="categoria">${opcionesCategoria(i.cat)}</select><label class="item-precio"><span aria-hidden="true">$</span><input class="num" type="number" min="0" step="any" inputmode="numeric" id="p-${i.id}" data-act="precio" value="${i.precio ?? ''}" placeholder="Precio" aria-label="Precio total de ${esc(i.nombre)} en pesos"></label><span class="item-unit num" data-unitario>${textoUnitario(i)}</span></div></div>
       <div class="item-qty">
         <button class="icon-btn" type="button" data-act="dec" aria-label="Disminuir cantidad de ${esc(i.nombre)}">${icon('minus')}</button>
         <input class="num" type="number" min="0" step="any" inputmode="decimal" id="q-${i.id}" data-act="cantidad" value="${i.cantidad}" aria-label="Cantidad de ${esc(i.nombre)}">
@@ -4211,7 +4226,7 @@ const multi = { cat: null, sel: new Map(), dir: 1, q: '' };
 // Editar un ítem: nombre, cantidad, unidad, categoría, precio, marca y nota.
 const edi = { itemId: null, boton: null };
 function abrirEditar(item, boton) {
-  edi.itemId = item.id; edi.boton = boton;
+  edi.itemId = item.id; edi.boton = boton; edi.precioTocado = false;
   $('#ed-titulo').textContent = `Editar «${item.nombre}»`;
   $('#ed-nombre').value = item.nombre; $('#ed-cantidad').value = item.cantidad;
   $('#ed-unidad').innerHTML = UNIDADES.map((u) => `<option ${u === item.unidad ? 'selected' : ''}>${u}</option>`).join('');
@@ -4235,11 +4250,14 @@ function guardarEdicion(ev) {
   const cambioNombre = nombre !== item.nombre;
   const nuevaKey = cambioNombre ? claveDe(nombre) : item.key;
   if (cambioNombre && lista.items.some((x) => x.id !== item.id && x.key === nuevaKey)) { errorEditar(`Ya tienes «${buscarCatalogo(nombre)?.nombre || nombre}» en esta lista. Cambia el nombre o suma las cantidades en ese ítem.`, '#ed-nombre'); return; }
-  if (cambioNombre && nuevaKey !== item.key && item.precioAuto) { if (Number($('#ed-precio').value) === item.precio) $('#ed-precio').value = ''; delete item.precio; delete item.precioAuto; }
+  if (cambioNombre && nuevaKey !== item.key && item.precioAuto?.mem && !edi.precioTocado) { $('#ed-precio').value = ''; delete item.precio; delete item.precioAuto; }
   if (cambioNombre) { item.nombre = buscarCatalogo(nombre)?.nombre || nombre; item.key = nuevaKey; delete item.eleccion; }
   item.cantidad = cant; item.unidad = $('#ed-unidad').value; item.cat = $('#ed-cat').value;
-  const pr = Number($('#ed-precio').value); const precioAntes = item.precio; if (pr > 0) item.precio = Math.round(pr); else delete item.precio;
-  if (item.precio !== precioAntes) { delete item.precioEst; delete item.precioAuto; if (item.precio > 0) registrarPrecio(item); else olvidarPrecio(item); }
+  if (edi.precioTocado) {
+    const pr = Number($('#ed-precio').value);
+    delete item.precioEst; delete item.precioAuto;
+    if (pr > 0) { item.precio = Math.round(pr); registrarPrecio(item); } else { delete item.precio; olvidarPrecio(item); }
+  }
   const marca = $('#ed-marca').value.trim(); if (marca) item.marca = marca; else delete item.marca;
   const nota = $('#ed-nota').value.trim(); if (nota) item.nota = nota; else delete item.nota;
   estado.colapsadas = estado.colapsadas.filter((c) => c !== categoria(item.cat).id);
@@ -5551,7 +5569,7 @@ function iniciar() {
       const paso = PASO[item.unidad] || 1;
       const nueva = redondeo(item.cantidad + (act === 'inc' ? paso : -paso));
       if (nueva <= 0) { anunciar('La cantidad mínima ya está puesta. Usa el botón de quitar para borrar el producto.'); return; }
-      item.cantidad = nueva; ui.bumpQty = item.id; guardar(); renderLista();
+      item.cantidad = nueva; ui.bumpQty = item.id; guardar(); renderLista(); renderTotalBarra();
       itemsEl.querySelector(`[data-id="${item.id}"] [data-act="${act}"]`)?.focus();
     } else if (act === 'editar') {
       abrirEditar(item, b);
@@ -5588,7 +5606,7 @@ function iniciar() {
       delete item.precioAuto;
       if (el.value === '' || !(v > 0)) { delete item.precio; el.value = ''; olvidarPrecio(item); } else { item.precio = Math.round(v); el.value = item.precio; registrarPrecio(item); }
       if (item.precioEst) { delete item.precioEst; el.closest('[data-id]')?.querySelector('.item-est')?.remove(); }
-      guardar(); renderTotalPrecios(); renderTotalBarra(); anunciar(item.precio ? `Precio de ${item.nombre}: ${cop(item.precio)}.` : `Precio de ${item.nombre} quitado.`);
+      guardar(); pintarPrecioItem(el.closest('[data-id]'), item); anunciar(item.precio ? `Precio de ${item.nombre}: ${cop(item.precio)}.` : `Precio de ${item.nombre} quitado.`);
       return;
     }
     if (el.dataset.act === 'cantidad') {
@@ -5597,7 +5615,7 @@ function iniciar() {
       item.cantidad = redondeo(v);
     } else if (el.dataset.act === 'unidad') { item.unidad = el.value; }
     guardar(); renderComparadorSeleccion();
-    const campo = el.closest('[data-id]')?.querySelector('[data-act="precio"]'); if (campo) { campo.value = item.precio ?? ''; renderTotalPrecios(); renderTotalBarra(); }
+    pintarPrecioItem(el.closest('[data-id]'), item);
     if (ui.cmp.fase === 'listo') renderResultado();
   });
 
@@ -5713,6 +5731,12 @@ function iniciar() {
   $('#sw-comprar').addEventListener('click', alternarModoComprar);
   $('#ed-form').addEventListener('submit', guardarEdicion);
   $('#ed-nota').addEventListener('input', contarNota);
+  $('#ed-precio').addEventListener('input', () => { edi.precioTocado = true; });
+  ['#ed-cantidad', '#ed-unidad'].forEach((sel) => $(sel).addEventListener('input', () => {
+    const item = listaActiva().items.find((i) => i.id === edi.itemId); if (!item?.precioAuto || edi.precioTocado) return;
+    const b = aBase($('#ed-cantidad').value, $('#ed-unidad').value);
+    $('#ed-precio').value = b.dim === item.precioAuto.dim && b.val > 0 ? Math.round(item.precioAuto.u * b.val) : '';
+  }));
   $('#mv-cuerpo').addEventListener('click', (e) => { const o = e.target.closest('[data-dest]'); if (o && !o.disabled) moverItem(o.dataset.dest); });
   $('#btn-agregar-comprar').addEventListener('click', (e) => abrirAgregar(null, e.currentTarget));
   aplicarModoComprar(false);
