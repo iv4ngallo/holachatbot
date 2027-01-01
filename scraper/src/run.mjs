@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADAPTADORES } from './adapters/index.mjs';
 import { extraerProductos } from './lib/extraer.mjs';
-import { presentacion, relevancia, precioUnitario } from './lib/normalizar.mjs';
+import { presentacion, relevancia, precioUnitario, termino } from './lib/normalizar.mjs';
 import { crearCliente } from './lib/supabase.mjs';
 import { guardarCadena } from './lib/guardar.mjs';
 
@@ -97,7 +97,7 @@ async function consultar(page, url, base, dbgDir, etiqueta) {
 
 // Busca un producto: primero por API (misma sesión), luego navegando. Una página 404/403 no cuenta como resultado.
 async function buscarProducto(page, ad, prod, ctx, dbgDir) {
-  const t = prod.nombre;
+  const t = termino(prod);
   const etiqueta = slug(prod.key);
   let bloqueado = false;
   for (const u of ad.apiUrls?.(t, ctx) ?? []) {
@@ -163,7 +163,10 @@ async function correrCadena(browserCtx, ad, productos) {
       .filter((x) => x.score > 0)
       .sort((a, b) => b.score - a.score || a.c.precio - b.c.precio)
       .slice(0, MAX_POR_PRODUCTO);
-    if (!buenos.length) sinResultado++;
+    if (!buenos.length) {
+      sinResultado++;
+      console.log(`  ${prod.key.padEnd(20)} sin coincidencia entre ${r.candidatos.length} resultados: ${r.candidatos.slice(0, 10).map((c) => c.nombre).join(' | ')}`);
+    }
     for (const { c, pres } of buenos) {
       filas.push({
         producto_key: prod.key, cadena_id: ad.id, marca: c.marca, producto_encontrado: c.nombre,
