@@ -105,3 +105,11 @@ test('las reglas por producto descartan lo que no es y aceptan los nombres reale
   assert.ok(rel('leche-achocolatada', 'Leche achocolatada', 'Leche Alquería sabor chocolate x200ml') > 0);
   assert.equal(presentacion('Leche en Polvo x380grs').tamano, 380);
 });
+
+test('jabones, cafe y paquetes no se confunden; el yogur acepta gramos', () => {
+  const rel = (key, nombre, unidad, n) => relevancia({ key, nombre, unidad, alias: [] }, n, presentacion(n));
+  assert.equal(rel('avena-liquida', 'Avena líquida', 'L', 'Jabón Líquido Avena x1700ml'), 0);
+  assert.equal(rel('leche-polvo', 'Leche en polvo', 'g', 'Café Nescafé leche en polvo x800g'), 0);
+  assert.ok(rel('yogur', 'Yogur', 'L', 'Yogur Alpina Melocoton 1750 g') > 0);
+  assert.equal(presentacion('Leche Alpin chocolate x6und x200ml').tamano, 1200);
+});
