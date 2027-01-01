@@ -2967,11 +2967,12 @@ function completarPrecios(d) {
     if (v > 0) { i.precio = v; i.precioAuto = mem ? { u, dim: b.dim, mem: true } : { u, dim: b.dim }; }
   }); });
 }
-// «$ 4.000 por und»: valor por kg, L o unidad del ítem.
+// PUM (precio por unidad de medida): pesos por gramo, mililitro o unidad del ítem.
+const fmtPUM = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 });
 function textoUnitario(i) {
   const b = aBase(i.cantidad, i.unidad); if (!(i.precio > 0) || !(b.val > 0)) return '';
-  const [uni, f] = UNIDAD_HIST[b.dim];
-  return `${cop((i.precioAuto?.u || i.precio / b.val) * f)} por ${uni}`;
+  const v = i.precioAuto?.u || i.precio / b.val;
+  return `PUM: $ ${fmtPUM.format(v < 100 ? v : Math.round(v))} por ${{ masa: 'g', vol: 'ml', conteo: 'und' }[b.dim]}`;
 }
 function pintarPrecioItem(fila, item) {
   const campo = fila?.querySelector('[data-act="precio"]'); if (campo) campo.value = item.precio ?? '';
