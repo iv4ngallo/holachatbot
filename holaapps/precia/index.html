@@ -840,6 +840,25 @@ dialog.dlg-insights[open] { grid-template-rows: auto auto minmax(0, 1fr); }
 .sube-mal { color: var(--danger); }
 .baja-bien { color: var(--ok); }
 .neutro { color: var(--ink-2); }
+.ins-cab { min-width: 0; }
+.ins-tabs { display: flex; gap: 4px; padding: 0 18px 12px; }
+.ins-tabs button { flex: 1; min-height: 44px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink-2); font: inherit; font-weight: 600; cursor: pointer; }
+.ins-tabs button[aria-selected="true"] { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+.ins-cab .dg-filtros[hidden] { display: none; }
+.hi-filtros { display: flex; flex-wrap: wrap; gap: 8px; }
+.hi-filtros label { display: grid; gap: 4px; flex: 1 1 150px; min-width: 0; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.hi-filtros .campo { width: 100%; min-height: 44px; }
+.hi-cats, .hi-prods { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.hi-cats button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.hi-cats button[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-soft); }
+.hi-cats small, .hi-prod small { display: block; font-size: 12px; color: var(--ink-2); }
+.hi-prod { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.hi-prod summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 52px; padding: 8px 12px; cursor: pointer; list-style: none; }
+.hi-prod summary::-webkit-details-marker { display: none; }
+.hi-prod strong { overflow-wrap: anywhere; }
+.hi-det { display: grid; gap: 8px; padding: 0 12px 12px; }
+.hi-det svg { width: 100%; height: 60px; color: var(--brand); }
+.hi-det .tabla-wrap { overflow-x: auto; }
 .ins-sec { display: grid; gap: 10px; min-width: 0; }
 .ins-sec h3 { margin: 0; font-size: 16px; }
 .ins-sec .sub { margin: 0; font-size: 13px; color: var(--ink-2); max-width: 62ch; }
@@ -1945,11 +1964,17 @@ dialog.dlg-land[open] { animation: dlgEntra 320ms cubic-bezier(.2,.8,.2,1); }
     </div>
     <button class="icon-btn" type="button" data-cerrar-dlg aria-label="Cerrar"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
-  <div class="dg-filtros">
-    <label for="ins-lista">Comparar</label>
-    <select id="ins-lista" class="campo"></select>
+  <div class="ins-cab">
+    <div class="ins-tabs" role="tablist" aria-label="Vistas de Insights">
+      <button type="button" role="tab" id="ins-t-resumen" data-itab="resumen" aria-controls="ins-cuerpo" aria-selected="true">Resumen</button>
+      <button type="button" role="tab" id="ins-t-hist" data-itab="hist" aria-controls="ins-cuerpo" aria-selected="false" tabindex="-1">Histórico</button>
+    </div>
+    <div class="dg-filtros" id="ins-filtro-lista">
+      <label for="ins-lista">Comparar</label>
+      <select id="ins-lista" class="campo"></select>
+    </div>
   </div>
-  <div class="dg-body" id="ins-cuerpo"></div>
+  <div class="dg-body" id="ins-cuerpo" role="tabpanel" aria-labelledby="ins-t-resumen"></div>
 </dialog>
 
 <dialog id="dlg-planes" class="dlg-grande dlg-planes" aria-labelledby="pl-titulo">
@@ -4955,7 +4980,118 @@ function htmlGastoCategoria(animar) {
   return `<div class="cat-cab"><h3 id="h-cat">Gasto por categoría</h3><label class="sr-only" for="ins-cat-mes">Periodo</label><select id="ins-cat-mes" class="campo">${opciones}</select></div>
     <p class="sub">Cuánto gastaste en cada categoría en ${esc(periodo)}, según los precios que ingresaste y, si no hay, el menor precio disponible el día del cierre.</p>${cuerpo}`;
 }
+/* ===== Histórico de precios (pestaña de Insights) ===== */
+const hist = { tab: 'resumen', periodo: 'todo', cat: '', q: '' };
+const UNIDAD_HIST = { masa: ['kg', 1000], vol: ['L', 1000], conteo: ['und', 1] };
+const listasReales = () => estado.listas.filter((l) => !l.ejemplo);
+const fechaHist = (f) => (f.length === 10 ? fmtMes(f.slice(0, 7)) : fecha(f));
+function productosHist() {
+  const info = new Map();
+  listasReales().forEach((l) => l.items.forEach((i) => info.set(i.key, { nombre: i.nombre, cat: categoria(i.cat).id })));
+  const corte = hist.periodo === 'todo' ? '' : new Date(Date.now() - Number(hist.periodo) * 864e5).toISOString();
+  const filas = [];
+  Object.entries(estado.precios || {}).forEach(([key, dims]) => Object.entries(dims).forEach(([dim, r]) => {
+    if (!r.h.length) return;
+    const c = [...CATALOGO, ...CATALOGO_COMPRAS].find((x) => x.key === key);
+    const p = info.get(key) || { nombre: c?.nombre || key.replace(/^manual-/, ''), cat: c?.cat || 'otros' };
+    const [uni, f] = UNIDAD_HIST[dim];
+    const h = r.h.map(([en, u]) => ({ en, v: u * f }));
+    const previos = corte ? h.filter((x) => x.en < corte) : [];
+    const base = previos.length ? previos[previos.length - 1] : h[0];
+    const act = h[h.length - 1];
+    filas.push({ key, dim, uni, h, nombre: p.nombre, cat: categoria(p.cat).id, antes: base.v, ahora: act.v, cambio: base === act ? null : delta(act.v, base.v) });
+  }));
+  return filas.sort((a, b) => Math.abs(b.cambio || 0) - Math.abs(a.cambio || 0) || a.nombre.localeCompare(b.nombre, 'es'));
+}
+// Productos que entraron o dejaron de aparecer entre los dos últimos meses con listas.
+function altasBajas() {
+  const meses = [...new Set(listasReales().filter((l) => l.items.length).map((l) => l.mes))].sort();
+  if (meses.length < 2) return null;
+  const [ant, ult] = meses.slice(-2);
+  const de = (m) => new Map(listasReales().filter((l) => l.mes === m).flatMap((l) => l.items.map((i) => [i.key, i])));
+  const a = de(ant), b = de(ult);
+  const pasa = (i) => (!hist.cat || categoria(i.cat).id === hist.cat) && (!hist.q || norm(i.nombre).includes(norm(hist.q)));
+  const solo = (x, y) => [...x.values()].filter((i) => !y.has(i.key) && pasa(i)).map((i) => i.nombre).sort((m, n) => m.localeCompare(n, 'es'));
+  return { ant, ult, nuevos: solo(b, a), retirados: solo(a, b) };
+}
+const pctHist = (d) => (d === null ? '<span class="c-delta neutro">Sin cambios</span>' : htmlDelta(d).replace('k-delta', 'c-delta'));
+function chispa(h) {
+  if (h.length < 2) return '';
+  const vs = h.map((x) => x.v), min = Math.min(...vs), rango = Math.max(...vs) - min || 1;
+  const pts = vs.map((v, k) => `${(6 + (k * 288) / (vs.length - 1)).toFixed(1)},${(52 - ((v - min) / rango) * 44).toFixed(1)}`);
+  return `<svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function filaProducto(p) {
+  const filas = p.h.map((x, k) => `<tr><td>${esc(fechaHist(x.en))}</td><td class="n num">${cop(x.v)}</td><td class="n">${k ? pctHist(delta(x.v, p.h[k - 1].v)) : '—'}</td></tr>`).reverse().join('');
+  return `<li><details class="hi-prod"><summary>${catIco(categoria(p.cat), 'sm')}<span><strong>${esc(p.nombre)}</strong><small class="num">${p.cambio === null ? cop(p.ahora) : `${cop(p.antes)} → ${cop(p.ahora)}`} por ${p.uni}</small></span>${pctHist(p.cambio)}</summary>
+    <div class="hi-det">${chispa(p.h)}<div class="tabla-wrap"><table class="tabla-ins"><thead><tr><th>Fecha</th><th class="n">Precio por ${p.uni}</th><th class="n">Cambio</th></tr></thead><tbody>${filas}</tbody></table></div></div></details></li>`;
+}
+function pintarHistResultados() {
+  const caja = $('#hi-res'); if (!caja) return;
+  const todos = productosHist();
+  const q = norm(hist.q);
+  const delTexto = todos.filter((p) => !q || norm(p.nombre).includes(q));
+  const filas = delTexto.filter((p) => !hist.cat || p.cat === hist.cat);
+  const suben = filas.filter((p) => p.cambio >= 0.5).length, bajan = filas.filter((p) => p.cambio !== null && p.cambio <= -0.5).length;
+  const cats = ordenCategorias().concat([...new Set(delTexto.map((p) => p.cat))].map(categoria))
+    .filter((c, k, arr) => arr.findIndex((x) => x.id === c.id) === k)
+    .map((c) => { const con = delTexto.filter((p) => p.cat === c.id && p.cambio !== null); return { c, n: con.length, d: con.length ? con.reduce((s, p) => s + p.cambio, 0) / con.length : null, total: delTexto.filter((p) => p.cat === c.id).length }; })
+    .filter((x) => x.total).sort((a, b) => Math.abs(b.d || 0) - Math.abs(a.d || 0));
+  const ab = altasBajas();
+  const grupo = (titulo, nombres) => `<div><h4>${titulo} (${nombres.length})</h4><p class="sub">${nombres.map(esc).join(', ') || 'Ninguno.'}</p></div>`;
+  caja.innerHTML = `<div class="kpis">
+      <div class="kpi"><span class="k-lbl">Subieron de precio</span><span class="k-val num">${suben}</span></div>
+      <div class="kpi"><span class="k-lbl">Bajaron de precio</span><span class="k-val num">${bajan}</span></div>
+      <div class="kpi"><span class="k-lbl">Productos con precio</span><span class="k-val num">${filas.length}</span></div>
+    </div>
+    ${!filas.length ? `<div class="estado"><strong>${todos.length ? 'Nada coincide con el filtro' : 'Todavía no hay precios registrados'}</strong><p>${todos.length ? 'Cambia la búsqueda o la categoría.' : 'Ponle precio a un producto y aquí quedará su histórico.'}</p></div>` : ''}
+    ${cats.length ? `<section class="ins-sec" aria-labelledby="h-hcat"><h3 id="h-hcat">Por categoría</h3><p class="sub">Promedio del cambio de los productos que cambiaron de precio. Toca una categoría para filtrar.</p>
+      <ul class="hi-cats">${cats.map((x) => `<li><button type="button" data-hcat="${esc(x.c.id)}" aria-pressed="${hist.cat === x.c.id}">${catIco(x.c, 'sm')}<span><strong>${esc(x.c.nombre)}</strong><small>${x.n} de ${x.total} con cambio</small></span>${pctHist(x.d)}</button></li>`).join('')}</ul></section>` : ''}
+    ${filas.length ? `<section class="ins-sec" aria-labelledby="h-hprod"><h3 id="h-hprod">Por producto</h3><p class="sub">Primero los que más cambiaron. Toca uno para ver su histórico.</p><ul class="hi-prods">${filas.map(filaProducto).join('')}</ul></section>` : ''}
+    <section class="ins-sec" aria-labelledby="h-hab"><h3 id="h-hab">Altas y bajas de productos</h3>
+      ${ab ? `<p class="sub">${esc(fmtMes(ab.ult))} frente a ${esc(fmtMes(ab.ant))}.</p><div class="dos-col">${grupo('Nuevos', ab.nuevos)}${grupo('Retirados', ab.retirados)}</div>` : '<p class="sub">Aparecen cuando tengas listas de dos meses distintos.</p>'}
+    </section>`;
+}
+function renderHistorico() {
+  const usadas = [...new Set(productosHist().map((p) => p.cat))].map(categoria);
+  if (!usadas.some((c) => c.id === hist.cat)) hist.cat = '';
+  const op = (v, t, sel) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`;
+  $('#ins-cuerpo').innerHTML = `<div class="ins">
+    <div class="hi-filtros">
+      <label>Buscar producto<input id="hi-q" class="campo" type="search" value="${esc(hist.q)}" autocomplete="off"></label>
+      <label>Categoría<select id="hi-cat" class="campo">${op('', 'Todas', hist.cat)}${usadas.map((c) => op(c.id, c.nombre, hist.cat)).join('')}</select></label>
+      <label>Periodo<select id="hi-periodo" class="campo">${op('todo', 'Todo el histórico', hist.periodo)}${op('30', 'Últimos 30 días', hist.periodo)}${op('90', 'Últimos 90 días', hist.periodo)}</select></label>
+    </div>
+    <div id="hi-res" class="ins"></div>
+  </div>`;
+  pintarHistResultados();
+}
+function ponerPestana(tab) {
+  hist.tab = tab;
+  document.querySelectorAll('[data-itab]').forEach((b) => { const si = b.dataset.itab === tab; b.setAttribute('aria-selected', String(si)); b.tabIndex = si ? 0 : -1; });
+  $('#ins-filtro-lista').hidden = tab === 'hist';
+  $('#ins-cuerpo').setAttribute('aria-labelledby', tab === 'hist' ? 'ins-t-hist' : 'ins-t-resumen');
+  renderInsights(false);
+  $('#ins-cuerpo').scrollTop = 0;
+}
+function eventosHistorico() {
+  const barra = $('.ins-tabs');
+  barra.addEventListener('click', (e) => { const b = e.target.closest('[data-itab]'); if (b) ponerPestana(b.dataset.itab); });
+  barra.addEventListener('keydown', (e) => { if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault(); ponerPestana(hist.tab === 'hist' ? 'resumen' : 'hist'); barra.querySelector('[aria-selected="true"]').focus(); });
+  const cuerpo = $('#ins-cuerpo');
+  cuerpo.addEventListener('input', (e) => { if (e.target.id === 'hi-q') { hist.q = e.target.value; pintarHistResultados(); } });
+  cuerpo.addEventListener('change', (e) => {
+    if (e.target.id === 'hi-cat') hist.cat = e.target.value; else if (e.target.id === 'hi-periodo') hist.periodo = e.target.value; else return;
+    pintarHistResultados();
+  });
+  cuerpo.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-hcat]'); if (!b) return;
+    hist.cat = hist.cat === b.dataset.hcat ? '' : b.dataset.hcat; $('#hi-cat').value = hist.cat; pintarHistResultados();
+    cuerpo.querySelector(`[data-hcat="${CSS.escape(b.dataset.hcat)}"]`)?.focus();
+  });
+}
 function renderInsights(animar) {
+  if (hist.tab === 'hist') { renderHistorico(); return; }
   const cuerpo = $('#ins-cuerpo');
   const { meses, claves, filtro } = datosInsights();
   const html = ['<div class="ins">'];
@@ -5573,7 +5709,7 @@ function iniciar() {
     if ($('#dlg-agregar').open) { const cat = $('#nuevo-cat').value || agr.cat; const o = agr.origen; cerrarAgregar(true); abrirMulti(cat, o); return; }
     abrirMulti(null, e.currentTarget);
   });
-  eventosFactura(); eventosPrecios();
+  eventosFactura(); eventosPrecios(); eventosHistorico();
   $('#sw-comprar').addEventListener('click', alternarModoComprar);
   $('#ed-form').addEventListener('submit', guardarEdicion);
   $('#ed-nota').addEventListener('input', contarNota);
