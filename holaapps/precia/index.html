@@ -840,6 +840,10 @@ dialog.dlg-insights[open] { grid-template-rows: auto auto minmax(0, 1fr); }
 .sube-mal { color: var(--danger); }
 .baja-bien { color: var(--ok); }
 .neutro { color: var(--ink-2); }
+.cat-aviso { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--warn-soft); color: var(--ink); font-size: 13.5px; }
+.cat-aviso[hidden] { display: none; }
+.cat-nota { font-size: 12px; color: var(--ink-2); }
+select:disabled { opacity: .75; cursor: not-allowed; }
 .item-unit { display: inline-block; font-size: 12px; color: var(--ink-2); }
 .t-precio + .item-unit { display: block; }
 .ins-cab { min-width: 0; }
@@ -1704,6 +1708,7 @@ dialog.dlg-land[open] { animation: dlgEntra 320ms cubic-bezier(.2,.8,.2,1); }
           <button class="btn primario" type="submit"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Agregar</button>
           <button class="btn sec btn-multi" type="button" id="btn-multiples"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg>Agregar múltiples ítems</button>
         </div>
+        <p id="nuevo-cat-aviso" class="cat-aviso" role="alert" hidden></p>
         <div id="aviso-dup" hidden></div>
       </form>
       </section>
@@ -1874,7 +1879,7 @@ dialog.dlg-land[open] { animation: dlgEntra 320ms cubic-bezier(.2,.8,.2,1); }
         <label class="ed-campo ed-ancho"><span>Nombre</span><input id="ed-nombre" class="campo" type="text" maxlength="60" required></label>
         <label class="ed-campo"><span>Cantidad</span><input id="ed-cantidad" class="campo num" type="number" min="0" step="any" inputmode="decimal"></label>
         <label class="ed-campo"><span>Unidad</span><select id="ed-unidad" class="campo"></select></label>
-        <label class="ed-campo"><span>Categoría</span><select id="ed-cat" class="campo"></select></label>
+        <label class="ed-campo"><span>Categoría</span><select id="ed-cat" class="campo"></select><small id="ed-cat-nota" class="cat-nota" hidden>Fija según el producto.</small></label>
         <label class="ed-campo"><span>Precio total en pesos (opcional)</span><input id="ed-precio" class="campo num" type="number" min="0" step="any" inputmode="numeric"></label>
         <label class="ed-campo ed-ancho"><span>Marca (opcional)</span><input id="ed-marca" class="campo" type="text" maxlength="40" placeholder="Por ejemplo, Diana"></label>
         <label class="ed-campo ed-ancho"><span>Nota (opcional)</span><textarea id="ed-nota" class="campo" rows="3" maxlength="200" placeholder="Por ejemplo, el de bolsa grande y sin sal"></textarea><small class="ed-cuenta num" id="ed-cuenta" aria-hidden="true"></small></label>
@@ -2156,6 +2161,7 @@ const CATEGORIAS_BASE = [
   { id: 'carnes', nombre: 'Carnes y pescados', color: '#D64545', icono: 'meat' },
   { id: 'despensa', nombre: 'Granos y despensa', color: '#9A6B3E', icono: 'wheat' },
   { id: 'panaderia', nombre: 'Panadería y desayuno', color: '#D97B2E', icono: 'bread' },
+  { id: 'snacks', nombre: 'Snacks y dulces', color: '#E0603A', icono: 'candy' },
   { id: 'bebidas', nombre: 'Bebidas', color: '#7B61FF', icono: 'bottle' },
   { id: 'aseo', nombre: 'Aseo y hogar', color: '#1FA2B5', icono: 'spray' },
   { id: 'cuidado', nombre: 'Cuidado personal', color: '#C2569B', icono: 'sparkles' },
@@ -2359,7 +2365,7 @@ const CATALOGO = [
   C('despensa', 'salsa-tomate', 'Salsa de tomate', 'g', 400),
   C('panaderia', 'pan', 'Pan tajado', 'und', 1, ['pan']),
   C('panaderia', 'arepas', 'Arepas', 'und', 10, ['arepa']),
-  C('panaderia', 'galletas', 'Galletas', 'und', 1),
+  C('snacks', 'galletas', 'Galletas', 'und', 1),
   C('panaderia', 'cereal', 'Cereal', 'g', 500),
   C('bebidas', 'agua', 'Agua en botella', 'L', 6, ['agua']),
   C('bebidas', 'jugo', 'Jugo de fruta', 'L', 1),
@@ -2367,8 +2373,8 @@ const CATALOGO = [
   C('aseo', 'jabon-loza', 'Jabón lavaloza', 'g', 500, ['lavaloza']),
   C('aseo', 'detergente', 'Detergente en polvo', 'kg', 1, ['detergente']),
   C('aseo', 'papel-higienico', 'Papel higiénico', 'und', 12, ['papel']),
-  C('aseo', 'jabon-bano', 'Jabón de baño', 'und', 3),
-  C('aseo', 'crema-dental', 'Crema dental', 'und', 2),
+  C('cuidado', 'jabon-bano', 'Jabón de baño', 'und', 3),
+  C('cuidado', 'crema-dental', 'Crema dental', 'und', 2),
   C('aseo', 'cloro', 'Blanqueador', 'L', 1, ['cloro', 'límpido']),
   C('aseo', 'suavizante', 'Suavizante de ropa', 'L', 1),
   // Ampliación del catálogo: categorías y productos de uso común en los sitios de Éxito, D1, Makro, PriceSmart y Mercacentro.
@@ -2896,10 +2902,13 @@ function normalizar(d) {
     }
     // Categorías del tipo «Compras»: se agregan una sola vez.
     if (d.catsBaseV < 3) { CATEGORIAS_COMPRAS.forEach((b) => { if (!d.cats.some((c) => c.id === b.id)) d.cats.push({ ...b, base: true }); }); d.catsBaseV = 3; }
+    // Categoría «Snacks y dulces»: se agrega una sola vez.
+    if (d.catsBaseV < 4) { if (!d.cats.some((c) => c.id === 'snacks')) d.cats.push({ ...CATEGORIAS_BASE.find((b) => b.id === 'snacks'), base: true }); d.catsBaseV = 4; }
     if (d.vista !== 'tabla') d.vista = 'tarjetas';
     d.listas.forEach((l) => l.items.forEach((i) => { if (!i.cat) i.cat = [...CATALOGO, ...CATALOGO_COMPRAS].find((c) => c.key === i.key)?.cat || 'otros'; }));
     if (!d.precios) sembrarPrecios(d);
     completarPrecios(d);
+    fijarCategorias(d);
     return d;
   } catch { almacenamientoOk = false; return null; }
 }
@@ -2952,6 +2961,7 @@ function sembrarPrecios(d) {
 }
 function guardar() {
   completarPrecios(estado);
+  fijarCategorias(estado);
   try { localStorage.setItem(CLAVE, JSON.stringify(estado)); almacenamientoOk = true; }
   catch { almacenamientoOk = false; }
   $('#aviso-local').hidden = almacenamientoOk;
@@ -2965,7 +2975,8 @@ function estadoInicial() {
     ejemploVisto: false,
     listas: [],
     cats: catsPredeterminadas(),
-    catsBaseV: 3,
+    catsBaseV: 4,
+    catsAprendidas: {},
     colapsadas: [],
     vista: 'tarjetas',
     precios: {},
@@ -3436,9 +3447,49 @@ function buscarCatalogo(nombre) {
 }
 function claveDe(nombre) { const c = buscarCatalogo(nombre); return c ? c.key : 'manual-' + slug(nombre); }
 
+/* ===== Categoría fija según el producto (listas de Mercado) ===== */
+const REGLAS_CAT = {
+  cuidado: 'jabon bano|jabon manos|jabon liquido manos|jabon tocador|jabon corporal|jabon intimo|jabon facial|jabon antibacterial|jabon protex|jabon dove|jabon palmolive|crema dental|pasta dental|crema dientes|cepillo dientes|seda dental|hilo dental|enjuague bucal|colgate|champu|shampoo|acondicionador|desodorante|antitranspirante|protector solar|bloqueador|crema corporal|crema manos|crema facial|crema cuerpo|crema peinar|gel cabello|tinte|toalla higienica|protector diario|tampon|copa menstrual|maquina afeitar|cuchilla afeitar|afeitadora|espuma afeitar|panuelo|copito|aplicador|curita|algodon|alcohol antiseptico|agua oxigenada|labial|maquillaje|esmalte|removedor|talco|perfume|colonia|locion',
+  aseo: 'jabon loza|jabon lavaloza|lavaloza|lavaplatos|jabon ropa|jabon barra ropa|jabon rey|jabon polvo|detergente|suavizante|blanqueador|cloro|limpido|desinfectante|limpiador|limpiavidrios|desengrasante|desmanchador|quitamanchas|ambientador|insecticida|raid|esponja|esponjilla|sabra|trapero|trapeador|escoba|recogedor|cepillo ropa|cepillo piso|guantes aseo|guantes cocina|bolsa basura|papel higienico|papel cocina|toalla cocina|servilleta|papel aluminio|papel vinipel|vinipel|fosforo|vela|pila|bombillo|varsol|cera piso|lustramuebles',
+  bebe: 'panal|toallita humeda|pano humedo|formula infantil|leche formula|compota|cereal infantil|champu bebe|shampoo bebe|jabon bebe|crema antipanalitis|crema panal|aceite bebe|talco bebe|tetero|chupo',
+  mascotas: 'concentrado perro|concentrado gato|comida perro|comida gato|alimento perro|alimento gato|arena gato|snacks perro|snack perro|snack gato|shampoo perro|champu perro|dog chow|cat chow|ringo|whiskas',
+  snacks: 'papa paquete|papas fritas|papitas|super ricas|margarita limon|de todito|detodito|doritos|cheetos|platanito|patacon paquete|chicharron paquete|mani|pasabocas|snack|crispetas|galleta|galleta dulce|ponque|chocoramo|gansito|chocolatina|chocolate jet|bombon|bombones|colombina|confite|caramelo|dulce|chicle|gomita|masmelo|helado|paleta|gelatina|arequipe|bocadillo',
+  panaderia: 'pan|arepa|galleta salada|galleta soda|saltin|tostada|almojabana|pandebono|bunuelo|croissant|mogolla|mantecada|tortilla trigo|granola|cereal|avena hojuela|mermelada|mantequilla mani|crema mani|miel',
+  lacteos: 'leche|leche condensada|huevo|queso|quesito|cuajada|mantequilla|margarina|yogur|yogurt|kumis|crema leche|suero costeno',
+  bebidas: 'agua|agua botella|soda|gaseosa|coca cola|pepsi|postobon|jugo|nectar|refresco|cerveza|vino|aguardiente|ron|whisky|bebida|malta|pony malta|te helado|hidratante|gatorade|energizante|panelada|aguapanela',
+  despensa: 'arroz|frijol|lenteja|garbanzo|arveja seca|maiz|pasta|espagueti|fideo|harina|azucar|sal|panela|aceite|vinagre|salsa|mayonesa|mostaza|aderezo|caldo|condimento|color condimento|comino|oregano|pimienta|canela|cafe|chocolate mesa|chocolate taza|cocoa|te|aromatica|atun|sardina|enlatado|avena|sopa|crema sopa|levadura|polvo hornear|bicarbonato|endulzante|stevia',
+  frutas: 'banano|banana|guineo|manzana|pera|naranja|mandarina|limon|mango|papaya|pina|sandia|patilla|melon|uva|fresa|mora|lulo|maracuya|guayaba|granadilla|tomate arbol|aguacate|kiwi|durazno|ciruela|coco|curuba|guanabana|feijoa|uchuva|pitaya',
+  verduras: 'papa|yuca|platano|tomate|cebolla|cebollin|zanahoria|pimenton|ajo|cilantro|perejil|lechuga|espinaca|acelga|repollo|coliflor|brocoli|pepino|pepino cohombro|habichuela|arveja|ahuyama|calabacin|berenjena|apio|remolacha|rabano|mazorca|champinon|jengibre|raiz china|raices chinas|arracacha',
+  carnes: 'carne|carne molida|pollo|pechuga|muslo|alas pollo|res|cerdo|costilla|lomo|tocino|tocineta|chorizo|salchicha|salchichon|jamon|mortadela|pescado|mojarra|tilapia|salmon|camaron|higado|morcilla|longaniza|hamburguesa',
+};
+const sinNexos = (t) => norm(t).replace(/\b(de|del|para|la|el)\b/g, ' ').replace(/\s+/g, ' ').trim();
+const REGLAS = Object.entries(REGLAS_CAT).flatMap(([cat, lista]) => lista.split('|').map((f) => ({ cat, f, re: new RegExp(`(^|\\s)${sinNexos(f).split(' ').map((w) => `${w}(?:s|es)?`).join('\\s+')}(?=\\s|$)`) })));
+// Gana la coincidencia que aparece primero en el nombre («salsa de tomate» es salsa) y, en el mismo punto, la más específica.
+function catFija(nombre, cats = estado.cats) {
+  const n = norm(nombre); if (!n) return null;
+  let cat = CATALOGO.find((c) => norm(c.nombre) === n || c.alias.some((a) => norm(a) === n))?.cat;
+  if (!cat) {
+    const t = sinNexos(nombre); let mejor = null;
+    REGLAS.forEach((r) => { const m = r.re.exec(t); if (!m) return; const ini = m.index + m[1].length, largo = m[0].length - m[1].length; if (!mejor || ini < mejor.ini || (ini === mejor.ini && largo > mejor.largo)) mejor = { ini, largo, cat: r.cat }; });
+    cat = mejor?.cat;
+  }
+  return cat && cats.some((c) => c.id === cat) ? cat : null;
+}
+// Categoría que ya se conoce para un producto: la fija, la que elegiste antes o la de tus listas.
+function catConocida(nombre) {
+  const key = claveDe(nombre); const propia = productoPropio(key)?.cat;
+  return catFija(nombre) || estado.catsAprendidas?.[key] || (propia && propia !== 'otros' ? propia : null) || buscarCatalogo(nombre)?.cat || null;
+}
+const recordarCategoria = (item) => { if (!catFija(item.nombre)) (estado.catsAprendidas ||= {})[item.key] = item.cat; };
+function fijarCategorias(d) {
+  d.listas.forEach((l) => { if (l.cerrada || (l.tipo || 'mercado') !== 'mercado') return; l.items.forEach((i) => { const c = catFija(i.nombre, d.cats); if (c) i.cat = c; }); });
+}
+const fijaEnLista = (nombre) => (tipoActual() === 'mercado' ? catFija(nombre) : null);
+function avisarCategoria(texto) { const a = $('#nuevo-cat-aviso'); a.textContent = texto; a.hidden = !texto; }
 const catAuto = (nombre) => {
   const n = String(nombre || '').trim(); if (!n) return null;
   const q = norm(n);
+  if (tipoActual() === 'mercado') { const fija = catFija(n) || estado.catsAprendidas?.[claveDe(n)]; if (fija) return fija; }
   return buscarCatalogo(n)?.cat || productoPropio(claveDe(n))?.cat
     || (q.length >= 3 ? catalogoActual().find((c) => norm(c.nombre).startsWith(q) || c.alias.some((a) => norm(a).startsWith(q)))?.cat : null) || 'otros';
 };
@@ -3447,6 +3498,10 @@ function pintarFormCat() {
   const auto = catAuto($('#nuevo-nombre').value);
   sel.innerHTML = `<option value="">${auto ? `Automática: ${esc(categoria(auto).nombre)}` : 'Categoría automática'}</option>` + ordenCategorias().map((c) => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('') + '<option value="__nueva">+ Nueva categoría…</option>';
   sel.value = [...sel.options].some((o) => o.value === previo) ? previo : '';
+  const fija = fijaEnLista($('#nuevo-nombre').value);
+  sel.disabled = !!fija;
+  if (fija) { sel.innerHTML = `<option value="${fija}">Fija: ${esc(categoria(fija).nombre)}</option>`; sel.value = fija; }
+  if (fija || sel.value || !$('#nuevo-nombre').value.trim()) avisarCategoria('');
   const c = sel.value ? categoria(sel.value) : (auto ? categoria(auto) : null);
   $('#nuevo-cat-ico').innerHTML = c ? catIco(c) : `<span class="cat-ico" style="--cc:var(--gray)" aria-hidden="true">${svgTabler('category')}</span>`;
 }
@@ -3463,6 +3518,12 @@ function intentarAgregar(nombre, cantidad, unidad, extra = {}) {
   const key = claveDe(nombre);
   const existente = lista.items.find((i) => i.key === key);
   if (existente) { ui.dup = { existente, nombre, cantidad, unidad, extra }; renderDup(); return; }
+  if (tipoActual() === 'mercado') {
+    if (!extra.cat && !catConocida(nombre)) { pintarFormCat(); avisarCategoria(`No reconozco «${nombre}». Elige su categoría y la recordaré.`); $('#nuevo-cat').focus(); return; }
+    if (extra.cat && !catFija(nombre)) (estado.catsAprendidas ||= {})[key] = extra.cat;
+    extra = { ...extra, cat: catFija(nombre) || extra.cat || catConocida(nombre) };
+  }
+  avisarCategoria('');
   const datos = { key, nombre: buscarCatalogo(nombre)?.nombre || nombre, cantidad, unidad, cat: extra.cat || catAuto(nombre) };
   if (extra.precio) datos.precio = extra.precio;
   agregar(lista, datos);
@@ -3821,7 +3882,7 @@ function htmlTabla(visibles) {
     return `<tr class="${i.comprado ? 'comprado' : ''} ${ui.recien === i.id ? 'entra-fila' : ''}" data-id="${i.id}">
       <td><button class="check" type="button" role="checkbox" aria-checked="${i.comprado}" data-act="toggle" aria-label="${i.comprado ? 'Marcar como pendiente' : 'Marcar como comprado'}: ${esc(i.nombre)}"><span>${icon('check')}</span></button></td>
       <td class="t-nom"><span class="item-nombre">${esc(i.nombre)}</span>${detalleItem(i)}</td>
-      <td><span class="t-cat">${catIco(c, 'sm')}<select class="cat-sel" id="c-${i.id}" data-act="categoria" aria-label="Categoría de ${esc(i.nombre)}">${opcionesCategoria(i.cat)}</select></span></td>
+      <td><span class="t-cat">${catIco(c, 'sm')}<select class="cat-sel" id="c-${i.id}" data-act="categoria" ${fijaEnLista(i.nombre) ? 'disabled title="Categoría fija según el producto"' : ''} aria-label="Categoría de ${esc(i.nombre)}">${opcionesCategoria(i.cat)}</select></span></td>
       <td class="n"><span class="t-qty"><input class="num" type="number" min="0" step="any" inputmode="decimal" id="q-${i.id}" data-act="cantidad" value="${i.cantidad}" aria-label="Cantidad de ${esc(i.nombre)}"><select id="u-${i.id}" data-act="unidad" aria-label="Unidad de ${esc(i.nombre)}">${UNIDADES.map((u) => `<option ${u === i.unidad ? 'selected' : ''}>${u}</option>`).join('')}</select></span></td>
       <td class="n"><span class="t-precio"><span aria-hidden="true">$</span><input class="num" type="number" min="0" step="any" inputmode="numeric" id="p-${i.id}" data-act="precio" value="${i.precio ?? ''}" placeholder="—" aria-label="Precio total de ${esc(i.nombre)} en pesos"></span><span class="item-unit num" data-unitario>${textoUnitario(i)}</span></td>
       <td><span class="item-acc"><button class="icon-btn" type="button" data-act="editar" aria-label="Editar ${esc(i.nombre)}" title="Editar ítem">${icon('edit')}</button><button class="icon-btn" type="button" data-act="mover" aria-label="Mover ${esc(i.nombre)} a otra lista" title="Mover a otra lista">${icon('mover')}</button><button class="icon-btn quitar" type="button" data-act="quitar" aria-label="Quitar ${esc(i.nombre)} de la lista">${icon('trash')}</button></span></td>
@@ -3875,7 +3936,7 @@ function htmlItems(visibles) {
     const nota = i.eleccion ? `<span class="item-nota">Elegido: ${esc(i.eleccion.producto)} en ${esc(cadenaNombre(i.eleccion.cadena))}</span>` : '';
     return `<li class="item ${i.comprado ? 'comprado' : ''} ${ui.recien === i.id ? 'entra' : ''} ${ui.tachar === i.id ? 'tacha' : ''}" data-id="${i.id}">
       <button class="check" type="button" role="checkbox" aria-checked="${i.comprado}" data-act="toggle" aria-label="${i.comprado ? 'Marcar como pendiente' : 'Marcar como comprado'}: ${esc(i.nombre)}"><span>${icon('check')}</span></button>
-      <div class="item-main"><span class="item-nombre">${esc(i.nombre)}</span>${detalleItem(i)}${nota}<div class="item-meta"><label class="sr-only" for="c-${i.id}">Categoría de ${esc(i.nombre)}</label><select class="cat-sel" id="c-${i.id}" data-act="categoria">${opcionesCategoria(i.cat)}</select><label class="item-precio"><span aria-hidden="true">$</span><input class="num" type="number" min="0" step="any" inputmode="numeric" id="p-${i.id}" data-act="precio" value="${i.precio ?? ''}" placeholder="Precio" aria-label="Precio total de ${esc(i.nombre)} en pesos"></label><span class="item-unit num" data-unitario>${textoUnitario(i)}</span></div></div>
+      <div class="item-main"><span class="item-nombre">${esc(i.nombre)}</span>${detalleItem(i)}${nota}<div class="item-meta"><label class="sr-only" for="c-${i.id}">Categoría de ${esc(i.nombre)}</label><select class="cat-sel" id="c-${i.id}" data-act="categoria" ${fijaEnLista(i.nombre) ? 'disabled title="Categoría fija según el producto"' : ''}>${opcionesCategoria(i.cat)}</select><label class="item-precio"><span aria-hidden="true">$</span><input class="num" type="number" min="0" step="any" inputmode="numeric" id="p-${i.id}" data-act="precio" value="${i.precio ?? ''}" placeholder="Precio" aria-label="Precio total de ${esc(i.nombre)} en pesos"></label><span class="item-unit num" data-unitario>${textoUnitario(i)}</span></div></div>
       <div class="item-qty">
         <button class="icon-btn" type="button" data-act="dec" aria-label="Disminuir cantidad de ${esc(i.nombre)}">${icon('minus')}</button>
         <input class="num" type="number" min="0" step="any" inputmode="decimal" id="q-${i.id}" data-act="cantidad" value="${i.cantidad}" aria-label="Cantidad de ${esc(i.nombre)}">
@@ -4232,10 +4293,16 @@ function abrirEditar(item, boton) {
   $('#ed-unidad').innerHTML = UNIDADES.map((u) => `<option ${u === item.unidad ? 'selected' : ''}>${u}</option>`).join('');
   const cats = ordenCategorias(); if (!cats.some((c) => c.id === categoria(item.cat).id)) cats.unshift(categoria(item.cat));
   $('#ed-cat').innerHTML = cats.map((c) => `<option value="${c.id}" ${c.id === categoria(item.cat).id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('');
+  pintarCatEdicion();
   $('#ed-precio').value = item.precio > 0 ? item.precio : ''; $('#ed-marca').value = item.marca || ''; $('#ed-nota').value = item.nota || '';
   $('#ed-error').hidden = true; contarNota();
   const d = $('#dlg-editar'); abrirDlg(d); saltarDesde(d, boton);
   setTimeout(() => $('#ed-nombre').focus(), 60);
+}
+function pintarCatEdicion() {
+  const fija = fijaEnLista($('#ed-nombre').value); const sel = $('#ed-cat');
+  sel.disabled = !!fija; $('#ed-cat-nota').hidden = !fija;
+  if (fija) sel.value = fija;
 }
 const contarNota = () => { $('#ed-cuenta').textContent = `${$('#ed-nota').value.length} / 200`; };
 function cerrarEditar(rapido) { const d = $('#dlg-editar'); if (!d.open) return; if (rapido) cerrarDlg(d); else volverAlBoton(d, edi.boton, () => cerrarDlg(d)); }
@@ -4252,7 +4319,8 @@ function guardarEdicion(ev) {
   if (cambioNombre && lista.items.some((x) => x.id !== item.id && x.key === nuevaKey)) { errorEditar(`Ya tienes «${buscarCatalogo(nombre)?.nombre || nombre}» en esta lista. Cambia el nombre o suma las cantidades en ese ítem.`, '#ed-nombre'); return; }
   if (cambioNombre && nuevaKey !== item.key && item.precioAuto?.mem && !edi.precioTocado) { $('#ed-precio').value = ''; delete item.precio; delete item.precioAuto; }
   if (cambioNombre) { item.nombre = buscarCatalogo(nombre)?.nombre || nombre; item.key = nuevaKey; delete item.eleccion; }
-  item.cantidad = cant; item.unidad = $('#ed-unidad').value; item.cat = $('#ed-cat').value;
+  item.cantidad = cant; item.unidad = $('#ed-unidad').value;
+  const catAntes = item.cat; item.cat = $('#ed-cat').value; if (item.cat !== catAntes) recordarCategoria(item);
   if (edi.precioTocado) {
     const pr = Number($('#ed-precio').value);
     delete item.precioEst; delete item.precioAuto;
@@ -5594,10 +5662,10 @@ function iniciar() {
     if (el.dataset.act === 'categoria') {
       if (el.value === '__nueva') {
         el.value = categoria(item.cat).id;
-        crearCategoria((id) => { item.cat = id; guardar(); renderTodo(); });
+        crearCategoria((id) => { item.cat = id; recordarCategoria(item); guardar(); renderTodo(); });
         return;
       }
-      item.cat = el.value; guardar(); renderLista();
+      item.cat = el.value; recordarCategoria(item); guardar(); renderLista();
       anunciar(`${item.nombre} pasó a ${categoria(item.cat).nombre}.`);
       return;
     }
@@ -5731,6 +5799,7 @@ function iniciar() {
   $('#sw-comprar').addEventListener('click', alternarModoComprar);
   $('#ed-form').addEventListener('submit', guardarEdicion);
   $('#ed-nota').addEventListener('input', contarNota);
+  $('#ed-nombre').addEventListener('input', pintarCatEdicion);
   $('#ed-precio').addEventListener('input', () => { edi.precioTocado = true; });
   ['#ed-cantidad', '#ed-unidad'].forEach((sel) => $(sel).addEventListener('input', () => {
     const item = listaActiva().items.find((i) => i.id === edi.itemId); if (!item?.precioAuto || edi.precioTocado) return;
