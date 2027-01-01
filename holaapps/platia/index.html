@@ -165,6 +165,16 @@ h2 { font-family: var(--font-display); font-weight: 400; font-size: 20px; line-h
 .fig .lbl { font-weight: 600; font-size: 14px; line-height: 20px; }
 .fig .val { font-weight: 700; font-size: 28px; line-height: 36px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .fig .sub { font-size: 14px; line-height: 22px; }
+.xbtn { background: none; border: 0; padding: 4px 0; min-height: 32px; font-weight: 600; font-size: 14px; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.xbtn[aria-expanded="true"] { font-weight: 800; text-decoration-thickness: 3px; }
+.xbox { border: 2px solid var(--control-border); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); align-items: start; text-align: left; font-size: 14px; line-height: 22px; font-weight: 400; }
+.xbox p { margin: 0; }
+.xbox .xformula, .xbox .xnote { grid-column: 1 / -1; }
+.xformula { font-weight: 700; }
+.xcat, .xlist li { display: flex; justify-content: space-between; gap: var(--space-3); }
+.xbox .xcat { margin-top: var(--space-2); font-weight: 600; }
+.xlist { list-style: none; margin: 0; padding: 0 0 0 var(--space-4); color: var(--ink-muted); }
+.xrow .xbox { position: sticky; left: 8px; max-width: min(640px, calc(100vw - 64px)); }
 .neg { color: var(--warn); }
 .fig.real .neg { color: inherit; text-decoration: underline; }
 .bars { display: grid; gap: var(--space-3); }
@@ -878,6 +888,43 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
   }
   function cls(v) { return v < 0 ? " neg" : ""; }
 
+  /* De dónde sale cada cifra */
+  var XLBL = { ie: "Ingresos esperados", ir: "Ingresos recibidos", ge: "Gastos programados", gr: "Gastos pagados", be: "Balance esperado", br: "Balance real", dif: "Diferencia" };
+  var xopen = {};
+  function monthFigs(k) {
+    var l = items.filter(function (x) { return x.mes === k && !x.pospuesto; });
+    var si = sums(l.filter(isIng)), sg = sums(l.filter(function (x) { return !isIng(x); }));
+    return { list: l, ie: si.prog, ir: si.pag, ge: sg.prog, gr: sg.pag, be: si.prog - sg.prog, br: si.pag - sg.pag, dif: si.pag - sg.pag - si.prog + sg.prog };
+  }
+  function partHTML(f, m) {
+    var ing = m.charAt(0) === "i", real = m.charAt(1) === "r";
+    var all = f.list.filter(function (x) { return isIng(x) === ing; });
+    var use = real ? all.filter(function (x) { return x.pagado; }) : all;
+    function val(x) { return (real ? x.valorPagado : x.valor) || 0; }
+    var groups = {}, order = [];
+    use.slice().sort(byOrder).forEach(function (x) { var c = catOf(x); if (!groups[c.id]) { groups[c.id] = { c: c, l: [] }; order.push(c.id); } groups[c.id].l.push(x); });
+    order.sort(function (a, b) { return byOrder(groups[a].c, groups[b].c); });
+    var rule = real ? "Suma del valor " + (ing ? "recibido" : "pagado") + " de los items marcados como " + (ing ? "recibidos" : "pagados") + "." : "Suma del valor programado de los " + (ing ? "ingresos" : "gastos") + " del mes.";
+    var h = '<div class="xpart"><p><strong>' + XLBL[m] + ": " + money(f[m]) + "</strong><br>" + rule + " " + use.length + (use.length === 1 ? " item." : " items.") + (real && all.length > use.length ? " Sin marcar y sin sumar: " + (all.length - use.length) + "." : "") + "</p>";
+    order.forEach(function (id) {
+      var g = groups[id];
+      h += '<p class="xcat"><span>' + tag(g.c) + '</span><b class="num">' + money(g.l.reduce(function (a, x) { return a + val(x); }, 0)) + '</b></p><ul class="xlist">' + g.l.map(function (x) { return "<li><span>" + esc(x.nombre) + '</span><span class="num">' + money(val(x)) + "</span></li>"; }).join("") + "</ul>";
+    });
+    return h + "</div>";
+  }
+  function explainHTML(k, m) {
+    var f = monthFigs(k), parts, formula;
+    if (m === "be") { parts = ["ie", "ge"]; formula = "Ingresos esperados " + money(f.ie) + " - Gastos programados " + money(f.ge) + " = " + money(f.be); }
+    else if (m === "br") { parts = ["ir", "gr"]; formula = "Ingresos recibidos " + money(f.ir) + " - Gastos pagados " + money(f.gr) + " = " + money(f.br); }
+    else if (m === "dif") { parts = []; formula = "Balance real " + money(f.br) + " - Balance esperado " + money(f.be) + " = " + money(f.dif); }
+    else { parts = [m]; formula = ""; }
+    var posp = items.filter(function (x) { return x.mes === k && x.pospuesto; }).length;
+    return '<div class="xbox" id="x-panel" role="region" aria-label="De dónde sale: ' + XLBL[m] + " de " + monthLabel(k) + '">' + (formula ? '<p class="xformula num">' + formula + "</p>" : "") + parts.map(function (p) { return partHTML(f, p); }).join("") + (posp ? '<p class="xnote">Los items pospuestos no se suman (' + posp + " en " + monthLabel(k) + ").</p>" : "") + "</div>";
+  }
+  function xbtn(scope, k, m, label, aria) {
+    var key = k + ":" + m, on = xopen[scope] === key;
+    return '<button type="button" class="xbtn num" id="x-' + scope + "-" + k + "-" + m + '" data-act="explain" data-scope="' + scope + '" data-x="' + key + '" aria-expanded="' + on + '"' + (aria ? ' aria-label="' + aria + '"' : "") + ">" + label + "</button>";
+  }
   function balanceHTML(list) {
     var si = sums(list.filter(isIng)), sg = sums(list.filter(function (x) { return !isIng(x); }));
     var balE = si.prog - sg.prog, balR = si.pag - sg.pag, dif = balR - balE;
@@ -889,9 +936,10 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
       '<div class="bal-body" id="gb-balance"' + (closed ? " hidden" : "") + ">" +
       '<p class="bal-note">Esperado es lo que entra menos lo que tienes programado. Real es lo que ya recibiste menos lo que ya pagaste.</p>' +
       '<div class="figs">' +
-      '<div class="fig"><div class="lbl">Balance esperado</div><div class="val num' + cls(balE) + '">' + money(balE) + '</div><div class="sub num">' + money(si.prog) + " - " + money(sg.prog) + "</div></div>" +
-      '<div class="fig real"><div class="lbl">Balance real</div><div class="val num' + cls(balR) + '">' + money(balR) + '</div><div class="sub num">' + money(si.pag) + " - " + money(sg.pag) + "</div></div>" +
-      '<div class="fig"><div class="lbl">Diferencia (real - esperado)</div><div class="val num' + cls(dif) + '">' + (dif > 0 ? "+" : "") + money(dif) + '</div><div class="sub">' + (dif >= 0 ? "Vas por encima de lo esperado" : "Vas por debajo de lo esperado") + "</div></div></div>" +
+      '<div class="fig"><div class="lbl">Balance esperado</div><div class="val num' + cls(balE) + '">' + money(balE) + '</div><div class="sub num">' + money(si.prog) + " - " + money(sg.prog) + "</div>" + xbtn("bal", sel, "be", "¿De dónde sale?") + "</div>" +
+      '<div class="fig real"><div class="lbl">Balance real</div><div class="val num' + cls(balR) + '">' + money(balR) + '</div><div class="sub num">' + money(si.pag) + " - " + money(sg.pag) + "</div>" + xbtn("bal", sel, "br", "¿De dónde sale?") + "</div>" +
+      '<div class="fig"><div class="lbl">Diferencia (real - esperado)</div><div class="val num' + cls(dif) + '">' + (dif > 0 ? "+" : "") + money(dif) + '</div><div class="sub">' + (dif >= 0 ? "Vas por encima de lo esperado" : "Vas por debajo de lo esperado") + "</div>" + xbtn("bal", sel, "dif", "¿De dónde sale?") + "</div></div>" +
+      (xopen.bal && xopen.bal.indexOf(sel + ":") === 0 ? explainHTML(sel, xopen.bal.split(":")[1]) : "") +
       '<div class="bars" role="img" aria-label="Comparación de ingresos y gastos, esperado contra real">' +
       barRow("Ingresos esperados", si.prog, pct(si.prog), true) + barRow("Ingresos recibidos", si.pag, pct(si.pag), false) +
       barRow("Gastos programados", sg.prog, pct(sg.prog), true) + barRow("Gastos pagados", sg.pag, pct(sg.pag), false) +
@@ -1123,12 +1171,14 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
     });
     svg += "</svg>";
     var rows = data.slice().reverse().map(function (d) {
-      var dif = d.br - d.be;
-      return '<tr class="' + (d.k === sel ? "cur" : "") + '"><td><strong>' + monthLabel(d.k) + '</strong></td><td class="num r">' + money(d.ie) + '</td><td class="num r">' + money(d.ir) + '</td><td class="num r">' + money(d.ge) + '</td><td class="num r">' + money(d.gr) + '</td><td class="num r' + cls(d.be) + '">' + money(d.be) + '</td><td class="num r' + cls(d.br) + '">' + money(d.br) + '</td><td class="num r' + cls(dif) + '">' + (dif > 0 ? "+" : "") + money(dif) + '</td><td><button class="btn small" data-act="gomonth" data-m="' + d.k + '">Ver</button></td></tr>';
+      var dif = d.br - d.be, open = xopen.cmp && xopen.cmp.indexOf(d.k + ":") === 0 ? xopen.cmp.split(":")[1] : null;
+      function cell(m, v, extra, sign) { return '<td class="num r' + extra + '">' + xbtn("cmp", d.k, m, sign + money(v), XLBL[m] + " de " + monthLabel(d.k) + ": " + sign + money(v) + ". Ver de dónde sale") + "</td>"; }
+      return '<tr class="' + (d.k === sel ? "cur" : "") + '"><td><strong>' + monthLabel(d.k) + "</strong></td>" + cell("ie", d.ie, "", "") + cell("ir", d.ir, "", "") + cell("ge", d.ge, "", "") + cell("gr", d.gr, "", "") + cell("be", d.be, cls(d.be), "") + cell("br", d.br, cls(d.br), "") + cell("dif", dif, cls(dif), dif > 0 ? "+" : "") + '<td><button class="btn small" data-act="gomonth" data-m="' + d.k + '">Ver</button></td></tr>' +
+        (open ? '<tr class="xrow"><td colspan="9">' + explainHTML(d.k, open) + "</td></tr>" : "");
     }).join("");
     return '<section class="card" aria-labelledby="t-cmp"><div class="group-head"><h2 id="t-cmp">Balance por mes</h2><div class="group-stats"><span>Últimos ' + n + (n === 1 ? " mes" : " meses") + "</span></div></div>" +
       '<div class="chart-wrap">' + svg + '<div class="legend" style="margin-top:8px"><span><i class="l-exp"></i>Balance esperado</span><span><i class="l-real"></i>Balance real</span></div></div></section>' +
-      '<section class="card" aria-labelledby="t-cmpt"><div class="group-head"><h2 id="t-cmpt">Cifras por mes</h2></div><div class="tablewrap"><table class="t" style="min-width:860px"><thead><tr><th>Mes</th><th class="r">Ingresos esperados</th><th class="r">Ingresos recibidos</th><th class="r">Gastos programados</th><th class="r">Gastos pagados</th><th class="r">Balance esperado</th><th class="r">Balance real</th><th class="r">Diferencia</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div></section>";
+      '<section class="card" aria-labelledby="t-cmpt"><div class="group-head"><h2 id="t-cmpt">Cifras por mes</h2><div class="group-stats"><span>Toca una cifra para ver de dónde sale</span></div></div><div class="tablewrap"><table class="t" style="min-width:860px"><thead><tr><th>Mes</th><th class="r">Ingresos esperados</th><th class="r">Ingresos recibidos</th><th class="r">Gastos programados</th><th class="r">Gastos pagados</th><th class="r">Balance esperado</th><th class="r">Balance real</th><th class="r">Diferencia</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div></section>";
   }
 
   function viewBarHTML() {
@@ -1439,6 +1489,7 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
     else if (a === "view") { view = t.getAttribute("data-v"); menuOpen = false; store("pp-vista", view); render(); var vb = document.getElementById("vistas-btn"); if (vb) vb.focus(); }
     else if (a === "menu") { menuOpen = !menuOpen; render(); if (menuOpen) { var cv = document.getElementById("tab-" + view); if (cv) cv.focus(); } }
     else if (a === "collapse") { var g = t.getAttribute("data-g"); if (collapsed[g]) delete collapsed[g]; else collapsed[g] = true; store("pp-colapsadas", JSON.stringify(collapsed)); render(); }
+    else if (a === "explain") { var xs = t.getAttribute("data-scope"), xk = t.getAttribute("data-x"), xid = t.id; if (xopen[xs] === xk) delete xopen[xs]; else xopen[xs] = xk; render(); var xb = document.getElementById(xid); if (xb) { try { xb.focus({ preventScroll: true }); } catch (x) { /* ignorar */ } } }
     else if (a === "collapseall") setCollapsed(true);
     else if (a === "expandall") setCollapsed(false);
     else if (a === "day") { calDay = +t.getAttribute("data-d"); render(); }
@@ -1469,6 +1520,18 @@ body.dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; 
     else if (a === "cat-del") deleteCat();
     else if (a === "cat-up") moveCat(t.getAttribute("data-id"), -1);
     else if (a === "cat-down") moveCat(t.getAttribute("data-id"), 1);
+  });
+  /* puntos de miles mientras se escribe, conservando la posición del cursor */
+  document.addEventListener("input", function (e) {
+    var t = e.target; if (!t.getAttribute || t.getAttribute("inputmode") !== "numeric") return;
+    var raw = t.value, pos = t.selectionStart, before = raw.slice(0, pos).replace(/[^\d]/g, "").length;
+    var digits = raw.replace(/[^\d]/g, ""), clean = digits.replace(/^0+(?=\d)/, "");
+    before = Math.max(0, before - (digits.length - clean.length));
+    var out = clean.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    if (out === raw) return;
+    t.value = out;
+    var i = 0, n = 0; while (i < out.length && n < before) { if (out.charAt(i) !== ".") n++; i++; }
+    try { t.setSelectionRange(i, i); } catch (x) { /* ignorar */ }
   });
   document.addEventListener("change", function (e) {
     var t = e.target;
