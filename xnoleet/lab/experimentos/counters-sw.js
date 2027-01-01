@@ -1,7 +1,7 @@
 /* Service worker del Mapa de Counters: permite instalarlo como app y abrirlo sin conexión. */
-var PRE='counters-', V=PRE+'v1';
+var PRE='counters-', V=PRE+'v2';
 var FUENTES='https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,600;1,700;1,800&family=Barlow:wght@400;500;600&display=swap';
-var SHELL=['mapa-counters.html','counters.webmanifest','counters-192.png','counters-512.png','/pwa.js','https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
+var SHELL=['mapa-counters.html','counters.webmanifest','counters-heroes.js','counters-192.png','counters-512.png','/pwa.js','https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(V).then(function(c){
     var fuentes=fetch(FUENTES).then(function(r){

@@ -2,7 +2,7 @@
  "id": "mapa-counters.html",
  "name": "Mapa de Counters | x-periment-41",
  "short_name": "Counters",
- "description": "Counters y sinergias entre los héroes de Overwatch 2 en un grafo 3D.",
+ "description": "Librería de héroes, counters y sinergias de Overwatch.",
  "lang": "es-CO",
  "start_url": "mapa-counters.html",
  "scope": "mapa-counters.html",
