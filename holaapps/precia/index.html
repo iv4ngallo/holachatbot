@@ -2871,10 +2871,47 @@ function normalizar(d) {
     if (d.catsBaseV < 3) { CATEGORIAS_COMPRAS.forEach((b) => { if (!d.cats.some((c) => c.id === b.id)) d.cats.push({ ...b, base: true }); }); d.catsBaseV = 3; }
     if (d.vista !== 'tabla') d.vista = 'tarjetas';
     d.listas.forEach((l) => l.items.forEach((i) => { if (!i.cat) i.cat = [...CATALOGO, ...CATALOGO_COMPRAS].find((c) => c.key === i.key)?.cat || 'otros'; }));
+    if (!d.precios) sembrarPrecios(d);
+    completarPrecios(d);
     return d;
   } catch { almacenamientoOk = false; return null; }
 }
+/* =========================================================
+   PRECIO POR PRODUCTO (de toda la cuenta, sin importar la lista)
+   estado.precios[key][dim] = { u: precio vigente por unidad base (g, ml o und) o null, h: [[fecha, u]] }
+   item.precioAuto guarda el precio por unidad base con el que se completó el ítem.
+   ========================================================= */
+const HIST_MAX = 60;
+function anotarPrecio(d, key, valor, cantidad, unidad, en) {
+  const b = aBase(cantidad, unidad); if (!(valor > 0) || !(b.val > 0)) return;
+  const u = Math.round((valor / b.val) * 1e6) / 1e6;
+  const r = ((d.precios[key] ||= {})[b.dim] ||= { u: null, h: [] });
+  const ult = r.h[r.h.length - 1];
+  if (!ult || Math.round(ult[1] * b.val) !== Math.round(valor)) { r.h.push([en || new Date().toISOString(), u]); r.h.splice(0, r.h.length - HIST_MAX); }
+  r.u = r.h[r.h.length - 1][1];
+}
+const registrarPrecio = (item) => anotarPrecio(estado, item.key, item.precio, item.cantidad, item.unidad);
+// Quitar el precio de un ítem deja de sugerirlo, pero conserva el histórico.
+function olvidarPrecio(item) { const r = estado.precios[item.key]?.[aBase(item.cantidad, item.unidad).dim]; if (r) r.u = null; }
+// Completa los ítems sin precio de las listas abiertas y ajusta los completados cuando cambia la cantidad.
+function completarPrecios(d) {
+  d.listas.forEach((l) => { if (l.cerrada) return; l.items.forEach((i) => {
+    const b = aBase(i.cantidad, i.unidad);
+    if (i.precio > 0 && !i.precioAuto) return;
+    if (i.precioAuto && i.precioAuto.dim !== b.dim) { delete i.precio; delete i.precioAuto; }
+    const u = i.precioAuto?.u || d.precios[i.key]?.[b.dim]?.u;
+    const v = Math.round((u || 0) * b.val);
+    if (v > 0) { i.precio = v; i.precioAuto = { u, dim: b.dim }; }
+  }); });
+}
+// Primera vez: arma el histórico con los precios ya escritos, del mes más antiguo al más reciente.
+function sembrarPrecios(d) {
+  d.precios = {};
+  [...d.listas].filter((l) => !l.ejemplo).sort((a, b) => String(a.mes).localeCompare(String(b.mes)))
+    .forEach((l) => [...l.items].reverse().forEach((i) => anotarPrecio(d, i.key, i.precio, i.cantidad, i.unidad, `${l.mes}-01`)));
+}
 function guardar() {
+  completarPrecios(estado);
   try { localStorage.setItem(CLAVE, JSON.stringify(estado)); almacenamientoOk = true; }
   catch { almacenamientoOk = false; }
   $('#aviso-local').hidden = almacenamientoOk;
@@ -2891,6 +2928,7 @@ function estadoInicial() {
     catsBaseV: 3,
     colapsadas: [],
     vista: 'tarjetas',
+    precios: {},
   };
 }
 
@@ -3412,6 +3450,7 @@ function revelarItem(id, intentos = 0) {
 function agregar(lista, datos) {
   const item = { id: uid(), comprado: false, ...datos };
   lista.items.unshift(item); lista.ejemplo = false;
+  if (datos.precio) registrarPrecio(item);
   ui.recien = item.id; ui.dup = null;
   prepararRevelar(item.cat);
   cerrarAgregar(); limpiarFormulario(); guardar(); renderTodo(); revelarItem(item.id);
@@ -3421,7 +3460,7 @@ function sumarDuplicado() {
   const { existente, cantidad, unidad, extra } = ui.dup;
   const a = aBase(existente.cantidad, existente.unidad); const b = aBase(cantidad, unidad);
   existente.cantidad = redondeo(desdeBase(a.val + b.val, existente.unidad));
-  if (extra?.precio) existente.precio = (existente.precio || 0) + extra.precio;
+  if (extra?.precio) { existente.precio = (existente.precio || 0) + extra.precio; delete existente.precioAuto; anotarPrecio(estado, existente.key, extra.precio, cantidad, unidad); }
   existente.comprado = false; ui.recien = existente.id; ui.dup = null;
   prepararRevelar(existente.cat);
   cerrarAgregar(); limpiarFormulario(); guardar(); renderTodo(); revelarItem(existente.id);
@@ -4171,10 +4210,11 @@ function guardarEdicion(ev) {
   const cambioNombre = nombre !== item.nombre;
   const nuevaKey = cambioNombre ? claveDe(nombre) : item.key;
   if (cambioNombre && lista.items.some((x) => x.id !== item.id && x.key === nuevaKey)) { errorEditar(`Ya tienes «${buscarCatalogo(nombre)?.nombre || nombre}» en esta lista. Cambia el nombre o suma las cantidades en ese ítem.`, '#ed-nombre'); return; }
+  if (cambioNombre && nuevaKey !== item.key && item.precioAuto) { if (Number($('#ed-precio').value) === item.precio) $('#ed-precio').value = ''; delete item.precio; delete item.precioAuto; }
   if (cambioNombre) { item.nombre = buscarCatalogo(nombre)?.nombre || nombre; item.key = nuevaKey; delete item.eleccion; }
   item.cantidad = cant; item.unidad = $('#ed-unidad').value; item.cat = $('#ed-cat').value;
   const pr = Number($('#ed-precio').value); const precioAntes = item.precio; if (pr > 0) item.precio = Math.round(pr); else delete item.precio;
-  if (item.precio !== precioAntes) delete item.precioEst;
+  if (item.precio !== precioAntes) { delete item.precioEst; delete item.precioAuto; if (item.precio > 0) registrarPrecio(item); else olvidarPrecio(item); }
   const marca = $('#ed-marca').value.trim(); if (marca) item.marca = marca; else delete item.marca;
   const nota = $('#ed-nota').value.trim(); if (nota) item.nota = nota; else delete item.nota;
   estado.colapsadas = estado.colapsadas.filter((c) => c !== categoria(item.cat).id);
@@ -4220,7 +4260,7 @@ function moverItem(destinoId) {
     const a = aBase(dup.cantidad, dup.unidad), b = aBase(item.cantidad, item.unidad);
     if (a.dim === b.dim) {
       dup.cantidad = redondeo(desdeBase(a.val + b.val, dup.unidad));
-      if (item.precio > 0) dup.precio = (dup.precio || 0) + item.precio;
+      if (item.precio > 0) { dup.precio = (dup.precio || 0) + item.precio; delete dup.precioAuto; }
       dup.comprado = dup.comprado && item.comprado; ui.recien = dup.id;
       msg = `${item.nombre} se sumó a lo que ya tenías en «${destino.nombre}».`;
     } else {
@@ -4530,12 +4570,12 @@ function aplicarPrecios() {
   prc.filas.filter((f) => f.sel && f.sugerido > 0).forEach((f) => {
     const it = lista.items.find((i) => i.id === f.id); if (!it) return;
     if (it.precio > 0) reemplazados++; else nuevos++;
-    it.precio = Math.round(f.sugerido); it.precioEst = { c: f.mejor.cadena, f: f.mejor.fecha };
+    it.precio = Math.round(f.sugerido); it.precioEst = { c: f.mejor.cadena, f: f.mejor.fecha }; delete it.precioAuto; registrarPrecio(it);
   });
   prc.filas.filter((f) => !f.sugerido && f.manual > 0).forEach((f) => {
     const it = lista.items.find((i) => i.id === f.id); if (!it) return;
     if (it.precio > 0) reemplazados++; else nuevos++;
-    it.precio = Math.round(f.manual); delete it.precioEst;
+    it.precio = Math.round(f.manual); delete it.precioEst; delete it.precioAuto; registrarPrecio(it);
   });
   if (!nuevos && !reemplazados) return;
   guardar(); renderTodo(); cerrarPrecios();
@@ -4751,8 +4791,9 @@ function confirmarFactura() {
   asegurarCategoriasBase(t);
   [...sel].reverse().forEach((it) => {
     const key = claveFac(it.nombre, t); const cat = catFac(it, t);
+    if (it.precio) anotarPrecio(estado, key, it.precio, it.cantidad, it.unidad);
     const ex = lista.items.find((x) => x.key === key && x.unidad === it.unidad);
-    if (ex) { ex.cantidad = redondeo(ex.cantidad + it.cantidad); if (it.precio) ex.precio = (ex.precio || 0) + it.precio; if (fac.comprados) ex.comprado = true; }
+    if (ex) { ex.cantidad = redondeo(ex.cantidad + it.cantidad); if (it.precio) { ex.precio = (ex.precio || 0) + it.precio; delete ex.precioAuto; } if (fac.comprados) ex.comprado = true; }
     else { const n = { id: uid(), key, nombre: nombreFac(it.nombre, t), cantidad: it.cantidad, unidad: it.unidad, cat, comprado: !!fac.comprados }; if (it.precio) n.precio = it.precio; lista.items.unshift(n); }
   });
   lista.ejemplo = false;
@@ -5408,7 +5449,8 @@ function iniciar() {
     }
     if (el.dataset.act === 'precio') {
       const v = Number(el.value);
-      if (el.value === '' || !(v > 0)) { delete item.precio; el.value = ''; } else { item.precio = Math.round(v); el.value = item.precio; }
+      delete item.precioAuto;
+      if (el.value === '' || !(v > 0)) { delete item.precio; el.value = ''; olvidarPrecio(item); } else { item.precio = Math.round(v); el.value = item.precio; registrarPrecio(item); }
       if (item.precioEst) { delete item.precioEst; el.closest('[data-id]')?.querySelector('.item-est')?.remove(); }
       guardar(); renderTotalPrecios(); renderTotalBarra(); anunciar(item.precio ? `Precio de ${item.nombre}: ${cop(item.precio)}.` : `Precio de ${item.nombre} quitado.`);
       return;
@@ -5419,6 +5461,7 @@ function iniciar() {
       item.cantidad = redondeo(v);
     } else if (el.dataset.act === 'unidad') { item.unidad = el.value; }
     guardar(); renderComparadorSeleccion();
+    const campo = el.closest('[data-id]')?.querySelector('[data-act="precio"]'); if (campo) { campo.value = item.precio ?? ''; renderTotalPrecios(); renderTotalBarra(); }
     if (ui.cmp.fase === 'listo') renderResultado();
   });
 
