@@ -3093,7 +3093,7 @@ function nubeDetener() {
 }
 // Cambia a los datos del usuario (o a un estado vacío al cerrar sesión). Nunca se mezclan datos de dos cuentas.
 function usarUsuario(id) {
-  nubeDetener();
+  nubeDetener(); nube.uid = null;
   CLAVE = 'precia.listas.v1.' + (id || 'invitado');
   const local = id ? cargar() : null;
   estado = local || estadoInicial();
@@ -3108,7 +3108,7 @@ async function nubeIniciar(sb, id) {
       delete: async () => { const r = await tabla().delete().eq('user_id', id).eq('doc_id', doc); if (r.error) throw r.error; },
     }),
   };
-  nube.sb = sb; nube.col = col;
+  nube.sb = sb; nube.col = col; nube.uid = id; pintarBtnPrecios();
   const leer = async () => {
     const r = await tabla().select('doc_id,data').eq('user_id', id);
     if (r.error) throw r.error;
@@ -3619,6 +3619,37 @@ function renderTodo() {
 // Comparación de precios y «Obtener precios»: bloqueadas por ahora (dependen de servicios que aún no están conectados).
 // Para habilitarlas de nuevo, cambia esta constante a false.
 const PRECIOS_BLOQUEADOS = true;
+// «Obtener precios» ya funciona para el dueño de la cuenta: lee lo guardado en Supabase y puede pedir una consulta nueva.
+const DUENO_PRECIOS = '1f99a8e6-a960-41c2-9bef-413091a33aa2';
+const puedeObtener = () => !!nube.sb && nube.uid === DUENO_PRECIOS && !esCompras();
+function pintarBtnPrecios() {
+  const b = $('#btn-precios'); const cerrada = !!listaActiva()?.cerrada;
+  b.disabled = !puedeObtener() || cerrada;
+  b.title = !puedeObtener() ? 'Próximamente' : cerrada ? 'Abre la lista para obtener precios' : 'Muestra los precios guardados de Jumbo para esta lista';
+}
+async function cargarPreciosNube() {
+  const r = await nube.sb.from('precia_ofertas').select('*').eq('cadena_id', 'jumbo').eq('estado', 'ok');
+  if (r.error) throw r.error;
+  precios.ofertas = new Map(r.data.map((o) => [`${o.producto_key}__${o.cadena_id}`, {
+    estado: o.estado, precio: o.precio, productoEncontrado: o.producto_encontrado, presentacionTamano: o.presentacion_tamano,
+    presentacionUnidad: o.presentacion_unidad, url: o.url, consultadoEn: o.consultado_en }]));
+  // Una sola cadena guarda varias opciones por producto: queda la de menor valor por unidad.
+  r.data.forEach((o) => {
+    const k = `${o.producto_key}__${o.cadena_id}`; const act = precios.ofertas.get(k);
+    if (o.presentacion_tamano > 0 && !(act.presentacionTamano > 0 && act.precio / act.presentacionTamano <= o.precio / o.presentacion_tamano)) {
+      precios.ofertas.set(k, { estado: o.estado, precio: o.precio, productoEncontrado: o.producto_encontrado, presentacionTamano: o.presentacion_tamano, presentacionUnidad: o.presentacion_unidad, url: o.url, consultadoEn: o.consultado_en });
+    }
+  });
+}
+async function pedirConsulta(boton) {
+  boton.disabled = true; prc.aviso = 'Enviando la solicitud…'; renderPrecios();
+  try {
+    const r = await nube.sb.functions.invoke('precia-precios', { method: 'POST' });
+    if (r.error) { const c = await r.error.context?.json?.().catch(() => null); prc.aviso = c?.mensaje || 'No pude iniciar la consulta. Inténtalo más tarde.'; }
+    else prc.aviso = r.data.mensaje;
+  } catch (e) { prc.aviso = 'No pude iniciar la consulta. Revisa tu conexión.'; }
+  if ($('#dlg-precios').open) { renderPrecios(); $('#pr-actualizar')?.focus(); }
+}
 // «Escanear factura»: bloqueado por ahora. Para habilitarlo, cambia esta constante a false.
 const FACTURA_BLOQUEADA = true;
 // Premium (simulado): desbloquea el comparador al activar un plan, salvo que PRECIOS_BLOQUEADOS esté activo.
@@ -3785,7 +3816,7 @@ function renderLista() {
   $('#seccion-lista').classList.toggle('lista-cerrada', !!lista.cerrada);
   $('#form-agregar').hidden = !!lista.cerrada; $('#bloque-agregar').hidden = !!lista.cerrada;
   $('#btn-renombrar').disabled = !!lista.cerrada;
-  $('#btn-precios').disabled = PRECIOS_BLOQUEADOS || !!lista.cerrada; $('#btn-precios').title = PRECIOS_BLOQUEADOS ? 'Próximamente' : lista.cerrada ? 'Abre la lista para obtener precios' : 'Propone el precio más bajo encontrado en internet para cada ítem de esta lista';
+  pintarBtnPrecios();
   $('#btn-renombrar').title = lista.cerrada ? 'Abre la lista para editarla' : '';
   renderBanner(lista);
   const total = lista.items.length; const comprados = lista.items.filter((i) => i.comprado).length; const pend = total - comprados;
@@ -4695,26 +4726,15 @@ function ofertasDelItem(item) {
   return salida.sort((a, b) => (a.costo - b.costo) || (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0));
 }
 async function obtenerPrecios(boton) {
-  if (PRECIOS_BLOQUEADOS) return;
+  if (!puedeObtener()) return;
   if (!editable()) { avisarCerrada(); return; }
   const lista = listaActiva(); if (!lista.items.length) { anunciar('Agrega ítems a la lista para obtener sus precios.'); return; }
   Object.assign(prc, { fase: 'buscando', filas: [], boton, listaId: lista.id, aviso: '', error: '', pedidos: 0 });
   renderPrecios(); const d = $('#dlg-precios'); abrirDlg(d); saltarDesde(d, boton);
   setTimeout(() => d.querySelector('#pr-cancelar, [data-cerrar-dlg]')?.focus(), 60);
-  try { await esperarPrecios(); }
-  catch (e) {
-    if (!precios.listoOfertas) { prc.fase = 'error'; prc.error = e?.code === 'sin_db' ? 'No pude acceder a los precios guardados desde esta vista. Abre PrecIA desde su enlace en Claude con tu sesión iniciada e inténtalo de nuevo.' : 'Los precios guardados tardaron demasiado en cargar. Inténtalo de nuevo en un momento.'; if (d.open) renderPrecios(); return; }
-  }
-  prc.filas = armarFilasPrecios(lista, []);
-  // Cada vez que se abre, queda registrada una solicitud para que Claude busque en internet los precios
-  // de todos los ítems de la lista en todas las cadenas de la ciudad elegida.
-  try {
-    const ci = CIUDADES.find((c) => c.ciudad === estado.ciudad) || CIUDADES[0];
-    const r = await fetchPriceComparison({ location: { city: ci.ciudad, department: ci.departamento }, items: lista.items.map((i) => ({ id: i.id, key: i.key, name: i.nombre, quantity: i.cantidad, unit: i.unidad })), requestedAt: new Date().toISOString() });
-    if (r.solicitudRegistrada) prc.pedidos = lista.items.length;
-  } catch (e) { /* la solicitud es opcional */ }
-  if (!prc.filas.some((f) => f.mejor) && !prc.pedidos) { prc.fase = 'error'; prc.error = 'Todavía no hay precios guardados para los ítems de esta lista y no pude registrar la solicitud de búsqueda. Inténtalo de nuevo en un momento.'; }
-  else prc.fase = 'resultado';
+  try { await cargarPreciosNube(); }
+  catch (e) { prc.fase = 'error'; prc.error = 'No pude leer los precios guardados. Revisa tu conexión e inténtalo de nuevo.'; if ($('#dlg-precios').open) renderPrecios(); return; }
+  prc.filas = armarFilasPrecios(lista, []); prc.fase = 'resultado';
   if ($('#dlg-precios').open) { renderPrecios(); setTimeout(() => $('#pr-cuerpo input[type=checkbox]:not(:disabled), #pr-pie button')?.focus(), 40); }
 }
 // Calcula las filas con las ofertas guardadas. Conserva lo que la persona ya tocó (casillas y valores).
@@ -4764,9 +4784,9 @@ function renderPrecios() {
     const aviso = x.actual ? `<span class="pr-actual">Ya tiene precio: ${cop(x.actual)}. Marca para reemplazarlo.</span>` : '';
     return `<li class="pr-fila ${x.sel ? 'sel' : ''}"><input type="checkbox" id="${id}-c" data-pr="sel" data-id="${x.id}" ${x.sel ? 'checked' : ''} aria-label="${x.actual ? 'Reemplazar' : 'Aplicar'} el precio de ${esc(x.nombre)}"><label class="pr-nom" for="${id}-c"><strong>${esc(x.nombre)}</strong><span class="pr-sub">${fmtNum.format(x.cantidad)} ${esc(x.unidad)} · ${detalleOferta(m)}</span><span class="pr-fuente cad">${x.otras.length ? `Precio más bajo de ${x.otras.length + 1} cadenas · ` : 'Único precio encontrado · '}Consultado el ${esc(fechaCorta(m.fecha))} (${esc(haceCuanto(m.fecha))})</span>${otras}${aviso}</label><span class="pr-precio"><span class="sr-only"><label for="${id}-v">Precio de ${esc(x.nombre)}</label></span><input class="campo num" id="${id}-v" type="number" min="0" step="50" inputmode="numeric" data-pr="valor" data-id="${x.id}" value="${x.sugerido}">${m.o.url ? `<a class="pr-sub" href="${esc(m.o.url)}" target="_blank" rel="noopener noreferrer">Ver en el sitio</a>` : ''}</span></li>`;
   };
-  cuerpo.innerHTML = `<p class="pr-intro">Precio más bajo encontrado en internet para cada ítem de «${esc(listaActiva().nombre)}». Los ítems sin precio vienen marcados. Los que ya tienen precio solo se reemplazan si tú lo confirmas. Para los que no se encontraron, puedes consultarlos en cada cadena y anotar el valor aquí.</p>
+  cuerpo.innerHTML = `<p class="pr-intro">Precios guardados de Jumbo para «${esc(listaActiva().nombre)}»; la ciudad no está verificada. Los ítems sin precio vienen marcados. Los que ya tienen precio solo se reemplazan si tú lo confirmas. Para los que no se encontraron, puedes consultarlos en cada cadena y anotar el valor aquí.</p>
     <div class="pr-resumen"><span class="pr-pill">${nuevos.length} sin precio</span>${reemplazos.length ? `<span class="pr-pill">${reemplazos.length} con precio (requieren tu confirmación)</span>` : ''}${sin.length ? `<span class="pr-pill">${sin.length} sin precio encontrado</span>` : ''}</div>
-    ${prc.pedidos ? `<p class="pr-aviso pr-pedido" role="status" style="margin:0 0 12px"><strong>Búsqueda solicitada.</strong> Claude buscará en internet los precios de ${prc.pedidos === 1 ? 'este ítem' : `estos ${prc.pedidos} ítems`} en las cadenas de ${esc(estado.ciudad)} (${cadenasDe(estado.ciudad).map((c) => esc(c.nombre)).join(', ')}). Esta ventana se actualiza sola cuando guarde los valores nuevos. Mientras tanto ves los últimos guardados.</p>` : ''}
+    <div style="margin:0 0 12px"><button class="btn sec mini" type="button" id="pr-actualizar">Actualizar precios de Jumbo (lácteos)</button>${prc.aviso ? `<p class="pr-aviso pr-pedido" role="status">${esc(prc.aviso)}</p>` : ''}</div>
     <ul class="pr-lista">${[...nuevos, ...reemplazos, ...sin].map(fila).join('')}</ul>
     <p class="pr-aviso">Precios tomados de los sitios web de cada cadena en la fecha indicada. Pueden haber cambiado y pueden ser distintos a los de la tienda física en ${esc(estado.ciudad)}. Cuando un ítem se encuentra en varias cadenas, se propone siempre el valor más bajo. Los precios aplicados quedan marcados en tu lista con la tienda y la fecha.</p>`;
   pie.innerHTML = `<button class="btn sec" type="button" data-cerrar-dlg>Cancelar</button><button class="btn primario" type="button" id="pr-aplicar" ${selN ? '' : 'disabled'}>${icon('check')}${selN ? `Aplicar ${selN} ${selN === 1 ? 'precio' : 'precios'}` : 'Elige al menos un precio'}</button>`;
@@ -4798,6 +4818,7 @@ function eventosPrecios() {
     if (b.id === 'pr-cancelar') cerrarPrecios();
     else if (b.id === 'pr-aplicar') aplicarPrecios();
     else if (b.id === 'pr-reintentar') obtenerPrecios(prc.boton);
+    else if (b.id === 'pr-actualizar') pedirConsulta(b);
   });
   d.addEventListener('change', (e) => {
     const el = e.target; const f = prc.filas.find((x) => x.id === el.dataset.id); if (!f) return;

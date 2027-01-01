@@ -22,6 +22,8 @@ const env = process.env;
 const DRY = env.DRY_RUN === '1' || env.DRY_RUN === 'true';
 const DEBUG = env.DEBUG === '1' || env.DEBUG === 'true';
 const CIUDAD = 'Ibagué';
+// Solo cadenas cuyos términos no prohíben la consulta automática. No agregar otra sin revisarlos o sin permiso escrito.
+const PERMITIDAS = ['jumbo'];
 const MAX_POR_PRODUCTO = 5;
 const BLOQUEOS_PARA_PAUSAR = 3;
 const PAUSA_TRAS_BLOQUEO_MS = Number(env.PAUSA_BLOQUEO_MS || 60_000);
@@ -177,7 +179,7 @@ async function correrCadena(browserCtx, ad, productos) {
       const pu = pres ? precioUnitario(c.precio, pres) : null;
       console.log(`  ${prod.key.padEnd(20)} ${String(c.precio).padStart(8)}  ${c.nombre.slice(0, 60)}${pu ? `  (${Math.round(pu)}/${pres.unidad === 'und' ? 'und' : pres.unidad === 'g' ? 'kg' : 'L'})` : ''}`);
     }
-    await pausa(1500 + Math.random() * 1500); // consulta pausada: no saturar sus servidores
+    await pausa(5000 + Math.random() * 3000); // consulta pausada: no saturar sus servidores
   }
   await page.close();
   if (omitidos > 0) bloqueada = true; // hubo productos que el sitio no dejó consultar
@@ -189,7 +191,9 @@ async function main() {
   const cliente = hayClave ? crearCliente(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY) : null;
   const db = DRY ? null : cliente;
   const productos = await cargarProductos(cliente);
-  const ids = (env.CADENAS || Object.keys(ADAPTADORES).join(',')).split(',').map((s) => s.trim()).filter(Boolean);
+  const ids = (env.CADENAS || PERMITIDAS.join(',')).split(',').map((s) => s.trim()).filter(Boolean);
+  const vetadas = ids.filter((i) => !PERMITIDAS.includes(i));
+  if (vetadas.length) throw new Error(`Cadenas sin permiso para consulta automática: ${vetadas.join(', ')}`);
   console.log(`Productos: ${productos.length} · Cadenas: ${ids.join(', ')} · ${DRY || !db ? 'SIMULACIÓN (no escribe)' : 'escribe en Supabase'}${DEBUG ? ' · DEBUG' : ''}`);
 
   const { chromium } = await import('playwright');

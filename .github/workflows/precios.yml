@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       cadenas:
-        description: 'Cadenas separadas por coma (vacío = todas): exito,d1'
+        description: 'Cadenas con permiso (vacío = jumbo)'
         default: ''
       categoria:
         description: 'Solo una categoría del catálogo (p. ej. lacteos). Vacío = todas'
