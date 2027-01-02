@@ -113,3 +113,18 @@ test('jabones, cafe y paquetes no se confunden; el yogur acepta gramos', () => {
   assert.ok(rel('yogur', 'Yogur', 'L', 'Yogur Alpina Melocoton 1750 g') > 0);
   assert.equal(presentacion('Leche Alpin chocolate x6und x200ml').tamano, 1200);
 });
+
+test('paquetes con la cantidad al final, galletas rellenas y Alquemix', () => {
+  assert.deepEqual(presentacion('Yogur Alpina 150g X 5'), { tamano: 750, unidad: 'g' });
+  assert.deepEqual(presentacion('Alquemix M&M 100g x4unds'), { tamano: 400, unidad: 'g' });
+  assert.deepEqual(presentacion('Leche Entera Colanta x1100ml'), { tamano: 1100, unidad: 'ml' });
+  assert.deepEqual(presentacion('Combo 200 g x 250 ml'), { tamano: 200, unidad: 'g' }, 'lo que sigue es otra medida, no una cantidad');
+  const rel = (key, nombre, unidad, n) => relevancia({ key, nombre, unidad, alias: [] }, n, presentacion(n));
+  assert.equal(rel('manual-queso-blanco', 'Queso blanco', 'g', 'Galletas rellenas queso blanco Dux x 6unds x 216g'), 0);
+  assert.ok(rel('manual-queso-blanco', 'Queso blanco', 'g', 'Queso blanco Colanta bloque x250g') > 0);
+  assert.ok(rel('galletas-saladas', 'Galletas saladas', 'g', 'Galletas saladas Noel x 300g') > 0);
+  const alq = (n) => rel('manual-yogur-alquemix-m-m', 'Yogur alquemix m&m', 'g', n);
+  assert.ok(alq('Alquemix M&M 100g') > 0);
+  assert.ok(alq('Alquemix M&M 100g x4unds') > 0);
+  assert.equal(alq("Yogurt Freskaleche M&M's x3und x100g c-u"), 0);
+});

@@ -21,7 +21,12 @@ export function presentacion(texto) {
   m = s.match(new RegExp(`(\\d+)\\s*x\\s*(\\d+(?:\\.\\d+)?)\\s*${U}\\b`));
   if (m) { const [u, f] = FACTOR[m[3]]; return { tamano: Number(m[1]) * Number(m[2]) * f, unidad: u }; }
   m = s.match(new RegExp(`(\\d+(?:\\.\\d+)?)\\s*${U}\\b`));
-  if (m) { const [u, f] = FACTOR[m[2]]; return { tamano: Number(m[1]) * f, unidad: u }; }
+  if (m) {
+    const [u, f] = FACTOR[m[2]];
+    // "150g X 5", "100g x4unds": el tamaño es de cada unidad y después viene cuántas trae.
+    const n = s.slice(m.index + m[0].length).match(new RegExp(`^\\s*x\\s*(\\d{1,2})(?!\\d|[.,]\\d|\\s*${U}\\b)`));
+    return { tamano: Number(m[1]) * f * (n && Number(n[1]) > 0 ? Number(n[1]) : 1), unidad: u };
+  }
   m = s.match(/(\d+)\s*(und|unidades?|uds?|unds?|pack|paquetes?)\b/) || s.match(/\bx\s*(\d+)\b/);
   if (m) return { tamano: Number(m[1]), unidad: 'und' };
   return null;
@@ -32,10 +37,13 @@ export const familia = (u) => ({ kg: 'g', g: 'g', L: 'ml', l: 'ml', ml: 'ml', un
 
 // Reglas por producto. Los nombres van en singular y sin tildes, como salen de tokens().
 const ACCESORIOS = ['porta', 'contenedor', 'dispensador', 'molde', 'recipiente', 'jabon', 'shampoo', 'champu'];
+// Preparados que llevan otro producto en el nombre («galletas rellenas de queso»): solo valen si el catálogo busca eso.
+const PREPARADOS = ['galleta', 'ponque', 'torta', 'crispeta', 'pasabocas', 'pasaboca'];
 export const REGLAS = {
   huevos: { excluir: ['codorniz', 'chocolate', 'kinder'] },
   mantequilla: { excluir: ['pan', 'galleta', 'crispeta', 'palomita', 'mani', 'torta', 'ponque', 'sabor'] },
   yogur: { familias: ['g', 'ml'], excluir: ['griego', 'galleta', 'helado', 'cereal', 'bonyurt'] },
+  'manual-yogur-alquemix-m-m': { todos: ['alquemix', 'm'], unidades: ['g'] }, // en tienda no dice «yogur»
   'leche-polvo': { excluir: ['cafe', 'nescafe'] },
   'avena-liquida': { buscar: 'avena', todos: ['avena'], unidades: ['ml'], excluir: ['almendra', 'galleta', 'hojuela', 'polvo'] },
   'leche-achocolatada': { buscar: 'leche chocolate', todos: ['leche'], alguno: ['chocolate', 'achocolatada', 'chocolatada'], unidades: ['ml', 'und'], excluir: ['polvo', 'galleta', 'condensada', 'arequipe', 'helado'] },
@@ -51,6 +59,8 @@ export function relevancia(prod, nombreEncontrado, pres) {
   const regla = REGLAS[prod.key] || {};
   const algo = (lista) => (lista || []).some((x) => t.has(x));
   if (algo(ACCESORIOS) || algo(regla.excluir)) return 0;
+  const propio = new Set([...base, ...(prod.alias || []).flatMap(tokens)]);
+  if (PREPARADOS.some((x) => t.has(x) && !propio.has(x))) return 0;
   if (regla.todos) {
     if (!todos(regla.todos) || (regla.alguno && !algo(regla.alguno))) return 0;
     if (regla.unidades && !regla.unidades.includes(pres?.unidad)) return 0;
