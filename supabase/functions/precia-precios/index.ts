@@ -34,7 +34,9 @@ Deno.serve(async (req) => {
   const ultima = (await r.json()).workflow_runs?.[0];
   if (accion === "estado") return datos({ configurada: true, ultima: ultima ? { estado: ultima.status, resultado: ultima.conclusion, fecha: ultima.created_at } : null });
   if (ultima && ultima.status !== "completed") return responder(409, "Ya hay una consulta en curso.");
-  if (ultima && Date.now() - Date.parse(ultima.created_at) < ESPERA_MIN * 60_000) {
+  // Si falló en menos de 3 minutos (por ejemplo, por claves faltantes) no alcanzó a consultar la tienda: se puede reintentar.
+  const falloRapido = ultima?.conclusion === "failure" && Date.parse(ultima.updated_at) - Date.parse(ultima.created_at) < 180_000;
+  if (ultima && !falloRapido && Date.now() - Date.parse(ultima.created_at) < ESPERA_MIN * 60_000) {
     return responder(429, `Hubo una consulta hace menos de ${ESPERA_MIN} minutos. Intenta más tarde.`);
   }
   const d = await fetch(`${FLUJO}/dispatches`, {
