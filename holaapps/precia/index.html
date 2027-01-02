@@ -181,6 +181,7 @@ dialog.dlg-grande.dlg-precios[open] { grid-template-rows: auto minmax(0, 1fr) au
 .pr-sub { font-size: 12.5px; color: var(--ink-2); }
 .pr-fuente { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--surface-2, var(--brand-soft)); border: 1px solid var(--line); color: var(--ink-2); width: fit-content; }
 .pr-fuente.cad { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+.pr-fuente.viejo { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
 .pr-precio { display: grid; justify-items: end; gap: 4px; }
 .pr-precio .campo { width: 118px; text-align: right; min-height: 36px; padding: 4px 8px; }
 .pr-actual { font-size: 12px; color: var(--danger); font-weight: 600; }
@@ -705,14 +706,20 @@ dialog.dlg-factura[open] { display: grid; grid-template-rows: auto minmax(0, 1fr
 .fac-sub { display: grid; gap: 8px; padding-left: 28px; }
 .fac-sub .vacio-tipo { justify-self: start; margin-top: 0; }
 .fac-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.fac-item { display: grid; gap: 8px 10px; align-items: end; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); grid-template-columns: auto minmax(0, 1fr) 84px 84px 130px; grid-template-areas: "sel nom cant uni pre" ". cat cat cat cat"; }
+.fac-item { display: grid; gap: 8px 10px; align-items: end; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); grid-template-columns: auto minmax(0, 1fr) 84px 84px 130px; grid-template-areas: "sel nom cant uni pre" ". mar cat cat cat"; }
 .fac-item.off { opacity: .55; }
 .fac-item .sel { grid-area: sel; align-self: center; }
 .fac-f { display: grid; gap: 2px; min-width: 0; }
 .fac-f > span { font-size: 11.5px; font-weight: 600; color: var(--ink-2); }
 .fac-f .campo { width: 100%; min-width: 0; min-height: 40px; }
-.f-nom { grid-area: nom; } .f-cant { grid-area: cant; } .f-uni { grid-area: uni; } .f-pre { grid-area: pre; } .f-cat { grid-area: cat; }
-@media (max-width: 560px) { .fac-item { grid-template-columns: auto 1fr 1fr 1fr; grid-template-areas: "sel nom nom nom" ". cant uni pre" ". cat cat cat"; } .fac-sub { padding-left: 0; } }
+.f-nom { grid-area: nom; } .f-cant { grid-area: cant; } .f-uni { grid-area: uni; } .f-pre { grid-area: pre; } .f-cat { grid-area: cat; } .f-mar { grid-area: mar; }
+.fac-item { align-items: start; } .fac-item .sel { align-self: start; margin-top: 24px; }
+.fac-desc { font-size: 11.5px; color: var(--ink-2); overflow-wrap: anywhere; }
+.fac-como { padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r-md); font-size: 14px; }
+.fac-como summary { cursor: pointer; font-weight: 600; min-height: 28px; }
+.fac-como ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; color: var(--ink-2); }
+dialog form.fac-bloque { padding: 0; }
+@media (max-width: 560px) { .fac-item { grid-template-columns: auto 1fr 1fr 1fr; grid-template-areas: "sel nom nom nom" ". cant uni pre" ". mar mar mar" ". cat cat cat"; } .fac-sub { padding-left: 0; } }
 .fac-pie-info { margin-right: auto; font-size: 13.5px; color: var(--ink-2); min-width: 0; }
 /* Agregar múltiples */
 .btn-multi { border-style: dashed; color: var(--brand); min-height: 42px; }
@@ -3658,8 +3665,8 @@ async function cargarPreciosCentrales(lista) {
   }
   prc.centrales = new Map([...claveItem].map(([id, k]) => [id, k ? pr.filter((p) => p.producto_key === k) : []]));
 }
-// «Escanear factura»: bloqueado por ahora. Para habilitarlo, cambia esta constante a false.
-const FACTURA_BLOQUEADA = true;
+// «Escanear factura»: lee el PDF de la DIAN en el navegador (factura-dian.js). Las fotos solo si la vista ofrece IA.
+const FACTURA_BLOQUEADA = false;
 // Premium (simulado): desbloquea el comparador al activar un plan, salvo que PRECIOS_BLOQUEADOS esté activo.
 const CLAVE_PREMIUM = 'precia.premium.v1';
 let premium = null;
@@ -4724,11 +4731,15 @@ function ofertasDelItem(item) {
     if (!(req.val > 0) || !(pres.val > 0)) return;
     if (req.dim !== pres.dim) { motivo = `La base central lo tiene por ${dimNombre[pres.dim]} y tu lista lo pide por ${dimNombre[req.dim]}.`; return; }
     const suelto = ['frutas', 'verduras'].includes(item.cat); const n = suelto ? req.val / pres.val : Math.max(1, Math.ceil(req.val / pres.val - 1e-9));
-    salida.push({ c, n: suelto ? 1 : n, costo: Math.round(n * c.precio), fecha: c.fecha, dia: fechaCorta(c.fecha) });
+    salida.push({ c, n: suelto ? 1 : n, costo: Math.round(n * c.precio), fecha: c.fecha, dia: fechaCorta(c.fecha), viejo: vencido(item.cat, item.key, c.fecha) });
   });
-  salida.sort((a, b) => (a.dia === b.dia ? a.costo - b.costo : a.fecha < b.fecha ? 1 : -1));
+  salida.sort((a, b) => (a.viejo - b.viejo) || (a.dia === b.dia ? a.costo - b.costo : a.fecha < b.fecha ? 1 : -1));
   salida.motivo = motivo; return salida;
 }
+// Días en que un precio se considera vigente. Después se sigue mostrando, pero cede ante uno reciente.
+const VIGENCIA = { frutas: 15, verduras: 15, carnes: 15, lacteos: 30, panaderia: 30 };
+const diasVigencia = (cat, key) => (key === 'huevos' ? 15 : VIGENCIA[cat] || 60);
+const vencido = (cat, key, iso) => { const d = diasDesde(iso); return d !== null && d > diasVigencia(cat, key); };
 async function obtenerPrecios(boton) {
   if (!puedeObtener()) return;
   if (!editable()) { avisarCerrada(); return; }
@@ -4779,7 +4790,7 @@ function renderPrecios() {
     const m = x.mejor;
     const otras = x.otras.length ? `<span class="pr-sub">Otras opciones: ${x.otras.map((a) => `${esc(quien(a))} ${cop(a.costo)} (${esc(fechaCorta(a.fecha))})`).join(' · ')}</span>` : '';
     const aviso = x.actual ? `<span class="pr-actual">Ya tiene precio: ${cop(x.actual)}. Marca para reemplazarlo.</span>` : '';
-    return `<li class="pr-fila ${x.sel ? 'sel' : ''}"><input type="checkbox" id="${id}-c" data-pr="sel" data-id="${x.id}" ${x.sel ? 'checked' : ''} aria-label="${x.actual ? 'Reemplazar' : 'Aplicar'} el precio de ${esc(x.nombre)}"><label class="pr-nom" for="${id}-c"><strong>${esc(x.nombre)}</strong><span class="pr-sub">${fmtNum.format(x.cantidad)} ${esc(x.unidad)} · ${detalleOferta(m)}</span><span class="pr-fuente cad">Precio del ${esc(fechaCorta(m.fecha))} (${esc(haceCuanto(m.fecha))})</span>${otras}${aviso}</label><span class="pr-precio"><span class="sr-only"><label for="${id}-v">Precio de ${esc(x.nombre)}</label></span><input class="campo num" id="${id}-v" type="number" min="0" step="50" inputmode="numeric" data-pr="valor" data-id="${x.id}" value="${x.sugerido}"></span></li>`;
+    return `<li class="pr-fila ${x.sel ? 'sel' : ''}"><input type="checkbox" id="${id}-c" data-pr="sel" data-id="${x.id}" ${x.sel ? 'checked' : ''} aria-label="${x.actual ? 'Reemplazar' : 'Aplicar'} el precio de ${esc(x.nombre)}"><label class="pr-nom" for="${id}-c"><strong>${esc(x.nombre)}</strong><span class="pr-sub">${fmtNum.format(x.cantidad)} ${esc(x.unidad)} · ${detalleOferta(m)}</span><span class="pr-fuente ${m.viejo ? 'viejo' : 'cad'}">Precio del ${esc(fechaCorta(m.fecha))} (${esc(haceCuanto(m.fecha))})${m.viejo ? ' · Puede haber cambiado' : ''}</span>${otras}${aviso}</label><span class="pr-precio"><span class="sr-only"><label for="${id}-v">Precio de ${esc(x.nombre)}</label></span><input class="campo num" id="${id}-v" type="number" min="0" step="50" inputmode="numeric" data-pr="valor" data-id="${x.id}" value="${x.sugerido}"></span></li>`;
   };
   cuerpo.innerHTML = `<p class="pr-intro">Precios de la base de PrecIA para «${esc(listaActiva().nombre)}». Los ítems sin precio vienen marcados. Los que ya tienen precio solo se reemplazan si tú lo confirmas. Para los que no se encontraron, puedes consultarlos en cada cadena y anotar el valor aquí.</p>
     <div class="pr-resumen"><span class="pr-pill">${nuevos.length} sin precio</span>${reemplazos.length ? `<span class="pr-pill">${reemplazos.length} con precio (requieren tu confirmación)</span>` : ''}${sin.length ? `<span class="pr-pill">${sin.length} sin precio encontrado</span>` : ''}</div>
@@ -4829,7 +4840,7 @@ function eventosPrecios() {
 const PDFJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
 const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const FAC_MAX_ARCHIVOS = 4;
-const fac = { fase: 'subir', archivos: [], aviso: '', tienda: null, fecha: null, total: null, items: [], destino: 'nueva', nombre: '', tipoNueva: 'mercado', listaId: null, comprados: true, ctl: null, origen: null, error: '' };
+const fac = { dian: null, clave: '', claveMal: false, repetida: null, conIA: false, fase: 'subir', archivos: [], aviso: '', tienda: null, fecha: null, total: null, items: [], destino: 'nueva', nombre: '', tipoNueva: 'mercado', listaId: null, comprados: true, ctl: null, origen: null, error: '' };
 const catalogoDe = (t) => (t === 'compras' ? CATALOGO_COMPRAS : CATALOGO);
 const tipoDestinoFac = () => (fac.destino === 'nueva' ? fac.tipoNueva : (estado.listas.find((l) => l.id === fac.listaId)?.tipo || 'mercado'));
 const listasAbiertas = () => estado.listas.filter((l) => !l.cerrada);
@@ -4851,7 +4862,8 @@ const kb = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1,
 
 function abrirFactura(origen) {
   if (FACTURA_BLOQUEADA) return;
-  Object.assign(fac, { fase: 'subir', archivos: [], aviso: '', tienda: null, fecha: null, total: null, items: [], error: '', origen: origen || $('#btn-factura') });
+  samplePromesa.then((m) => { if (fac.conIA === !!m) return; fac.conIA = !!m; if (fac.fase === 'subir' && $('#dlg-factura').open) renderFactura(); });
+  Object.assign(fac, { dian: null, clave: '', claveMal: false, repetida: null, fase: 'subir', archivos: [], aviso: '', tienda: null, fecha: null, total: null, items: [], error: '', origen: origen || $('#btn-factura') });
   fac.destino = 'nueva'; fac.comprados = true;
   renderFactura();
   abrirDlg($('#dlg-factura'));
@@ -4863,10 +4875,11 @@ function cerrarFactura() {
   const d = $('#dlg-factura'); volverAlBoton(d, fac.origen, () => cerrarDlg(d));
 }
 function agregarArchivos(lista) {
-  const ok = [...lista].filter((f) => /^image\//.test(f.type) || f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+  if (!fac.conIA) fac.archivos = []; // la DIAN entrega un solo PDF por factura: el nuevo reemplaza al anterior
+  const ok = [...lista].filter((f) => (fac.conIA && /^image\//.test(f.type)) || f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
   const rechazados = lista.length - ok.length; fac.aviso = '';
   for (const f of ok) { if (fac.archivos.length >= FAC_MAX_ARCHIVOS) { fac.aviso = `Puedes subir hasta ${FAC_MAX_ARCHIVOS} archivos por factura.`; break; } if (f.size > 25 * 1048576) { fac.aviso = 'Un archivo pesa más de 25 MB y no se agregó.'; continue; } fac.archivos.push(f); }
-  if (rechazados && !fac.aviso) fac.aviso = 'Solo se aceptan imágenes y archivos PDF.';
+  if (rechazados && !fac.aviso) fac.aviso = fac.conIA ? 'Solo se aceptan imágenes y archivos PDF.' : 'Por ahora solo se acepta el PDF de la DIAN, no fotos.';
   renderFactura();
 }
 function renderFactura() {
@@ -4874,16 +4887,23 @@ function renderFactura() {
   $('#fac-titulo').textContent = fac.fase === 'resultado' ? 'Revisa lo que encontré' : 'Sube tu factura y la leo por ti';
   if (fac.fase === 'subir') {
     cuerpo.innerHTML = `<div class="fac-bloque">
-      <p class="fac-ayuda">Sube una foto o un PDF de tu factura de supermercado o de una tienda. Claude la lee y te muestra los ítems para que los revises antes de guardarlos.</p>
-      <div class="fac-drop" id="fac-drop">${svgTabler('receipt')}<strong>Toca para elegir un archivo</strong><small>Imagen (JPG, PNG, WebP) o PDF, hasta ${FAC_MAX_ARCHIVOS} archivos. En computador también puedes arrastrarlo aquí.</small><input type="file" id="fac-archivo" class="fac-input" accept="image/*,application/pdf" multiple aria-label="Elegir archivos de la factura"></div>
-      <div class="fac-camara"><span class="btn sec">${svgTabler('receipt')}Tomar una foto<input type="file" id="fac-camara" class="fac-input" accept="image/*" capture="environment" aria-label="Tomar una foto de la factura"></span></div>
+      <p class="fac-ayuda">${fac.conIA ? 'Sube el PDF de la DIAN o una foto de tu factura.' : 'Sube el PDF de tu factura electrónica.'} Te muestro los ítems para que los revises antes de guardarlos.</p>
+      <details class="fac-como"${fac.archivos.length ? '' : ' open'}><summary>Cómo conseguir el PDF</summary><ol><li>Escanea con la cámara el código QR de tu recibo.</li><li>Se abre la página de la DIAN. Descarga el PDF de la factura.</li><li>Súbelo aquí.</li></ol></details>
+      <div class="fac-drop" id="fac-drop">${svgTabler('receipt')}<strong>Toca para elegir ${fac.conIA ? 'un archivo' : 'el PDF'}</strong><small>${fac.conIA ? `PDF o imagen (JPG, PNG, WebP), hasta ${FAC_MAX_ARCHIVOS} archivos.` : 'Un PDF por factura.'} En computador también puedes arrastrarlo aquí.</small><input type="file" id="fac-archivo" class="fac-input" accept="${fac.conIA ? 'image/*,application/pdf' : 'application/pdf'}" ${fac.conIA ? 'multiple' : ''} aria-label="Elegir ${fac.conIA ? 'archivos de la factura' : 'el PDF de la factura'}"></div>
+      ${fac.conIA ? `<div class="fac-camara"><span class="btn sec">${svgTabler('receipt')}Tomar una foto<input type="file" id="fac-camara" class="fac-input" accept="image/*" capture="environment" aria-label="Tomar una foto de la factura"></span></div>` : ''}
       ${fac.aviso ? `<p class="fac-aviso" role="alert">${esc(fac.aviso)}</p>` : ''}
       ${fac.archivos.length ? `<ul class="fac-archivos">${fac.archivos.map((f, k) => `<li><span>${esc(f.name)}</span><small class="num">${kb(f.size)}</small><button class="icon-btn" type="button" data-fquitar="${k}" aria-label="Quitar ${esc(f.name)}">${icon('close')}</button></li>`).join('')}</ul>` : ''}
-      <p class="fac-privado">La factura se envía a Claude solo para leerla; PrecIA no la guarda. Los datos de tu factura pueden incluir información personal: revisa antes de subirla.</p>
+      <p class="fac-privado">El PDF se lee en tu dispositivo y no se sube a ningún servidor.${fac.conIA ? ' Las fotos se envían a Claude solo para leerlas.' : ''}</p>
     </div>`;
     pie.innerHTML = `<span class="fac-pie-info">${fac.archivos.length ? `${fac.archivos.length} ${fac.archivos.length === 1 ? 'archivo listo' : 'archivos listos'}` : 'Aún no has elegido archivos'}</span><button class="btn primario" type="button" id="fac-leer" ${fac.archivos.length ? '' : 'disabled'}>${svgTabler('receipt')}Leer factura</button>`;
+  } else if (fac.fase === 'clave') {
+    cuerpo.innerHTML = `<form class="fac-bloque" id="fac-clave-form" novalidate><p class="fac-ayuda">La DIAN protege este PDF con una contraseña. Casi siempre es el NIT de la tienda, que aparece en el recibo.</p>
+      <label class="fac-f"><span>NIT de la tienda, sin puntos ni el número después del guion</span><input class="campo num" id="fac-clave" type="text" inputmode="numeric" autocomplete="off" maxlength="20" value="${esc(fac.clave)}" ${fac.claveMal ? 'aria-invalid="true" aria-describedby="fac-clave-mal"' : ''}></label>
+      ${fac.claveMal ? '<p class="fac-aviso" id="fac-clave-mal" role="alert">Con ese número no abrió. Revísalo en el recibo. Si diste tu cédula al pagar, prueba también con ella.</p>' : ''}</form>`;
+    pie.innerHTML = `<span class="fac-pie-info"></span><button class="btn sec" type="button" id="fac-reintentar">Elegir otro archivo</button><button class="btn primario" type="submit" form="fac-clave-form">Abrir PDF</button>`;
+    setTimeout(() => $('#fac-clave')?.focus(), 30);
   } else if (fac.fase === 'leyendo') {
-    cuerpo.innerHTML = `<div class="fac-leyendo" role="status"><div class="fac-spin" aria-hidden="true"></div><strong>Leyendo tu factura…</strong><p class="fac-ayuda">Puede tardar hasta un minuto. Si es la primera vez, te pedirá permiso para usar Claude.</p></div>`;
+    cuerpo.innerHTML = `<div class="fac-leyendo" role="status"><div class="fac-spin" aria-hidden="true"></div><strong>Leyendo tu factura…</strong><p class="fac-ayuda">Solo toma unos segundos.${fac.conIA ? ' Si subiste una foto, puede tardar hasta un minuto.' : ''}</p></div>`;
     pie.innerHTML = `<span class="fac-pie-info"></span><button class="btn sec" type="button" id="fac-cancelar">Cancelar</button>`;
   } else if (fac.fase === 'error') {
     cuerpo.innerHTML = `<div class="fac-bloque"><p class="fac-aviso" role="alert">${esc(fac.error)}</p></div>`;
@@ -4894,10 +4914,11 @@ function renderFacturaResultado() {
   const cuerpo = $('#fac-cuerpo'); const t = tipoDestinoFac(); const abiertas = listasAbiertas();
   const cats = [...catsDelTipo(t), CAT_OTROS];
   const sumaItems = fac.items.reduce((a, i) => a + (i.precio || 0), 0);
-  const difiere = fac.total > 0 && sumaItems > 0 && Math.abs(sumaItems - fac.total) / fac.total > 0.02;
+  const difiere = fac.total > 0 && sumaItems > 0 && (fac.dian ? Math.abs(sumaItems - fac.total) > fac.items.length : Math.abs(sumaItems - fac.total) / fac.total > 0.02);
   const lstOpts = abiertas.map((l) => `<option value="${l.id}" ${l.id === fac.listaId ? 'selected' : ''}>${esc(l.nombre)} · ${l.tipo === 'compras' ? 'Compras' : 'Mercado'} · ${esc(fmtMes(l.mes))}</option>`).join('');
   cuerpo.innerHTML = `<div class="fac-bloque">
-    <div class="fac-resumen">${fac.tienda ? `<span>Comercio: <strong>${esc(fac.tienda)}</strong></span>` : ''}${fac.fecha ? `<span>Fecha: <strong>${esc(fac.fecha)}</strong></span>` : ''}<span>Ítems leídos: <strong class="num">${fac.items.length}</strong></span>${fac.total > 0 ? `<span>Total de la factura: <strong class="num">${cop(fac.total)}</strong></span>` : ''}</div>
+    <div class="fac-resumen">${fac.tienda ? `<span>Comercio: <strong>${esc(fac.tienda)}</strong></span>` : ''}${fac.fecha ? `<span>Fecha: <strong>${esc(fechaCorta(fac.fecha + 'T17:00:00Z'))}</strong></span>` : ''}<span>Ítems leídos: <strong class="num">${fac.items.length}</strong></span>${fac.total > 0 ? `<span>Total de la factura: <strong class="num">${cop(fac.total)}</strong></span>` : ''}</div>
+    ${fac.repetida ? `<p class="fac-aviso" role="alert">Ya habías guardado esta factura${fac.repetida.g ? ` el ${esc(fechaCorta(fac.repetida.g))}` : ''}. Si la guardas otra vez, los ítems se duplicarán.</p>` : ''}
     ${difiere ? `<p class="fac-aviso">La suma de los precios leídos (${cop(sumaItems)}) no coincide con el total de la factura. Revisa los precios o agrega lo que falte.</p>` : ''}
     <fieldset class="fac-dest"><legend>¿Dónde guardo estos ítems?</legend>
       <label class="radio"><input type="radio" name="fac-dest" value="nueva" ${fac.destino === 'nueva' ? 'checked' : ''}><span>Crear una lista nueva</span></label>
@@ -4909,10 +4930,11 @@ function renderFacturaResultado() {
     </fieldset>
     <ul class="fac-items" id="fac-items">${fac.items.map((it, k) => `<li class="fac-item ${it.sel ? '' : 'off'}" data-i="${k}">
       <label class="chk sel"><input type="checkbox" data-f="sel" ${it.sel ? 'checked' : ''} aria-label="Incluir ${esc(it.nombre)}"></label>
-      <label class="fac-f f-nom"><span>Ítem</span><input class="campo" type="text" data-f="nombre" value="${esc(it.nombre)}"></label>
+      <label class="fac-f f-nom"><span>Ítem</span><input class="campo" type="text" data-f="nombre" value="${esc(it.nombre)}">${it.desc ? `<small class="fac-desc">En la factura: ${esc(it.desc)}</small>` : ''}</label>
       <label class="fac-f f-cant"><span>Cantidad</span><input class="campo num" type="number" min="0" step="any" inputmode="decimal" data-f="cantidad" value="${it.cantidad}"></label>
       <label class="fac-f f-uni"><span>Unidad</span><select class="campo" data-f="unidad">${UNIDADES.map((u) => `<option ${u === it.unidad ? 'selected' : ''}>${u}</option>`).join('')}</select></label>
       <label class="fac-f f-pre"><span>Precio (COP)</span><input class="campo num" type="number" min="0" step="any" inputmode="numeric" data-f="precio" value="${it.precio || ''}" placeholder="Sin precio"></label>
+      <label class="fac-f f-mar"><span>Marca</span><input class="campo" type="text" maxlength="40" data-f="marca" value="${esc(it.marca || '')}" placeholder="Opcional"></label>
       <label class="fac-f f-cat"><span>Categoría</span><select class="campo" data-f="cat">${cats.map((c) => `<option value="${c.id}" ${c.id === catFac(it, t) ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label>
     </li>`).join('')}</ul>
   </div>`;
@@ -4976,12 +4998,57 @@ function normalizarItemsFactura(data) {
     return { nombre: nombre.charAt(0).toUpperCase() + nombre.slice(1), cantidad: redondeo(cantidad), unidad, precio, catHint: String(r.categoria || ''), sel: true };
   }).filter(Boolean);
 }
+// Abre el PDF probando los NIT conocidos. Devuelve la factura leída, { clave: true } si falta la contraseña o null si no es de la DIAN.
+async function leerPdfDian(file) {
+  const m = await import('./factura-dian.js?v=1'); const lib = await cargarPdfJs(); const datos = await file.arrayBuffer();
+  const claves = fac.clave ? [fac.clave] : [undefined, ...new Set([...(estado.facNits || []), ...Object.keys(m.COMERCIOS)])]; let doc = null, clave;
+  for (clave of claves) {
+    try { doc = await lib.getDocument({ data: datos.slice(0), password: clave }).promise; break; }
+    catch (e) { if (e?.name !== 'PasswordException') throw { code: 'pdf' }; }
+  }
+  if (!doc) return { clave: true };
+  const pags = [];
+  for (let n = 1; n <= Math.min(doc.numPages, 30); n++) { const c = await (await doc.getPage(n)).getTextContent(); pags.push(c.items.filter((i) => i.str.trim()).map((i) => ({ s: i.str.trim(), x: i.transform[4], y: i.transform[5] }))); }
+  doc.destroy();
+  const vocab = [...CATALOGO.flatMap((c) => [c.nombre, ...c.alias]), ...estado.listas.flatMap((l) => l.items.map((i) => `${i.nombre} ${i.marca || ''}`))].flatMap((t) => norm(t).split(/[^a-zñ]+/)).filter((w) => w.length > 2);
+  const f = m.leerDian(pags, vocab); if (f && clave) f.nitUsado = clave; return f;
+}
+// Nombres de factura que las reglas generales no cubren.
+const CAT_FACTURA = [[/toallita/, 'bebe'], [/pinguino|ponque|choco ramo/, 'snacks'], [/alimento lacteo|yogo/, 'lacteos'], [/tisana|aromatica/, 'despensa'], [/limpiapisos|limpia pisos|ambientador|repuesto|bolsa|papel|velon/, 'aseo'], [/caucho.*(pelo|cabello)|mona.*cabello/, 'cuidado']];
+const catDian = (nombre) => catFija(nombre) || CATALOGO.find((c) => norm(c.nombre) === norm(nombre))?.cat || CAT_FACTURA.find(([re]) => re.test(norm(nombre)))?.[1] || 'otros';
+const claveExacta = (nombre, t) => catalogoDe(t).find((c) => norm(c.nombre) === norm(nombre) || c.alias.some((a) => norm(a) === norm(nombre)))?.key || 'manual-' + slug(nombre);
+function usarFacturaDian(f) {
+  const ids = new Set(catsDelTipo('mercado').map((c) => c.id));
+  const items = f.items.map((i) => {
+    const it = { nombre: i.nombre, marca: i.marca, cantidad: i.cantidad, unidad: i.unidad, precio: i.precio, nota: i.nota, desc: i.desc, codigo: i.codigo, pres: i.pres, n: i.pres?.n || 1, sel: true };
+    const a = estado.facMapa?.[`${f.nit}|${i.codigo}`]; // lo que corregiste la última vez para este código
+    if (a) { Object.assign(it, { nombre: a.n, key: a.k, nombreKey: a.n, marca: a.m || i.marca, catHint: a.c }); if (a.q > 0 && !(i.unidad === 'g' && !i.pres)) { it.cantidad = redondeo(a.q * it.n); it.unidad = a.u; it.pres = { c: a.q, u: a.u, n: it.n }; if (a.u !== 'und' || a.q > 1) it.nota = /^\d+ x /.test(i.nota) ? i.nota : ''; } }
+    if (!it.catHint || !ids.has(it.catHint)) it.catHint = catDian(it.nombre);
+    return it;
+  });
+  const vista = (estado.facturas || []).find((x) => x.c === f.cufe || (x.n === f.numero && x.t === f.nit));
+  Object.assign(fac, { fase: 'resultado', dian: f, repetida: vista || null, items, tienda: f.tienda, fecha: f.fecha, total: f.total, tipoNueva: 'mercado', destino: 'nueva', nombre: `${f.tienda || 'Factura'}${f.fecha ? ` ${fechaCorta(f.fecha + 'T17:00:00Z')}` : ''}`.slice(0, 60) });
+  const ab = listasAbiertas(); fac.listaId = (ab.find((l) => l.id === estado.activa) || ab[0])?.id || null;
+}
+// Anota un precio con la fecha de la factura. Si ya hay uno más nuevo, entra al histórico sin volverse el vigente.
+function anotarPrecioFecha(key, valor, cantidad, unidad, iso) {
+  const b = aBase(cantidad, unidad); if (!(valor > 0) || !(b.val > 0)) return false;
+  const r = ((estado.precios[key] ||= {})[b.dim] ||= { u: null, h: [] }); const k = r.h.findLastIndex(([t]) => new Date(t) <= new Date(iso));
+  if (k >= 0 && Math.round(r.h[k][1] * b.val) === Math.round(valor)) { if (k === r.h.length - 1) r.u = r.h[k][1]; return false; }
+  r.h.splice(k + 1, 0, [iso, Math.round((valor / b.val) * 1e6) / 1e6]); r.h.splice(0, r.h.length - HIST_MAX); r.u = r.h[r.h.length - 1][1]; return true;
+}
 async function leerFactura() {
   if (!fac.archivos.length) return;
   fac.fase = 'leyendo'; fac.error = ''; renderFactura();
   const ctl = new AbortController(); fac.ctl = ctl;
   try {
-    const sample = await samplePromesa; if (!sample) throw { code: 'no_disponible' };
+    const pdf = fac.archivos.find((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+    if (pdf) {
+      const d = await leerPdfDian(pdf); if (ctl.signal.aborted) throw { code: 'cancelled' };
+      if (d?.clave) { fac.claveMal = !!fac.clave; fac.fase = 'clave'; return; }
+      if (d) { usarFacturaDian(d); return; }
+    }
+    const sample = await samplePromesa; if (!sample) throw { code: 'no_dian' };
     const lim = await sample.limits().catch(() => null); if (!lim || !lim.images) throw { code: 'images_unavailable' };
     const max = Math.min(lim.images.maxCount || 4, 6); const imgs = [];
     for (const f of fac.archivos) {
@@ -4999,11 +5066,10 @@ async function leerFactura() {
   } catch (e) {
     if (ctl.signal.aborted || e?.code === 'cancelled') { fac.fase = 'subir'; }
     else {
-      const m = { not_granted: 'Para leer tu factura necesitas permitir que PrecIA use Claude. Puedes intentarlo de nuevo cuando quieras.', no_disponible: 'Leer facturas no está disponible en esta vista. Abre PrecIA desde su enlace en Claude e inténtalo de nuevo.', images_unavailable: 'Esta vista no permite enviar imágenes a Claude, así que no puedo leer la factura aquí.', rate_limited: 'Hay muchas solicitudes seguidas. Espera un momento e inténtalo de nuevo.', no_factura: 'No encontré ítems en esa imagen. Prueba con una foto más nítida, con buena luz y la factura completa.', pdf: 'No pude abrir el PDF. Prueba subiéndolo como imagen o captura de pantalla.', imagen: 'No pude procesar la imagen. Prueba con un archivo JPG o PNG.' };
+      const m = { not_granted: 'Para leer tu factura necesitas permitir que PrecIA use Claude. Puedes intentarlo de nuevo cuando quieras.', no_dian: 'Este PDF no es la factura electrónica de la DIAN, así que no lo puedo leer. Descárgalo desde el código QR de tu recibo.', no_disponible: 'Leer facturas no está disponible en esta vista. Abre PrecIA desde su enlace en Claude e inténtalo de nuevo.', images_unavailable: 'Esta vista no permite enviar imágenes a Claude, así que no puedo leer la factura aquí.', rate_limited: 'Hay muchas solicitudes seguidas. Espera un momento e inténtalo de nuevo.', no_factura: 'No encontré ítems en esa imagen. Prueba con una foto más nítida, con buena luz y la factura completa.', pdf: 'No pude abrir el PDF. Descárgalo de nuevo e inténtalo otra vez.', imagen: 'No pude procesar la imagen. Prueba con un archivo JPG o PNG.' };
       fac.fase = 'error'; fac.error = m[e?.code] || 'No pude leer la factura. Inténtalo de nuevo en un momento.';
     }
-  } finally { fac.ctl = null; }
-  if ($('#dlg-factura').open) renderFactura();
+  } finally { fac.ctl = null; if ($('#dlg-factura').open) { renderFactura(); if (fac.fase === 'resultado') $('#fac-cuerpo').scrollTop = 0; } }
 }
 function confirmarFactura() {
   const t = tipoDestinoFac(); const sel = fac.items.filter((i) => i.sel && i.nombre.trim() && i.cantidad > 0); if (!sel.length) return;
@@ -5013,13 +5079,22 @@ function confirmarFactura() {
     lista = { id: uid(), nombre: fac.nombre.trim() || 'Factura escaneada', tipo: t, mes, cerrada: false, items: [] };
   } else { lista = estado.listas.find((l) => l.id === fac.listaId); if (!lista || lista.cerrada) return; }
   asegurarCategoriasBase(t);
+  const D = fac.dian; const iso = D?.fecha ? `${D.fecha}T17:00:00.000Z` : new Date().toISOString(); // mediodía en Bogotá
   [...sel].reverse().forEach((it) => {
-    const key = claveFac(it.nombre, t); const cat = catFac(it, t);
-    if (it.precio) anotarPrecio(estado, key, it.precio, it.cantidad, it.unidad);
+    const key = D ? (it.key && it.nombre.trim() === it.nombreKey ? it.key : claveExacta(it.nombre.trim(), t)) : claveFac(it.nombre, t); const cat = catFac(it, t);
+    let nuevo = false; if (it.precio) { if (D) nuevo = anotarPrecioFecha(key, it.precio, it.cantidad, it.unidad, iso); else anotarPrecio(estado, key, it.precio, it.cantidad, it.unidad); }
+    if (D) {
+      const pesado = it.unidad === 'g' && !it.pres; (estado.facMapa ||= {})[`${D.nit}|${it.codigo}`] = { k: key, n: it.nombre.trim(), c: cat, ...(it.marca ? { m: it.marca } : {}), ...(pesado ? {} : { q: redondeo(it.cantidad / it.n), u: it.unidad }) };
+      if (cat !== 'otros' && !catFija(it.nombre)) (estado.catsAprendidas ||= {})[key] = cat;
+    }
     const ex = lista.items.find((x) => x.key === key && x.unidad === it.unidad);
-    if (ex) { ex.cantidad = redondeo(ex.cantidad + it.cantidad); if (it.precio) { ex.precio = (ex.precio || 0) + it.precio; delete ex.precioAuto; } if (fac.comprados) ex.comprado = true; }
-    else { const n = { id: uid(), key, nombre: nombreFac(it.nombre, t), cantidad: it.cantidad, unidad: it.unidad, cat, comprado: !!fac.comprados }; if (it.precio) n.precio = it.precio; lista.items.unshift(n); }
+    if (ex) { ex.cantidad = redondeo(ex.cantidad + it.cantidad); if (it.precio) { ex.precio = (ex.precio || 0) + it.precio; delete ex.precioAuto; } if (fac.comprados) ex.comprado = true; delete ex.pres; if (D) { ex.tienda = D.tienda; if (it.marca && !ex.marca) ex.marca = it.marca; } if (nuevo) (ex.aporte ||= []).push(iso); }
+    else { const n = { id: uid(), key, nombre: nombreFac(it.nombre, t), cantidad: it.cantidad, unidad: it.unidad, cat, comprado: !!fac.comprados }; if (it.precio) n.precio = it.precio; if (D) { n.tienda = D.tienda; if (it.marca) n.marca = it.marca; if (it.nota) n.nota = it.nota; if (it.pres && Math.abs(it.pres.c * it.pres.n - it.cantidad) < 0.01 && it.pres.u === it.unidad) n.pres = it.pres; if (nuevo) n.aporte = [iso]; } lista.items.unshift(n); }
   });
+  if (D) {
+    estado.facturas = [...(estado.facturas || []).filter((x) => x.c !== D.cufe), { c: D.cufe, n: D.numero, t: D.nit, f: D.fecha, g: new Date().toISOString() }].slice(-200);
+    if (D.nitUsado) estado.facNits = [D.nitUsado, ...(estado.facNits || []).filter((x) => x !== D.nitUsado)].slice(0, 20);
+  }
   lista.ejemplo = false;
   const nueva = fac.destino === 'nueva'; if (nueva) estado.listas.push(lista);
   const d = $('#dlg-factura');
@@ -5043,6 +5118,7 @@ function eventosFactura() {
     if (el.dataset.f === 'sel') { it.sel = el.checked; li.classList.toggle('off', !it.sel); }
     else if (el.dataset.f === 'unidad') it.unidad = el.value;
     else if (el.dataset.f === 'cat') it.catElegida = el.value;
+    else return; // los campos de texto ya actualizaron el pie al escribir; redibujarlo aquí se comería el toque en el botón
     renderFacturaPie();
   });
   cuerpo.addEventListener('input', (e) => {
@@ -5050,6 +5126,7 @@ function eventosFactura() {
     if (el.id === 'fac-nombre') { fac.nombre = el.value; return; }
     const li = el.closest('.fac-item'); if (!li || !el.dataset.f) return; const it = fac.items[Number(li.dataset.i)]; if (!it) return;
     if (el.dataset.f === 'nombre') it.nombre = el.value;
+    else if (el.dataset.f === 'marca') it.marca = el.value.trim();
     else if (el.dataset.f === 'cantidad') it.cantidad = Number(el.value) || 0;
     else if (el.dataset.f === 'precio') it.precio = Math.round(Number(el.value)) || undefined;
     renderFacturaPie();
@@ -5058,6 +5135,7 @@ function eventosFactura() {
     const q = e.target.closest('[data-fquitar]'); if (q) { fac.archivos.splice(Number(q.dataset.fquitar), 1); fac.aviso = ''; renderFactura(); return; }
     const tp = e.target.closest('[data-ftipo]'); if (tp) { fac.tipoNueva = tp.dataset.ftipo; renderFactura(); }
   });
+  cuerpo.addEventListener('submit', (e) => { if (e.target.id !== 'fac-clave-form') return; e.preventDefault(); const v = $('#fac-clave').value.replace(/[^0-9A-Za-z]/g, ''); if (!v) { $('#fac-clave').focus(); return; } fac.clave = v; leerFactura(); });
   cuerpo.addEventListener('dragover', (e) => { const d = e.target.closest('#fac-drop'); if (d) { e.preventDefault(); d.classList.add('sobre'); } });
   cuerpo.addEventListener('dragleave', (e) => { const d = e.target.closest('#fac-drop'); if (d) d.classList.remove('sobre'); });
   cuerpo.addEventListener('drop', (e) => { const d = e.target.closest('#fac-drop'); if (!d) return; e.preventDefault(); d.classList.remove('sobre'); agregarArchivos(e.dataTransfer.files); });
@@ -5065,8 +5143,8 @@ function eventosFactura() {
     const b = e.target.closest('button'); if (!b) return;
     if (b.id === 'fac-leer') leerFactura();
     else if (b.id === 'fac-cancelar') { if (fac.ctl) fac.ctl.abort(); fac.fase = 'subir'; renderFactura(); }
-    else if (b.id === 'fac-reintentar') { fac.fase = 'subir'; renderFactura(); }
-    else if (b.id === 'fac-otra') { Object.assign(fac, { fase: 'subir', archivos: [], items: [], aviso: '' }); renderFactura(); }
+    else if (b.id === 'fac-reintentar') { Object.assign(fac, { fase: 'subir', clave: '', claveMal: false }); renderFactura(); }
+    else if (b.id === 'fac-otra') { Object.assign(fac, { fase: 'subir', archivos: [], items: [], aviso: '', dian: null, clave: '', claveMal: false, repetida: null }); renderFactura(); }
     else if (b.id === 'fac-confirmar') confirmarFactura();
   });
 }
@@ -6602,8 +6680,8 @@ function iniciarLanding() {
   $('#btn-base').addEventListener('click', async () => {
     if (!esSuperadmin()) return;
     try {
-      const m = await import('./admin-base.js?v=3');
-      await m.abrir({ sb, estado: () => estado, aBase, norm, esc, icon, cop, anunciar, clave: (n) => CATALOGO.find((c) => norm(c.nombre) === norm(n))?.key || 'manual-' + slug(n) });
+      const m = await import('./admin-base.js?v=4');
+      await m.abrir({ sb, estado: () => estado, aBase, norm, esc, icon, cop, anunciar, vencido, clave: (n) => CATALOGO.find((c) => norm(c.nombre) === norm(n))?.key || 'manual-' + slug(n) });
     } catch (e) { anunciar('No pude abrir la base central. Revisa tu conexión e inténtalo de nuevo.'); }
   });
 

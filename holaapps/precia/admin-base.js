@@ -16,6 +16,7 @@ const ultimo = (k) => (precios.get(k) || [])[0];
 const base = (p) => x.aBase(p.cantidad, p.unidad);
 const pum = (p) => { const b = base(p); const u = p.precio / b.val; return `PUM: $ ${num.format(u < 100 ? u : Math.round(u))} por ${{ masa: 'g', vol: 'ml', conteo: 'und' }[b.dim]}`; };
 const SIN = 'Sin marca'; // frutas, verduras y lo que no trae marca: así se distingue de lo que falta por llenar
+const viejo = (p) => { const u = ultimo(p.key); return !!u && x.vencido(p.categoria, p.key, u.fecha); };
 const faltaMarca = (k) => (precios.get(k) || []).some((p) => !p.marca);
 const MARCAS_LISTAS = ['Mercacentro', 'Bimbo', 'Super Ricas', 'Scott', 'Glacial', 'Glade', 'Colanta', 'Rama'];
 // Marca del ítem o la que ya trae escrita en el nombre. Si no es seguro, queda vacía para que la escribas.
@@ -55,7 +56,7 @@ function proponer() {
     const h = e.precios?.[key]?.[b.dim]?.h; let f = h?.length ? h[h.length - 1][0] : null;
     if (f && f.length === 10) f += 'T12:00:00Z'; // fechas de solo día: mediodía para no correrse en Bogotá
     const conPrecio = i.precio > 0 && b.val > 0 && !!f && !i.precioEst; // precioEst: salió de la base central, no se vuelve a proponer
-    const item = { rid: key, origen: 'listas', key, nombre: p ? p.nombre : i.nombre, categoria: i.cat, cantidad: i.cantidad, unidad: i.unidad, precio: conPrecio ? Math.round(i.precio) : null, marca: marcaDe(i), fecha: f && new Date(f).toISOString(), nuevo: !p };
+    const item = { rid: key, origen: 'listas', key, nombre: p ? p.nombre : i.nombre, categoria: i.cat, ...(i.pres && i.pres.u === i.unidad && Math.abs(i.pres.c * i.pres.n - i.cantidad) < 0.01 ? { cantidad: i.pres.c, unidad: i.unidad, precio: conPrecio ? Math.round(i.precio / i.pres.n) : null } : { cantidad: i.cantidad, unidad: i.unidad, precio: conPrecio ? Math.round(i.precio) : null }), tienda: i.tienda || null, marca: marcaDe(i), fecha: f && new Date(f).toISOString(), nuevo: !p };
     if (!p) { propuestas.push(item); return; }
     if (!conPrecio || !p.activo) return;
     const c = (precios.get(key) || []).find((q) => base(q).dim === b.dim);
@@ -81,7 +82,7 @@ const conCat = (p) => cats().some((c) => c.id === p.categoria);
 const lista = (p) => conCat(p) && (!p.precio || !!p.marca); // se puede aprobar sin revisar
 function filtrados() {
   const q = x.norm(v.q);
-  return productos.filter((p) => (v.estado === 'todos' || (v.estado === 'sinmarca' ? p.activo && faltaMarca(p.key) : p.activo === (v.estado === 'activos'))) && (!v.cat || p.categoria === v.cat)
+  return productos.filter((p) => (v.estado === 'todos' || (v.estado === 'vencidos' ? p.activo && viejo(p) : v.estado === 'sinmarca' ? p.activo && faltaMarca(p.key) : p.activo === (v.estado === 'activos'))) && (!v.cat || p.categoria === v.cat)
     && (!q || x.norm(p.nombre).includes(q) || (p.alias || []).some((a) => x.norm(a).includes(q)) || (precios.get(p.key) || []).some((c) => x.norm(c.marca || '').includes(q))));
 }
 const opciones = (arr, val) => arr.map(([id, n]) => `<option value="${x.esc(id)}"${id === val ? ' selected' : ''}>${x.esc(n)}</option>`).join('');
@@ -92,14 +93,14 @@ function filasProductos() {
   $('#bc-cuenta').textContent = `${fs.length} de ${productos.length} productos`;
   $('#bc-filas').innerHTML = fs.length ? fs.map((p) => { const u = ultimo(p.key); return `<li><button type="button" class="bc-fila" data-ficha="${x.esc(p.key)}">
     <span class="pr-nom"><strong>${x.esc(p.nombre)}</strong>${u ? `<span class="bc-marca${u.marca ? '' : ' bc-falta'}">${x.esc(u.marca || 'Falta la marca')}</span>` : ''}<span class="pr-sub">${x.esc(nomCat(p.categoria))} · ${contenido(p)}${p.activo ? '' : ' · Archivado'}</span></span>
-    <span class="bc-val num">${u ? `<strong>${x.cop(u.precio)}</strong><span class="pr-sub">${contenido(u)} · ${fecha(u.fecha)}</span>` : '<span class="pr-sub">Sin precio</span>'}</span></button></li>`; }).join('')
+    <span class="bc-val num">${u ? `<strong>${x.cop(u.precio)}</strong><span class="pr-sub">${contenido(u)} · ${fecha(u.fecha)}</span>${viejo(p) ? '<span class="bc-falta pr-sub">Por renovar</span>' : ''}` : '<span class="pr-sub">Sin precio</span>'}</span></button></li>`; }).join('')
     : '<li class="bc-vacio">Ningún producto coincide. Cambia la búsqueda o los filtros.</li>';
 }
 function vistaProductos() {
   return `${mensajes()}<div class="bc-filtros">
     <label class="ed-campo bc-ancho"><span>Buscar por producto o marca</span><input class="campo" id="bc-q" type="search" value="${x.esc(v.q)}" autocomplete="off"></label>
     <label class="ed-campo"><span>Categoría</span><select class="campo" id="bc-cat">${opciones([['', 'Todas'], ...cats().map((c) => [c.id, c.nombre])], v.cat)}</select></label>
-    <label class="ed-campo"><span>Estado</span><select class="campo" id="bc-estado">${opciones([['activos', 'Activos'], ['archivados', 'Archivados'], ['sinmarca', 'Falta la marca'], ['todos', 'Todos']], v.estado)}</select></label></div>
+    <label class="ed-campo"><span>Estado</span><select class="campo" id="bc-estado">${opciones([['activos', 'Activos'], ['archivados', 'Archivados'], ['vencidos', 'Por renovar'], ['sinmarca', 'Falta la marca'], ['todos', 'Todos']], v.estado)}</select></label></div>
     <div class="bc-barra"><span id="bc-cuenta" class="pr-sub" aria-live="polite"></span><button class="btn primario mini" type="button" data-nuevo>${x.icon('plus')}Nuevo producto</button></div>
     <ul class="pr-lista" id="bc-filas"></ul>`;
 }
