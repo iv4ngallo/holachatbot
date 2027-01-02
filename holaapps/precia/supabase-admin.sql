@@ -31,3 +31,8 @@ drop policy if exists "productos centrales: crea superadmin" on public.precia_pr
 create policy "productos centrales: crea superadmin" on public.precia_productos for insert to authenticated with check ((select private.es_super()));
 drop policy if exists "productos centrales: edita superadmin" on public.precia_productos;
 create policy "productos centrales: edita superadmin" on public.precia_productos for update to authenticated using ((select private.es_super())) with check ((select private.es_super()));
+
+-- Marca y tienda de un precio se pueden corregir (solo esas columnas y solo el superadmin).
+grant update (marca, tienda) on public.precia_precios to authenticated;
+drop policy if exists "precios centrales: corrige superadmin" on public.precia_precios;
+create policy "precios centrales: corrige superadmin" on public.precia_precios for update to authenticated using ((select private.es_super())) with check ((select private.es_super()));

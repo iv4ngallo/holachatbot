@@ -249,15 +249,27 @@ dialog.dlg-mover[open] { grid-template-rows: auto minmax(0, 1fr); }
 .icon-btn { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; border: 1px solid transparent; background: transparent; border-radius: 12px; cursor: pointer; color: var(--ink-2); transition: background var(--dur), color var(--dur); }
 .icon-btn:hover { background: var(--surface-2); color: var(--ink); }
 .icon-btn.borde { border-color: var(--line); background: var(--surface); }
-.lista-opciones { display: flex; flex-wrap: wrap; gap: 6px; }
+.ml { position: relative; flex: none; }
+.ml #ml-btn { min-width: 50px; min-height: 50px; border-radius: 14px; }
+.ml #ml-btn[aria-expanded="true"] { border-color: var(--brand); color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+.ml-menu { position: absolute; z-index: 41; top: calc(100% + 6px); right: 0; width: min(270px, calc(100vw - 48px)); padding: 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 14px 36px rgba(29,27,58,.22); transform-origin: 100% 0; animation: desplegar 220ms var(--spring-suave) both; }
+.ml-menu[hidden], .ml-op[hidden] { display: none; }
+.ml-op { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 6px 12px; border: 0; border-radius: 12px; background: none; color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.ml-op svg.i { width: 18px; height: 18px; color: var(--brand); }
+.ml-op small { display: block; font-size: 12px; font-weight: 500; color: var(--ink-2); }
+.ml-op small[hidden] { display: none; }
+.ml-op:hover:not([aria-disabled="true"]), .ml-op:focus-visible { background: var(--brand-soft); }
+.ml-op[aria-disabled="true"] { color: var(--ink-2); cursor: not-allowed; }
+.ml-op[aria-disabled="true"] svg.i { color: var(--gray); }
+.ml-op.peligro, .ml-op.peligro svg.i { color: var(--danger); }
+.ml-sep { display: block; height: 1px; margin: 6px 8px; background: var(--line); }
+.cab-titulo { display: grid; gap: 8px; flex: 1 1 200px; min-width: 0; }
+.datos-lista { display: grid; gap: 12px; }
 .chip-btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 6px 10px; min-height: 36px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--ink-2); }
 .chip-btn:hover { color: var(--ink); border-color: var(--gray); }
 .chip-btn svg.i { width: 16px; height: 16px; }
 .chip-btn.peligro:hover { color: var(--danger); border-color: var(--danger); }
 
-.titulo-lista { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
-.titulo-txt { display: grid; gap: 6px; min-width: 0; }
-.titulo-lista h2 { margin: 0; font-size: 22px; font-weight: 700; text-wrap: balance; overflow-wrap: anywhere; }
 .mes-chip { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-size: 13px; font-weight: 600; }
 .mes-chip svg.i { width: 16px; height: 16px; }
 .mes-chip.cambio { animation: bump 420ms var(--spring); }
@@ -451,9 +463,10 @@ tr.revelado td { background: var(--brand-soft); }
 .bc-prog i { display: block; height: 100%; border-radius: inherit; background: var(--brand); transition: width 420ms var(--ease); }
 body.modo-comprar .bc-cifra b { font-size: 24px; }
 body.modo-comprar .bc-cifra small { font-size: 12px; }
-body.modo-comprar #btn-abrir-comparador { display: none; }
-#btn-agregar-comprar { display: none; }
-body.modo-comprar #btn-agregar-comprar { display: inline-flex; }
+#btn-agregar-comprar { flex: none; width: 52px; height: 52px; padding: 0; border-radius: 50%; }
+#btn-agregar-comprar svg.i { width: 26px; height: 26px; }
+#btn-agregar-comprar[hidden], #btn-cerrar-comprar { display: none; }
+body.modo-comprar #btn-cerrar-comprar { display: inline-flex; }
 body.modo-comprar #bc-lista { display: none; }
 @media (min-width: 980px) { body.modo-comprar .barra-comparar { padding: 10px 20px; } }
 
@@ -643,7 +656,7 @@ dialog[open] { animation: sube 200ms ease-out; }
 .cab-switches { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 18px; margin-left: auto; }
 #sw-comprar[aria-checked="true"] { background: var(--brand-solid); }
 body.modo-comprar .hero, body.modo-comprar #hero-reabrir, body.modo-comprar .barra-contexto, body.modo-comprar #titulo-listas, body.modo-comprar .listas-bar,
-body.modo-comprar #lista-cuerpo > .sub-bloque:first-child, body.modo-comprar #bloque-agregar, body.modo-comprar #comparador, body.modo-comprar .fx-capa, body.modo-comprar .nota-ejemplo { display: none !important; }
+body.modo-comprar .datos-lista, body.modo-comprar .chips-lista, body.modo-comprar #comparador, body.modo-comprar .fx-capa, body.modo-comprar .nota-ejemplo { display: none !important; }
 body.modo-comprar .encabezado { padding-block: 0 2px; }
 body.modo-comprar .marca .eyebrow, body.modo-comprar .marca .sub { display: none; }
 body.modo-comprar .marca h1 { font-size: 24px; }
@@ -1050,7 +1063,6 @@ details.ver-tabla summary { cursor: pointer; font-size: 13px; font-weight: 600; 
 dialog.dlg-agregar[open] { grid-template-rows: auto minmax(0, 1fr); }
 .dlg-agregar .sub-bloque { padding: 0; border: 0; background: none; }
 .dlg-agregar #titulo-agregar { display: none; }
-body.modo-comprar #dlg-agregar #bloque-agregar { display: grid !important; }
 @media (min-width: 641px) { dialog.dlg-agregar { width: min(560px, calc(100vw - 24px)); overflow: visible; } .dlg-agregar .dg-body { overflow: visible; padding-bottom: 20px; } }
 /* Búsqueda dinámica en Agregar múltiples ítems */
 .m-buscar { position: relative; margin-bottom: 10px; }
@@ -1109,8 +1121,6 @@ dialog.dlg-grande.dlg-planes[open] { grid-template-rows: auto minmax(0, 1fr) aut
 .pl-plan { border-radius: 22px; }
 
 /* Titulo con boton Editar, exportar e importar, llamado de Obtener precios */
-.titulo-fila { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-width: 0; }
-.titulo-fila .chip-btn { flex: none; }
 .listas-bar .icon-btn { flex: none; }
 .chip-btn.btn-llamar { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; position: relative; animation: llamar 2.4s var(--ease) infinite; }
 .chip-btn.btn-llamar:hover { color: #fff; border-color: var(--accent); filter: brightness(1.08); }
@@ -1336,6 +1346,7 @@ dialog.dlg-land[open] { animation: dlgEntra 320ms cubic-bezier(.2,.8,.2,1); }
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5.5v.01M12 12v.01M12 18.5v.01" stroke-width="3.2"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
@@ -1621,7 +1632,7 @@ dialog.dlg-land[open] { animation: dlgEntra 320ms cubic-bezier(.2,.8,.2,1); }
       <button class="btn sec btn-factura" type="button" id="btn-factura"><span class="ico-factura" aria-hidden="true"></span>Escanear factura</button>
       <span class="ins-wrap" id="ins-wrap">
         <button class="btn acento btn-insights" type="button" id="btn-insights" aria-describedby="ins-tip"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span id="btn-insights-txt">Ver Insights</span></button>
-        <span class="ins-tip" id="ins-tip" role="tooltip" hidden>Los insights se desbloquean cuando cierras al menos una lista. Activa el interruptor «Lista cerrada» en cualquiera de tus listas.</span>
+        <span class="ins-tip" id="ins-tip" role="tooltip" hidden>Los insights se desbloquean cuando cierras al menos una lista. Elige «Cerrar lista» en las opciones de cualquiera de tus listas.</span>
       </span>
       <button class="btn sec" type="button" id="btn-base" hidden><svg class="i" aria-hidden="true"><use href="#i-tags"/></svg>Administrar base central</button>
     </div>
@@ -1641,94 +1652,52 @@ dialog.dlg-land[open] { animation: dlgEntra 320ms cubic-bezier(.2,.8,.2,1); }
     </div>
   </section>
 
-  <main class="seccion-lista" id="seccion-lista" aria-labelledby="titulo-lista">
+  <main class="seccion-lista" id="seccion-lista" aria-labelledby="titulo-listas">
     <h2 class="bloque-titulo grande" id="titulo-listas">Tus listas de mercado y compras</h2>
     <div class="listas-bar">
       <div class="dd" id="lista-dd">
         <button class="dd-btn" type="button" id="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="dd-menu" aria-label="Elegir lista"></button>
         <ul class="dd-menu" id="dd-menu" role="listbox" aria-label="Tus listas" tabindex="-1" hidden></ul>
       </div>
-      <button class="icon-btn borde" id="btn-nueva-lista" type="button" aria-label="Crear lista nueva" title="Crear lista nueva"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+      <div class="ml" id="ml">
+        <button class="icon-btn borde" type="button" id="ml-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="ml-menu" aria-label="Opciones de la lista" title="Opciones de la lista"><svg class="i" aria-hidden="true"><use href="#i-mas"/></svg></button>
+        <div class="ml-menu" id="ml-menu" role="menu" aria-labelledby="ml-btn" hidden>
+          <button class="ml-op" type="button" role="menuitem" id="btn-nueva-lista"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span>Crear lista nueva</span></button>
+          <span class="ml-sep" role="separator"></span>
+          <button class="ml-op" type="button" role="menuitem" id="btn-renombrar"><svg class="i" aria-hidden="true"><use href="#i-edit"/></svg><span>Editar lista</span></button>
+          <button class="ml-op" type="button" role="menuitem" id="btn-precios"><svg class="i" aria-hidden="true"><use href="#i-tags"/></svg><span>Obtener precios<small id="ml-precios-nota" hidden></small></span></button>
+          <button class="ml-op" type="button" role="menuitem" id="btn-abrir-comparador" hidden><svg class="i" aria-hidden="true"><use href="#i-bag"/></svg><span>Ver tiendas</span></button>
+          <button class="ml-op" type="button" role="menuitem" id="btn-duplicar"><svg class="i" aria-hidden="true"><use href="#i-dup"/></svg><span>Duplicar</span></button>
+          <button class="ml-op" type="button" role="menuitem" id="btn-cerrar-lista"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span>Cerrar lista</span></button>
+          <button class="ml-op peligro" type="button" role="menuitem" id="btn-eliminar"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg><span>Eliminar</span></button>
+        </div>
+      </div>
     </div>
 
     <div id="lista-cuerpo" class="fade" style="display:grid;gap:14px">
-      <section class="sub-bloque" aria-label="Datos de la lista">
-      <div class="titulo-lista">
-        <div class="titulo-txt">
-          <div class="titulo-fila">
-            <h2 id="titulo-lista"></h2>
-            <button class="chip-btn" type="button" id="btn-renombrar"><svg class="i" aria-hidden="true"><use href="#i-edit"/></svg>Editar lista</button>
-          </div>
-          <span class="chips-lista"><span class="tipo-chip" id="tipo-chip"></span>
-          <span class="mes-chip" id="mes-chip"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg><span id="txt-mes"></span></span></span>
-        </div>
-        <div class="switch">
-          <label for="sw-cerrada" id="sw-txt">Lista cerrada</label>
-          <button class="switch-btn" type="button" role="switch" id="sw-cerrada" aria-checked="false" aria-labelledby="sw-txt"><span class="knob"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg></span></button>
-        </div>
-      </div>
-      <div class="lista-opciones">
-        <button class="chip-btn btn-llamar" type="button" id="btn-precios"><svg class="i" aria-hidden="true"><use href="#i-tags"/></svg>Obtener precios</button>
-        <button class="chip-btn" type="button" id="btn-duplicar"><svg class="i" aria-hidden="true"><use href="#i-dup"/></svg>Duplicar</button>
-        <button class="chip-btn peligro" type="button" id="btn-eliminar"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Eliminar</button>
-      </div>
-      <div id="banner-cerrada" hidden></div>
-
-      <div class="progreso">
-        <div class="progreso-txt"><span id="txt-pendientes"></span><span id="txt-progreso" class="num"></span></div>
-        <div class="barra" role="progressbar" aria-label="Progreso de la lista" id="barra" aria-valuemin="0" aria-valuemax="100"><span id="barra-fill"></span></div>
-      </div>
-
-      <p class="total-manual" id="total-manual" hidden></p>
-
-      </section>
-
-      <section class="sub-bloque" id="bloque-agregar" aria-label="Agregar ítem">
-      <form class="agregar" id="form-agregar" autocomplete="off">
-        <h3 class="bloque-titulo" id="titulo-agregar">Agregar ítem</h3>
-        <label for="nuevo-nombre" class="sr-only">Producto</label>
-        <div class="agregar-fila">
-          <div class="con-icono">
-            <svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>
-            <input id="nuevo-nombre" class="campo" type="text" placeholder="Agregar producto, por ejemplo arroz" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugerencias">
-          </div>
-          <label for="nuevo-cantidad" class="sr-only">Cantidad</label>
-          <input id="nuevo-cantidad" class="campo num" type="number" min="0" step="any" value="1" inputmode="decimal">
-          <label for="nuevo-unidad" class="sr-only">Unidad</label>
-          <select id="nuevo-unidad" class="campo"></select>
-        </div>
-        <div class="agregar-extra">
-          <div class="con-cat">
-            <span id="nuevo-cat-ico"></span>
-            <label for="nuevo-cat" class="sr-only">Categoría del producto</label>
-            <select id="nuevo-cat" class="campo"></select>
-          </div>
-          <div class="con-precio">
-            <span class="pref" aria-hidden="true">$</span>
-            <label for="nuevo-precio" class="sr-only">Precio total en pesos (opcional)</label>
-            <input id="nuevo-precio" class="campo num" type="number" min="0" step="any" inputmode="numeric" placeholder="Precio total (opcional)">
-          </div>
-        </div>
-        <ul class="sugerencias" id="sugerencias" role="listbox" aria-label="Sugerencias de productos" hidden></ul>
-        <div class="agregar-acciones">
-          <button class="btn primario" type="submit"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Agregar</button>
-          <button class="btn sec btn-multi" type="button" id="btn-multiples"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg>Agregar múltiples ítems</button>
-        </div>
-        <p id="nuevo-cat-aviso" class="cat-aviso" role="alert" hidden></p>
-        <div id="aviso-dup" hidden></div>
-      </form>
-      </section>
 
       <section class="sub-bloque" aria-labelledby="titulo-items">
       <div class="cab-items">
-        <h3 class="bloque-titulo" id="titulo-items"></h3>
+        <div class="cab-titulo">
+          <h3 class="bloque-titulo" id="titulo-items"></h3>
+          <span class="chips-lista"><span class="tipo-chip" id="tipo-chip"></span>
+          <span class="mes-chip" id="mes-chip"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg><span id="txt-mes"></span></span></span>
+        </div>
         <div class="cab-switches">
-          <span id="slot-cerrada"></span>
+          <button class="chip-btn" type="button" id="btn-cerrar-comprar"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Cerrar lista</button>
           <div class="switch" id="switch-comprar">
             <label for="sw-comprar" id="sw-comprar-txt">Modo Comprar</label>
             <button class="switch-btn" type="button" role="switch" id="sw-comprar" aria-checked="false" aria-labelledby="sw-comprar-txt"><span class="knob"><svg class="i" aria-hidden="true"><use href="#i-cart"/></svg></span></button>
           </div>
         </div>
+      </div>
+      <div class="datos-lista">
+        <div id="banner-cerrada" hidden></div>
+        <div class="progreso">
+          <div class="progreso-txt"><span id="txt-pendientes"></span><span id="txt-progreso" class="num"></span></div>
+          <div class="barra" role="progressbar" aria-label="Progreso de la lista" id="barra" aria-valuemin="0" aria-valuemax="100"><span id="barra-fill"></span></div>
+        </div>
+        <p class="total-manual" id="total-manual" hidden></p>
       </div>
       <div class="resumen-cerrada" id="resumen-cerrada" hidden></div>
       <div class="filtros">
@@ -1817,8 +1786,7 @@ dialog.dlg-land[open] { animation: dlgEntra 320ms cubic-bezier(.2,.8,.2,1); }
 
 <div class="barra-comparar" id="barra-comparar">
   <div class="info"><strong id="bc-pendientes">0 pendientes</strong><span id="bc-lista"></span><span class="bc-total" id="bc-total" hidden></span></div>
-  <button class="btn primario" type="button" id="btn-abrir-comparador"><svg class="i" aria-hidden="true"><use href="#i-scale"/></svg><span id="btn-abrir-txt">Comparar precios</span></button>
-  <button class="btn primario" type="button" id="btn-agregar-comprar"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Agregar</button>
+  <button class="btn primario" type="button" id="btn-agregar-comprar" aria-label="Agregar ítem" title="Agregar ítem"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
 </div>
 
 <dialog id="dlg" aria-labelledby="dlg-titulo">
@@ -1931,7 +1899,43 @@ dialog.dlg-land[open] { animation: dlgEntra 320ms cubic-bezier(.2,.8,.2,1); }
     </div>
     <button class="icon-btn" type="button" data-cerrar-dlg aria-label="Cerrar"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
-  <div class="dg-body" id="agr-cuerpo"></div>
+  <div class="dg-body" id="agr-cuerpo">
+      <section class="sub-bloque" id="bloque-agregar" aria-label="Agregar ítem">
+      <form class="agregar" id="form-agregar" autocomplete="off">
+        <h3 class="bloque-titulo" id="titulo-agregar">Agregar ítem</h3>
+        <label for="nuevo-nombre" class="sr-only">Producto</label>
+        <div class="agregar-fila">
+          <div class="con-icono">
+            <svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>
+            <input id="nuevo-nombre" class="campo" type="text" placeholder="Agregar producto, por ejemplo arroz" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugerencias">
+          </div>
+          <label for="nuevo-cantidad" class="sr-only">Cantidad</label>
+          <input id="nuevo-cantidad" class="campo num" type="number" min="0" step="any" value="1" inputmode="decimal">
+          <label for="nuevo-unidad" class="sr-only">Unidad</label>
+          <select id="nuevo-unidad" class="campo"></select>
+        </div>
+        <div class="agregar-extra">
+          <div class="con-cat">
+            <span id="nuevo-cat-ico"></span>
+            <label for="nuevo-cat" class="sr-only">Categoría del producto</label>
+            <select id="nuevo-cat" class="campo"></select>
+          </div>
+          <div class="con-precio">
+            <span class="pref" aria-hidden="true">$</span>
+            <label for="nuevo-precio" class="sr-only">Precio total en pesos (opcional)</label>
+            <input id="nuevo-precio" class="campo num" type="number" min="0" step="any" inputmode="numeric" placeholder="Precio total (opcional)">
+          </div>
+        </div>
+        <ul class="sugerencias" id="sugerencias" role="listbox" aria-label="Sugerencias de productos" hidden></ul>
+        <div class="agregar-acciones">
+          <button class="btn primario" type="submit"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Agregar</button>
+          <button class="btn sec btn-multi" type="button" id="btn-multiples"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg>Agregar múltiples ítems</button>
+        </div>
+        <p id="nuevo-cat-aviso" class="cat-aviso" role="alert" hidden></p>
+        <div id="aviso-dup" hidden></div>
+      </form>
+      </section>
+  </div>
 </dialog>
 
 <dialog id="dlg-factura" class="dlg-grande dlg-factura" aria-labelledby="fac-titulo">
@@ -3325,7 +3329,7 @@ function pintarGestion(animar = false) {
   $('#gc-cuenta').textContent = `${grupoCats.length + 1} categorías · ${esCompras() ? 'Compras' : 'Mercado'}`;
 }
 
-function avisarCerrada() { anunciar('Esta lista está cerrada. Ábrela con el interruptor para editarla.'); rebotar($('#sw-cerrada').closest('.switch'), 'bump'); }
+function avisarCerrada() { anunciar('Esta lista está cerrada. Para editarla, elige «Abrir lista» en sus opciones.'); rebotar($('#ml-btn'), 'bump'); }
 
 function cambiarCierre() {
   const l = listaActiva();
@@ -3625,9 +3629,9 @@ const PRECIOS_BLOQUEADOS = true;
 const DUENO_PRECIOS = '1f99a8e6-a960-41c2-9bef-413091a33aa2';
 const puedeObtener = () => !!nube.sb && nube.uid === DUENO_PRECIOS && !esCompras();
 function pintarBtnPrecios() {
-  const b = $('#btn-precios'); const cerrada = !!listaActiva()?.cerrada;
-  b.disabled = !puedeObtener() || cerrada;
-  b.title = !puedeObtener() ? 'Próximamente' : cerrada ? 'Abre la lista para obtener precios' : 'Muestra los precios guardados de Jumbo para esta lista';
+  const cerrada = !!listaActiva()?.cerrada; const nota = $('#ml-precios-nota');
+  $('#btn-precios').setAttribute('aria-disabled', String(!puedeObtener() || cerrada));
+  nota.textContent = !puedeObtener() ? 'Próximamente' : cerrada ? 'Abre la lista primero' : ''; nota.hidden = !nota.textContent;
 }
 async function cargarPreciosNube() {
   const r = await nube.sb.from('precia_ofertas').select('*').eq('cadena_id', 'jumbo').eq('estado', 'ok');
@@ -3717,8 +3721,7 @@ function aplicarModoPanel() {
   $('#cmp-compras').hidden = !comp;
   $('#cmp-titulo').textContent = comp ? 'Dónde comprar tus artículos pendientes' : 'Comparar precios';
   $('#cmp-eyebrow').textContent = comp ? 'Sugerencias de Hola Chatbot' : 'Comparador de Hola Chatbot';
-  $('#btn-abrir-txt').textContent = comp ? 'Ver tiendas' : 'Comparar precios';
-  $('#btn-abrir-comparador').querySelector('use').setAttribute('href', comp ? '#i-bag' : '#i-scale');
+  $('#btn-abrir-comparador').hidden = !comp; // en Mercado el comparador sigue bloqueado: no se ofrece
   if (comp) renderSugerenciasCompras();
   else if (ui.cmp.fase === 'inicial') renderResultado();
 }
@@ -3805,7 +3808,6 @@ function renderTotalPrecios() {
 }
 function renderLista() {
   const lista = listaActiva();
-  $('#titulo-lista').textContent = lista.nombre;
   $('#titulo-items').textContent = `${lista.cerrada ? 'Resumen' : 'Ítems'} de la lista ${lista.nombre}`;
   const comp = lista.tipo === 'compras';
   $('#tipo-chip').innerHTML = `${svgTabler(comp ? 'shopping-bag' : 'shopping-cart')}${comp ? 'Compras' : 'Mercado'}`;
@@ -3813,11 +3815,10 @@ function renderLista() {
   const txtMes = $('#txt-mes'); const mesNuevo = fmtMes(lista.mes);
   if (txtMes.textContent && txtMes.textContent !== mesNuevo) rebotar($('#mes-chip'), 'cambio');
   txtMes.textContent = mesNuevo;
-  $('#sw-cerrada').setAttribute('aria-checked', String(!!lista.cerrada));
-  $('#sw-txt').textContent = lista.cerrada ? 'Lista cerrada' : 'Lista abierta';
+  $('#btn-cerrar-lista span').textContent = lista.cerrada ? 'Abrir lista' : 'Cerrar lista';
+  $('#btn-agregar-comprar').hidden = !!lista.cerrada;
   $('#seccion-lista').classList.toggle('lista-cerrada', !!lista.cerrada);
-  $('#form-agregar').hidden = !!lista.cerrada; $('#bloque-agregar').hidden = !!lista.cerrada;
-  $('#btn-renombrar').disabled = !!lista.cerrada;
+  $('#btn-renombrar').setAttribute('aria-disabled', String(!!lista.cerrada));
   pintarBtnPrecios();
   $('#btn-renombrar').title = lista.cerrada ? 'Abre la lista para editarla' : '';
   renderBanner(lista);
@@ -3850,7 +3851,7 @@ function renderLista() {
   ui.nuevasCompletas = new Set(previas ? [...ahora].filter((id) => !previas.has(id)) : []);
   ui.completas = { lista: lista.id, ids: ahora }; ui.infoCats = info;
   if (!total) {
-    cont.innerHTML = `<div class="vacio fade">${icon('basket')}<strong>Tu lista está vacía</strong><p>Escribe un producto arriba o usa «Agregar múltiples ítems» para elegir varios por categoría.</p></div>`;
+    cont.innerHTML = `<div class="vacio fade">${icon('basket')}<strong>Tu lista está vacía</strong><p>Toca el botón + para agregar un producto o elegir varios por categoría.</p></div>`;
     actualizarBotonTodas(); return;
   }
   if (!visibles.length) {
@@ -4037,7 +4038,7 @@ function renderTotalBarra() {
   const total = con.reduce((s, i) => s + i.precio, 0);
   const comprado = con.filter((i) => i.comprado).reduce((s, i) => s + i.precio, 0);
   const sin = lista.items.length - con.length;
-  box.innerHTML = `<span class="bc-cifras"><span class="bc-cifra comprado"><small>Comprado</small><b class="num">${cop(comprado)}</b></span><span class="bc-cifra"><small>Total</small><b class="num">${cop(total)}</b></span></span><span class="bc-prog" aria-hidden="true"><i style="width:${Math.round(comprado / total * 100)}%"></i></span>`;
+  box.innerHTML = `<span class="bc-cifras"><span class="bc-cifra comprado"><small>Comprado</small><b class="num">${cop(comprado)}</b></span></span><span class="bc-prog" aria-hidden="true"><i style="width:${Math.round(comprado / total * 100)}%"></i></span>`;
   box.setAttribute('aria-label', `Comprado ${cop(comprado)} de un total de ${cop(total)}`);
   box.title = sin ? `${sin} ${sin === 1 ? 'ítem sin precio no se suma' : 'ítems sin precio no se suman'}` : '';
   if (ui.totPrevio != null && ui.totPrevio !== comprado) rebotar(box.querySelector('b'));
@@ -4049,10 +4050,8 @@ function renderBarra() {
   const nom = lista.tipo === 'compras' ? 'artículo' : 'producto';
   $('#bc-pendientes').textContent = `${pend} ${pend === 1 ? nom + ' pendiente' : nom + 's pendientes'}`;
   $('#bc-lista').textContent = lista.nombre;
-  $('#btn-abrir-comparador').disabled = pend === 0;
   if (ui.pendPrevio !== null && ui.pendPrevio !== pend) {
     rebotar($('#bc-pendientes'));
-    if (pend > ui.pendPrevio) rebotar($('#btn-abrir-comparador'), 'latido');
   }
   ui.pendPrevio = pend;
   medirBarra();
@@ -4460,7 +4459,7 @@ function guardarEdicion(ev) {
     return;
   }
   anunciar(`Producto editado: «${item.nombre}». No se creó uno nuevo.`, 4000);
-  (document.querySelector(`#items [data-id="${item.id}"] [data-act="editar"]`) || $('#nuevo-nombre'))?.focus();
+  (document.querySelector(`#items [data-id="${item.id}"] [data-act="editar"]`) || $('#btn-agregar-comprar'))?.focus();
 }
 // Mover un ítem a otra lista. Entre listas del mismo tipo siempre se puede; entre tipos distintos solo si la categoría
 // del ítem existe en ambos (es decir, «Otros»), porque las categorías pertenecen a un tipo de lista.
@@ -4511,15 +4510,13 @@ function moverItem(destinoId) {
   } else { destino.items.unshift(item); ui.recien = item.id; msg = `${item.nombre} movido a «${destino.nombre}».`; }
   destino.ejemplo = false;
   cerrarMover(true); guardar(); renderTodo(); anunciar(msg);
-  (document.querySelector('#items [data-act="toggle"]') || $('#nuevo-nombre')).focus();
+  (document.querySelector('#items [data-act="toggle"]') || $('#btn-agregar-comprar')).focus();
 }
-// Agregar ítem por categoría: el bloque «Agregar ítem» se muestra dentro de un diálogo y vuelve a su sitio al cerrar.
-const agr = { origen: null, ancla: null, cat: null };
+// Agregar ítem: desde el botón «+» de la barra flotante o desde una categoría.
+const agr = { origen: null, cat: null };
 function abrirAgregar(catId, origen) {
   if (!editable()) { avisarCerrada(); return; }
-  const sec = $('#bloque-agregar'); const d = $('#dlg-agregar');
-  if (!agr.ancla) { agr.ancla = document.createElement('span'); agr.ancla.hidden = true; sec.before(agr.ancla); }
-  $('#agr-cuerpo').appendChild(sec);
+  const d = $('#dlg-agregar');
   agr.origen = origen; agr.cat = catId;
   limpiarFormulario();
   $('#nuevo-cat').value = catId || ''; pintarFormCat();
@@ -4527,10 +4524,9 @@ function abrirAgregar(catId, origen) {
   abrirDlg(d); saltarDesde(d, origen);
   setTimeout(() => $('#nuevo-nombre').focus(), 60);
 }
-function devolverAgregar() { const sec = $('#bloque-agregar'); if (agr.ancla && sec.parentElement && sec.parentElement.id === 'agr-cuerpo') agr.ancla.after(sec); cerrarSugerencias(); }
 function cerrarAgregar(rapido) {
   const d = $('#dlg-agregar'); if (!d.open) return;
-  const fin = () => { cerrarDlg(d); devolverAgregar(); };
+  const fin = () => { cerrarDlg(d); cerrarSugerencias(); };
   if (rapido) fin(); else volverAlBoton(d, agr.origen, fin);
 }
 // El modal salta desde el botón que lo abrió hasta el centro de la pantalla.
@@ -4690,8 +4686,6 @@ function aplicarModoComprar(desplazar) {
   if (sin && modoComprar) modoComprar = false;
   document.body.classList.toggle('modo-comprar', modoComprar);
   const sw = $('#sw-comprar'); if (sw) sw.setAttribute('aria-checked', String(modoComprar));
-  const cerr = $('#sw-cerrada')?.closest('.switch');
-  if (cerr) { const destino = modoComprar ? $('#slot-cerrada') : $('.titulo-lista'); if (destino && cerr.parentElement !== destino) destino.appendChild(cerr); }
   if (modoComprar && typeof ui !== 'undefined' && ui.panelAbierto) cerrarPanel();
   if (desplazar) window.scrollTo({ top: 0, behavior: reduce() ? 'auto' : 'smooth' });
 }
@@ -4813,7 +4807,7 @@ function aplicarPrecios() {
   anunciar(`${partes.join(' y ')} en «${lista.nombre}».`);
 }
 function eventosPrecios() {
-  $('#btn-precios').addEventListener('click', (e) => obtenerPrecios(e.currentTarget));
+  $('#btn-precios').addEventListener('click', () => obtenerPrecios($('#ml-btn')));
   const d = $('#dlg-precios');
   d.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -5304,7 +5298,7 @@ function renderInsights(animar) {
   const ult = meses[meses.length - 1]; const ant = meses[meses.length - 2];
 
   if (!meses.length) {
-    html.push(`<div class="estado">${icon('chart', 'style="width:32px;height:32px;color:var(--brand)"')}<strong>Todavía no hay compras cerradas</strong><p>Cuando cierres una lista con el interruptor «Lista cerrada», tu consumo y tu costo estimado quedan guardados aquí. Con dos meses cerrados verás la comparación.</p></div>`);
+    html.push(`<div class="estado">${icon('chart', 'style="width:32px;height:32px;color:var(--brand)"')}<strong>Todavía no hay compras cerradas</strong><p>Cuando cierres una lista desde sus opciones, tu consumo y tu costo estimado quedan guardados aquí. Con dos meses cerrados verás la comparación.</p></div>`);
   } else {
     html.push(`<div class="kpis">
       <div class="kpi"><span class="k-lbl">Gasto estimado · ${esc(fmtMes(ult.mes))}</span><span class="k-val num" data-cuenta="${ult.costo ?? ''}">${ult.costo === null ? '—' : cop(ult.costo)}</span>${ant ? htmlDelta(delta(ult.costo, ant.costo), 'sube-mal', 'baja-bien', ` vs. ${MESES[partesMes(ant.mes).mo - 1]}`) : '<span class="k-delta neutro">Primer mes registrado</span>'}</div>
@@ -5543,6 +5537,24 @@ function iniciar() {
     else if (e.key === 'Tab') { cerrarDD(false); }
   });
   document.addEventListener('click', (e) => { if (dd.abierto && !e.target.closest('#lista-dd')) cerrarDD(false); });
+  // Menú de opciones de la lista. Se cierra antes de cada acción y devuelve el foco a su botón.
+  const mlBtn = $('#ml-btn'), mlMenu = $('#ml-menu'); const mlOps = () => [...mlMenu.querySelectorAll('.ml-op:not([hidden])')];
+  const abrirMl = (i) => { mlMenu.hidden = false; mlBtn.setAttribute('aria-expanded', 'true'); if (i !== undefined) mlOps().at(i).focus(); };
+  const cerrarMl = (foco) => { if (mlMenu.hidden) return; mlMenu.hidden = true; mlBtn.setAttribute('aria-expanded', 'false'); if (foco) mlBtn.focus(); };
+  mlBtn.addEventListener('click', (e) => { if (!mlMenu.hidden) cerrarMl(); else abrirMl(e.detail ? undefined : 0); });
+  mlBtn.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); abrirMl(e.key === 'ArrowDown' ? 0 : -1); } });
+  mlMenu.addEventListener('click', (e) => {
+    const b = e.target.closest('.ml-op'); if (!b) return;
+    if (b.getAttribute('aria-disabled') === 'true') { e.stopPropagation(); if (listaActiva().cerrada) { cerrarMl(true); avisarCerrada(); } else anunciar('Esta opción estará disponible próximamente.'); return; }
+    cerrarMl(true);
+  }, true);
+  $('#ml').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !mlMenu.hidden) { e.preventDefault(); e.stopPropagation(); cerrarMl(true); return; }
+    if (!mlMenu.contains(e.target)) return;
+    const its = mlOps(), i = its.indexOf(document.activeElement), ir = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: -1 }[e.key];
+    if (ir !== undefined) { e.preventDefault(); its.at(ir >= its.length ? 0 : ir).focus(); } else if (e.key === 'Tab') cerrarMl();
+  });
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#ml')) cerrarMl(); });
   $('#btn-nueva-lista').addEventListener('click', () => dialogo({ titulo: 'Nueva lista', campo: '', mes: mesActual(), tipo: tipoActual(), ok: 'Crear lista', accion: (nombre, mes, tipo) => {
     const id = uid(); estado.listas.push({ id, nombre: nombre || 'Lista nueva', tipo: tipo === 'compras' ? 'compras' : 'mercado', mes, cerrada: false, items: [] }); cambiarLista(id); anunciar(`Lista «${nombre || 'Lista nueva'}» de ${fmtMes(mes)} creada.`); $('#nuevo-nombre').focus();
   } }));
@@ -5647,7 +5659,8 @@ function iniciar() {
   $('#btn-duplicar').addEventListener('click', () => { const l = listaActiva(); dialogo({ titulo: 'Duplicar lista', campo: `${l.nombre} (copia)`, mes: l.mes, ok: 'Duplicar', accion: (nombre, mes) => {
     const id = uid(); estado.listas.push({ id, nombre: nombre || `${l.nombre} (copia)`, tipo: l.tipo || 'mercado', mes, cerrada: false, items: l.items.map(({ eleccion, ...i }) => ({ ...i, id: uid(), comprado: false })) }); cambiarLista(id); anunciar('Lista duplicada. Los productos quedaron como pendientes.');
   } }); });
-  $('#sw-cerrada').addEventListener('click', cambiarCierre);
+  $('#btn-cerrar-lista').addEventListener('click', cambiarCierre);
+  $('#btn-cerrar-comprar').addEventListener('click', () => { cambiarCierre(); $('#ml-btn').focus(); });
   $('#banner-cerrada').addEventListener('click', (e) => { if (e.target.closest('#btn-mes-siguiente')) crearMesSiguiente(); });
   $('#resumen-cerrada').addEventListener('click', (e) => { if (e.target.closest('#btn-mover-pendientes')) moverPendientes(); });
   $('#btn-eliminar').addEventListener('click', () => { const l = listaActiva(); if (!l.id) return; const ultima = estado.listas.length === 1;
@@ -5666,7 +5679,7 @@ function iniciar() {
     asegurarCategoriasBase(tipo);
     estado.listas.push({ id, nombre: tipo === 'compras' ? 'Mi lista de compras' : 'Mi lista de mercado', tipo, mes: mesActual(), cerrada: false, items: [] });
     estado.activa = id; ui.busqueda = ''; $('#buscar').value = ''; guardar(); renderTodo(); renderResultado();
-    anunciar('Lista vacía creada. Agrega tu primer artículo.'); $('#nuevo-nombre').focus();
+    anunciar('Lista vacía creada. Toca + para agregar tu primer artículo.'); $('#btn-agregar-comprar').focus();
   });
   $('#vacio-ejemplo').addEventListener('click', () => {
     const tipo = ui.tipoVacio; asegurarCategoriasBase(tipo);
@@ -5771,7 +5784,7 @@ function iniciar() {
         salir(fila).then(() => {
           lista.items = lista.items.filter((i) => i.id !== item.id); ui.cmp.seleccion.delete(item.id);
           guardar(); renderTodo(); anunciar(`${item.nombre} quitado de la lista.`);
-          (itemsEl.querySelector('[data-act="toggle"]') || $('#nuevo-nombre')).focus();
+          (itemsEl.querySelector('[data-act="toggle"]') || $('#btn-agregar-comprar')).focus();
         });
       } });
     }
@@ -6590,7 +6603,7 @@ function iniciarLanding() {
   $('#btn-base').addEventListener('click', async () => {
     if (!esSuperadmin()) return;
     try {
-      const m = await import('./admin-base.js?v=1');
+      const m = await import('./admin-base.js?v=2');
       await m.abrir({ sb, estado: () => estado, aBase, norm, esc, icon, cop, anunciar, clave: (n) => CATALOGO.find((c) => norm(c.nombre) === norm(n))?.key || 'manual-' + slug(n) });
     } catch (e) { anunciar('No pude abrir la base central. Revisa tu conexión e inténtalo de nuevo.'); }
   });
