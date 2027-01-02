@@ -145,7 +145,9 @@
         '<button type="button" class="suite-um-op suite-um-salir" role="menuitem" id="suite-salir">Cerrar sesión</button>' +
       '</div>' +
       '<div class="suite-pop" id="suite-pop" role="menu" hidden></div>';
-    document.body.insertBefore(bar, document.body.firstChild);
+    /* opts.host: contenedor propio donde va la barra (p. ej. PlatIA la une con su encabezado en un solo bloque fijo); por defecto, el inicio del body. */
+    var host = (Suite.opts.host && document.querySelector(Suite.opts.host)) || document.body;
+    host.insertBefore(bar, host.firstChild);
     document.body.classList.add('suite-on');
     var btn = $('#suite-abrir'), pop = $('#suite-pop');
     var cerrar = function (foco) { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (foco) btn.focus(); };
