@@ -446,7 +446,10 @@ tr.revelado td { background: var(--brand-soft); }
 .barra-comparar { animation: subeBarra 600ms var(--spring-suave) 300ms both; }
 @media (min-width: 980px) {
   /* Escritorio: botón flotante abajo a la derecha que abre el comparador como bloque flotante. */
-  .barra-comparar { left: auto; right: calc(24px + env(safe-area-inset-right, 0px)); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); padding: 8px 8px 8px 18px; border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 10px 30px rgba(29,27,58,.22); }
+  .barra-comparar { left: auto; right: calc(24px + env(safe-area-inset-right, 0px)); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); padding: 18px 20px 18px 26px; gap: 26px; border: 1px solid var(--line); border-radius: 28px; box-shadow: 0 10px 30px rgba(29,27,58,.22); }
+  .barra-comparar .bc-total { margin-top: 10px; }
+  .barra-comparar .bc-cifra { gap: 4px; }
+  .barra-comparar .bc-prog { margin-top: 10px; }
   .barra-comparar .info { flex: none; }
   .barra-comparar #bc-lista { display: none; }
 }
@@ -468,7 +471,6 @@ body.modo-comprar .bc-cifra small { font-size: 12px; }
 #btn-agregar-comprar[hidden], #btn-cerrar-comprar { display: none; }
 body.modo-comprar #btn-cerrar-comprar { display: inline-flex; }
 body.modo-comprar #bc-lista { display: none; }
-@media (min-width: 980px) { body.modo-comprar .barra-comparar { padding: 10px 20px; } }
 
 /* Comparador */
 .panel { display: grid; grid-template-rows: auto minmax(0, 1fr); }
