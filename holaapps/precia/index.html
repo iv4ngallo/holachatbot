@@ -1181,6 +1181,7 @@ dialog.dlg-grande.dlg-io[open] { grid-template-rows: auto minmax(0, 1fr) auto; }
 .mu-quien small { font-size: 12.5px; color: var(--ink-2); overflow-wrap: anywhere; }
 .mu-quien small:empty { display: none; }
 .mu-op { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 600; text-align: left; cursor: pointer; }
+#btn-base[hidden] { display: none; }
 .mu-op:hover, .mu-op:focus-visible { background: var(--brand-soft); outline: none; }
 .mu-op svg.i { width: 18px; height: 18px; color: var(--brand); }
 .mu-sep { height: 1px; background: var(--line); margin: 6px 4px; }
@@ -1622,6 +1623,7 @@ dialog.dlg-land[open] { animation: dlgEntra 320ms cubic-bezier(.2,.8,.2,1); }
         <button class="btn acento btn-insights" type="button" id="btn-insights" aria-describedby="ins-tip"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span id="btn-insights-txt">Ver Insights</span></button>
         <span class="ins-tip" id="ins-tip" role="tooltip" hidden>Los insights se desbloquean cuando cierras al menos una lista. Activa el interruptor «Lista cerrada» en cualquiera de tus listas.</span>
       </span>
+      <button class="btn sec" type="button" id="btn-base" hidden><svg class="i" aria-hidden="true"><use href="#i-tags"/></svg>Administrar base central</button>
     </div>
   </div>
   <section class="vacio-listas" id="vacio-listas" aria-labelledby="vacio-titulo" hidden>
@@ -6332,10 +6334,12 @@ function iniciarLanding() {
   let usuario = null;
   let recuperando = /(^|[#&?])type=recovery/.test(location.hash + location.search);
   const recuperando0 = recuperando;
+  // Mismo rol de superadmin de Hola Apps. Aquí solo muestra el botón: Supabase valida cada cambio.
+  const esSuperadmin = () => usuario?.app_metadata?.superadmin === true;
   function pintarUsuario() {
     const mail = usuario ? usuario.email || '' : '';
     const nom = (usuario && usuario.user_metadata && usuario.user_metadata.nombre) || (mail ? mail.split('@')[0] : 'Usuario');
-    $('#mu-nombre').textContent = nom; $('#mu-correo').textContent = mail; $('#mu-ini').textContent = nom.charAt(0).toUpperCase() || 'U';
+    $('#mu-nombre').textContent = nom; $('#mu-correo').textContent = mail; $('#btn-base').hidden = !esSuperadmin(); $('#mu-ini').textContent = nom.charAt(0).toUpperCase() || 'U';
   }
   const msgError = (e) => {
     const c = (e && e.code) || '', m = String((e && e.message) || '').toLowerCase();
@@ -6581,6 +6585,15 @@ function iniciarLanding() {
     ir(0, false); arrancar();
     const b = $('#l-login'); if (b) b.focus();
   }
+
+  /* Administrador de la base central: se descarga solo cuando el superadmin lo abre */
+  $('#btn-base').addEventListener('click', async () => {
+    if (!esSuperadmin()) return;
+    try {
+      const m = await import('./admin-base.js?v=1');
+      await m.abrir({ sb, estado: () => estado, aBase, norm, esc, icon, cop, anunciar, clave: (n) => CATALOGO.find((c) => norm(c.nombre) === norm(n))?.key || 'manual-' + slug(n) });
+    } catch (e) { anunciar('No pude abrir la base central. Revisa tu conexión e inténtalo de nuevo.'); }
+  });
 
   /* Cerrar sesión desde el menú de usuario */
   $('#mu-salir').addEventListener('click', async () => { if (window.cerrarMenuUsuario) window.cerrarMenuUsuario(false); try { if (sb) await sb.auth.signOut({ scope: 'local' }); } catch (e) { /* ignorar */ } salir(); });
