@@ -14,7 +14,7 @@
   --s-brand:#B9B6F2;--s-on-brand:#15142E;--s-accent:#E3A0CB;
   --s-line:#6A6C72;--s-control:#8A8C92;--s-focus:#B9B6F2;--s-danger:#FF8A80;--s-ok:#7BD99B;
 }
-.suite-bar{position:relative;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;background:var(--s-surface);color:var(--s-ink);font:600 14px/20px var(--s-font);border-bottom:2px solid var(--s-line);box-sizing:border-box}
+.suite-bar{position:sticky;top:0;z-index:2147482000;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;background:var(--s-surface);color:var(--s-ink);font:600 14px/20px var(--s-font);border-bottom:2px solid var(--s-line);box-sizing:border-box}
 .suite-bar *,.suite-auth *,.suite-bloqueo *{box-sizing:border-box}
 .suite-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:36px;height:36px;padding:0 10px;border:0;border-radius:var(--s-r-md);background:transparent;color:var(--s-brand);font:inherit;cursor:pointer;text-decoration:none}
 .suite-btn:hover,.suite-btn[aria-expanded="true"]{background:var(--s-raised)}
