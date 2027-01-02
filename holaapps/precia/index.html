@@ -259,7 +259,7 @@ dialog.dlg-mover[open] { grid-template-rows: auto minmax(0, 1fr); }
 .ml #ml-btn { min-width: 50px; min-height: 50px; border-radius: 14px; }
 .ml #ml-btn[aria-expanded="true"] { border-color: var(--brand); color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
 .ml-menu { position: absolute; z-index: 41; top: calc(100% + 6px); right: 0; width: min(270px, calc(100vw - 48px)); padding: 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 14px 36px rgba(29,27,58,.22); transform-origin: 100% 0; animation: desplegar 220ms var(--spring-suave) both; }
-.ml-menu[hidden], .ml-op[hidden] { display: none; }
+.ml-menu[hidden], .ml-op[hidden], .ml-sep[hidden] { display: none; }
 .ml-op { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 6px 12px; border: 0; border-radius: 12px; background: none; color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 .ml-op svg.i { width: 18px; height: 18px; color: var(--brand); }
 .ml-op small { display: block; font-size: 12px; font-weight: 500; color: var(--ink-2); }
@@ -382,15 +382,35 @@ dialog.dlg-mover[open] { grid-template-rows: auto minmax(0, 1fr); }
 .aviso-dup p { margin: 0; flex: 1 1 220px; }
 
 /* Filtros */
-.filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.barra-lista { display: flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+.barra-lista[hidden] { display: none; }
+.barra-lista:focus-within { border-color: var(--brand); }
+.barra-lista .con-icono { flex: 1 1 auto; min-width: 0; border-inline: 1px solid var(--line); }
+.barra-lista .con-icono .campo { min-height: 46px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.barra-lista .con-icono .campo:focus-visible { outline: 2px solid var(--brand); outline-offset: -3px; border-radius: 12px; }
+.bl-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; min-width: 46px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.bl-btn svg.i { width: 18px; height: 18px; flex: none; }
+.bl-btn .bl-chev { width: 15px; height: 15px; color: var(--ink-2); }
+.bl-btn:hover, .bl-btn[aria-expanded="true"] { background: var(--brand-soft); }
+.bl-btn.activo { background: var(--brand-soft); color: var(--brand); }
+.filtro-nota { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding-left: 16px; font-size: 14px; color: var(--ink-2); }
+.filtro-nota[hidden] { display: none; }
+.filtro-nota button { flex: none; white-space: nowrap; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--brand); font: inherit; font-weight: 600; cursor: pointer; }
+.filtro-nota button:hover { background: var(--brand-soft); }
+.bl-izq .ml-menu { right: auto; left: 0; transform-origin: 0 0; }
+.barra-lista .ml-menu { width: min(240px, calc(100vw - 48px)); }
+.ml-op .bl-n { margin-left: auto; color: var(--ink-2); font-weight: 600; }
+.ml-op .bl-ok { margin-left: auto; visibility: hidden; }
+.ml-op .bl-n + .bl-ok { margin-left: 0; }
+.ml-op[aria-checked="true"] .bl-ok { visibility: visible; }
+.ml-op[aria-checked="true"] { color: var(--brand); }
+@media (max-width: 560px) { .bl-txt { display: none; } .bl-btn { padding: 0 10px; gap: 4px; } .barra-lista .con-icono .campo { padding-left: 36px; } .barra-lista .con-icono svg { left: 10px; } }
 .segmentado { position: relative; display: inline-flex; padding: 3px; background: var(--surface-2); border-radius: 12px; gap: 2px; }
 .segmentado button { position: relative; z-index: 1; border: 0; background: transparent; border-radius: 9px; padding: 6px 12px; min-height: 36px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--ink-2); transition: color 250ms var(--ease), transform 200ms var(--spring); }
 .segmentado button:active { transform: scale(.94); }
 .segmentado button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); font-weight: 600; }
 .segmentado.con-thumb button[aria-pressed="true"] { background: transparent; box-shadow: none; }
 .seg-thumb { position: absolute; z-index: 0; left: 0; top: 3px; height: calc(100% - 6px); width: 0; border-radius: 9px; background: var(--surface); box-shadow: 0 2px 8px rgba(0,0,0,.14); transition: transform 440ms var(--spring), width 440ms var(--spring); pointer-events: none; }
-.filtros .con-icono { flex: 1 1 160px; min-width: 0; }
-.filtros .campo { min-height: 42px; }
 
 /* Productos */
 .items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -760,13 +780,8 @@ dialog form.fac-bloque { padding: 0; }
 .cat-sel { justify-self: start; margin-top: 3px; max-width: 100%; border: 0; background: var(--surface-2); color: var(--ink-2); font-size: 12px; border-radius: 999px; padding: 2px 8px; min-height: 26px; cursor: pointer; transition: color var(--dur), background var(--dur); }
 .cat-sel:hover { color: var(--ink); background: var(--brand-soft); }
 .item.comprado .cat-sel { background: var(--surface); }
-.filtros .chip-btn { min-height: 42px; }
 
 /* Barra de vista */
-.vista-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.vista-acc { display: flex; flex-wrap: wrap; gap: 6px; }
-#vista-toggle button { display: inline-flex; align-items: center; gap: 6px; }
-#vista-toggle svg.i { width: 16px; height: 16px; }
 
 /* Vista de tabla */
 .tabla-lista-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
@@ -1360,6 +1375,9 @@ dialog.dlg-land[open] { animation: dlgEntra 320ms cubic-bezier(.2,.8,.2,1); }
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-carpeta" viewBox="0 0 24 24"><path d="M4 18V6.5A1.5 1.5 0 0 1 5.5 5H9l2 2.5h7.5A1.5 1.5 0 0 1 20 9v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z"/></symbol>
+  <symbol id="i-filtro" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></symbol>
   <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5.5v.01M12 12v.01M12 18.5v.01" stroke-width="3.2"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/></symbol>
@@ -1683,6 +1701,7 @@ dialog.dlg-land[open] { animation: dlgEntra 320ms cubic-bezier(.2,.8,.2,1); }
           <button class="ml-op" type="button" role="menuitem" id="btn-precios"><svg class="i" aria-hidden="true"><use href="#i-tags"/></svg><span>Obtener precios<small id="ml-precios-nota" hidden></small></span></button>
           <button class="ml-op" type="button" role="menuitem" id="btn-abrir-comparador" hidden><svg class="i" aria-hidden="true"><use href="#i-bag"/></svg><span>Ver tiendas</span></button>
           <button class="ml-op" type="button" role="menuitem" id="btn-duplicar"><svg class="i" aria-hidden="true"><use href="#i-dup"/></svg><span>Duplicar</span></button>
+          <button class="ml-op" type="button" role="menuitem" id="btn-gestionar"><svg class="i" aria-hidden="true"><use href="#i-carpeta"/></svg><span>Gestionar categorías</span></button>
           <button class="ml-op" type="button" role="menuitem" id="btn-cerrar-lista"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span>Cerrar lista</span></button>
           <button class="ml-op peligro" type="button" role="menuitem" id="btn-eliminar"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg><span>Eliminar</span></button>
         </div>
@@ -1715,31 +1734,31 @@ dialog.dlg-land[open] { animation: dlgEntra 320ms cubic-bezier(.2,.8,.2,1); }
         <p class="total-manual" id="total-manual" hidden></p>
       </div>
       <div class="resumen-cerrada" id="resumen-cerrada" hidden></div>
-      <div class="filtros">
-        <div class="segmentado con-thumb" role="group" aria-label="Filtrar productos" id="filtros">
-          <span class="seg-thumb" aria-hidden="true"></span>
-          <button type="button" data-filtro="todos" aria-pressed="true">Todos</button>
-          <button type="button" data-filtro="pendientes" aria-pressed="false">Pendientes</button>
-          <button type="button" data-filtro="comprados" aria-pressed="false">Comprados</button>
+      <div class="barra-lista" role="group" aria-label="Filtrar, buscar y cambiar la vista">
+        <div class="ml bl-izq" id="bl-filtro">
+          <button class="bl-btn" type="button" id="filtro-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="filtros"><svg class="i" aria-hidden="true"><use href="#i-filtro"/></svg><span class="bl-txt" id="filtro-txt">Todos</span><svg class="i bl-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <div class="ml-menu" id="filtros" role="menu" aria-label="Filtrar productos" hidden>
+            <button class="ml-op" type="button" role="menuitemradio" data-filtro="todos" aria-checked="false"><svg class="i" aria-hidden="true"><use href="#i-basket"/></svg><span>Todos</span><b class="bl-n num"></b><svg class="i bl-ok" aria-hidden="true"><use href="#i-check"/></svg></button>
+            <button class="ml-op" type="button" role="menuitemradio" data-filtro="pendientes" aria-checked="false"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span>Pendientes</span><b class="bl-n num"></b><svg class="i bl-ok" aria-hidden="true"><use href="#i-check"/></svg></button>
+            <button class="ml-op" type="button" role="menuitemradio" data-filtro="comprados" aria-checked="false"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Comprados</span><b class="bl-n num"></b><svg class="i bl-ok" aria-hidden="true"><use href="#i-check"/></svg></button>
+          </div>
         </div>
         <div class="con-icono">
           <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
           <label for="buscar" class="sr-only">Buscar en la lista</label>
-          <input id="buscar" class="campo" type="search" placeholder="Buscar en la lista">
+          <input id="buscar" class="campo" type="search" placeholder="Buscar">
+        </div>
+        <div class="ml" id="bl-vista">
+          <button class="bl-btn" type="button" id="vista-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="vista-toggle"><svg class="i" aria-hidden="true"><use href="#i-cards"/></svg><span class="bl-txt" id="vista-txt">Tarjetas</span><svg class="i bl-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <div class="ml-menu" id="vista-toggle" role="menu" aria-label="Vista de la lista" hidden>
+            <button class="ml-op" type="button" role="menuitemradio" data-vista="tarjetas" aria-checked="false"><svg class="i" aria-hidden="true"><use href="#i-cards"/></svg><span>Tarjetas</span><svg class="i bl-ok" aria-hidden="true"><use href="#i-check"/></svg></button>
+            <button class="ml-op" type="button" role="menuitemradio" data-vista="tabla" aria-checked="false"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg><span>Tabla</span><svg class="i bl-ok" aria-hidden="true"><use href="#i-check"/></svg></button>
+            <span class="ml-sep" role="separator" id="vista-sep"></span>
+            <button class="ml-op" type="button" role="menuitem" id="btn-todas" data-modo="contraer"><svg class="i" aria-hidden="true"><use href="#i-contraer"/></svg><span class="txt">Contraer todas</span></button>
+          </div>
         </div>
       </div>
-
-      <div class="vista-bar">
-        <div class="segmentado con-thumb" role="group" aria-label="Vista de la lista" id="vista-toggle">
-          <span class="seg-thumb" aria-hidden="true"></span>
-          <button type="button" data-vista="tarjetas" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-cards"/></svg>Tarjetas</button>
-          <button type="button" data-vista="tabla" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg>Tabla</button>
-        </div>
-        <div class="vista-acc">
-          <button class="chip-btn" type="button" id="btn-todas" data-modo="contraer"><svg class="i" aria-hidden="true"><use href="#i-contraer"/></svg><span class="txt">Contraer todas</span></button>
-          <button class="chip-btn" type="button" id="btn-gestionar"><svg class="i" aria-hidden="true"><use href="#i-tags"/></svg>Gestionar categorías</button>
-        </div>
-      </div>
+      <p class="filtro-nota" id="filtro-nota" hidden><span></span><button type="button" id="btn-ver-todos">Ver todos</button></p>
       <div class="cats" id="items" aria-label="Productos de la lista por categoría"></div>
       <p class="aviso-local" id="aviso-local" hidden>Este navegador no permite guardar datos. Tus cambios se perderán al recargar.</p>
       </section>
@@ -3265,7 +3284,7 @@ function seccionesVisibles() { return [...document.querySelectorAll('#items .cat
 function actualizarBotonTodas(forzado) {
   const b = $('#btn-todas'); const secs = seccionesVisibles();
   const todasCerradas = forzado !== undefined ? forzado : secs.length > 0 && secs.every((s) => s.classList.contains('colapsada'));
-  b.hidden = estado.vista === 'tabla' || secs.length === 0;
+  b.hidden = estado.vista === 'tabla' || secs.length === 0; $('#vista-sep').hidden = b.hidden;
   b.dataset.modo = todasCerradas ? 'expandir' : 'contraer';
   b.querySelector('use').setAttribute('href', todasCerradas ? '#i-expandir' : '#i-contraer');
   b.querySelector('.txt').textContent = todasCerradas ? 'Expandir todas' : 'Contraer todas';
@@ -3581,8 +3600,7 @@ function prepararRevelar(cats, ocultaFiltro = true) {
   estado.colapsadas = estado.colapsadas.filter((c) => !ids.has(c));
   if (ocultaFiltro && (ui.busqueda || ui.filtro === 'comprados')) {
     ui.busqueda = ''; $('#buscar').value = ''; ui.filtro = 'todos';
-    $('#filtros').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.filtro === 'todos')));
-    if (typeof moverFiltro === 'function') moverFiltro();
+    pintarBarraLista();
   }
 }
 // Desplaza la página hasta el ítem, lo enfoca y lo resalta un momento. Espera a que se cierre el modal de origen.
@@ -3804,8 +3822,17 @@ function cerrarDD(devolverFoco = true) {
   if (devolverFoco) $('#dd-btn').focus();
 }
 function elegirDD(i) { const l = estado.listas[i]; if (!l) return; cerrarDD(); cambiarLista(l.id); }
-function moverSeg(f) { const ind = f.querySelector('.seg-thumb'); deslizar(ind, f.querySelector('[aria-pressed="true"]'), leerInd(ind)); }
-function moverFiltro() { moverSeg($('#filtros')); }
+// El botón de filtro siempre dice qué se está viendo; si oculta productos, además queda resaltado.
+function pintarBarraLista() {
+  const its = listaActiva()?.items || []; const comp = its.filter((i) => i.comprado).length; const n = { todos: its.length, pendientes: its.length - comp, comprados: comp };
+  $('#filtros').querySelectorAll('[data-filtro]').forEach((b) => { b.setAttribute('aria-checked', String(b.dataset.filtro === ui.filtro)); b.querySelector('.bl-n').textContent = n[b.dataset.filtro]; });
+  const nom = { todos: 'Todos', pendientes: 'Pendientes', comprados: 'Comprados' }[ui.filtro]; const f = $('#filtro-btn');
+  $('#filtro-txt').textContent = nom; f.classList.toggle('activo', ui.filtro !== 'todos'); f.setAttribute('aria-label', `Filtrar: ${nom}`); f.title = `Filtrar: ${nom}`;
+  const nota = $('#filtro-nota'); nota.hidden = ui.filtro === 'todos' || !n[ui.filtro] || !!listaActiva()?.cerrada; nota.querySelector('span').textContent = `Solo ${ui.filtro}: ${n[ui.filtro]} de ${n.todos}`;
+  const tabla = estado.vista === 'tabla'; const v = $('#vista-btn');
+  $('#vista-toggle').querySelectorAll('[data-vista]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.vista === estado.vista)));
+  $('#vista-txt').textContent = tabla ? 'Tabla' : 'Tarjetas'; v.querySelector('use').setAttribute('href', tabla ? '#i-table' : '#i-cards'); v.setAttribute('aria-label', `Vista: ${tabla ? 'Tabla' : 'Tarjetas'}`); v.title = v.getAttribute('aria-label');
+}
 
 function renderTotalPrecios() {
   const lista = listaActiva(); const box = $('#total-manual');
@@ -3846,11 +3873,11 @@ function renderLista() {
 
   const cerr = !!lista.cerrada;
   $('#switch-comprar').hidden = cerr;
-  ['.filtros', '.vista-bar', '#items'].forEach((sel) => { const e = $('#seccion-lista ' + sel); if (e) e.hidden = cerr; });
+  ['.barra-lista', '#items'].forEach((sel) => { const e = $('#seccion-lista ' + sel); if (e) e.hidden = cerr; }); if (cerr) $('#filtro-nota').hidden = true;
   $('#resumen-cerrada').hidden = !cerr;
   if (cerr) { renderResumenCerrada(lista); return; }
 
-  document.querySelectorAll('#vista-toggle button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vista === estado.vista)));
+  pintarBarraLista();
   const q = norm(ui.busqueda);
   const visibles = lista.items.filter((i) => (ui.filtro === 'todos' || (ui.filtro === 'pendientes' ? !i.comprado : i.comprado)) && (!q || norm(i.nombre).includes(q) || norm(i.marca || '').includes(q) || norm(i.nota || '').includes(q)));
   const cont = $('#items');
@@ -3865,7 +3892,7 @@ function renderLista() {
   }
   if (!visibles.length) {
     const msg = q ? `No hay productos que coincidan con «${esc(ui.busqueda)}».` : (ui.filtro === 'comprados' ? 'Todavía no has marcado productos como comprados.' : 'Ya compraste todo lo de esta lista.');
-    cont.innerHTML = `<div class="vacio fade">${icon('search')}<strong>Sin resultados</strong><p>${msg}</p>${q ? '<button class="btn sec mini" type="button" data-act="limpiar-busqueda">Limpiar búsqueda</button>' : ''}</div>`;
+    cont.innerHTML = `<div class="vacio fade">${icon('search')}<strong>Sin resultados</strong><p>${msg}</p>${q ? '<button class="btn sec mini" type="button" data-act="limpiar-busqueda">Limpiar búsqueda</button>' : '<button class="btn sec mini" type="button" data-act="ver-todos">Ver todos</button>'}</div>`;
     actualizarBotonTodas(); return;
   }
   if (estado.vista === 'tabla') {
@@ -5615,23 +5642,28 @@ function iniciar() {
   });
   document.addEventListener('click', (e) => { if (dd.abierto && !e.target.closest('#lista-dd')) cerrarDD(false); });
   // Menú de opciones de la lista. Se cierra antes de cada acción y devuelve el foco a su botón.
-  const mlBtn = $('#ml-btn'), mlMenu = $('#ml-menu'); const mlOps = () => [...mlMenu.querySelectorAll('.ml-op:not([hidden])')];
-  const abrirMl = (i) => { mlMenu.hidden = false; mlBtn.setAttribute('aria-expanded', 'true'); if (i !== undefined) mlOps().at(i).focus(); };
-  const cerrarMl = (foco) => { if (mlMenu.hidden) return; mlMenu.hidden = true; mlBtn.setAttribute('aria-expanded', 'false'); if (foco) mlBtn.focus(); };
-  mlBtn.addEventListener('click', (e) => { if (!mlMenu.hidden) cerrarMl(); else abrirMl(e.detail ? undefined : 0); });
-  mlBtn.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); abrirMl(e.key === 'ArrowDown' ? 0 : -1); } });
-  mlMenu.addEventListener('click', (e) => {
-    const b = e.target.closest('.ml-op'); if (!b) return;
-    if (b.getAttribute('aria-disabled') === 'true') { e.stopPropagation(); if (listaActiva().cerrada) { cerrarMl(true); avisarCerrada(); } else anunciar('Esta opción estará disponible próximamente.'); return; }
-    cerrarMl(true);
-  }, true);
-  $('#ml').addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !mlMenu.hidden) { e.preventDefault(); e.stopPropagation(); cerrarMl(true); return; }
-    if (!mlMenu.contains(e.target)) return;
-    const its = mlOps(), i = its.indexOf(document.activeElement), ir = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: -1 }[e.key];
-    if (ir !== undefined) { e.preventDefault(); its.at(ir >= its.length ? 0 : ir).focus(); } else if (e.key === 'Tab') cerrarMl();
-  });
-  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#ml')) cerrarMl(); });
+  function crearMenu(raiz, btn, menu) {
+    const ops = () => [...menu.querySelectorAll('.ml-op:not([hidden])')];
+    const abrir = (i) => { menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); if (i !== undefined) ops().at(i).focus(); };
+    const cerrar = (foco) => { if (menu.hidden) return; menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (foco) btn.focus(); };
+    btn.addEventListener('click', (e) => { if (!menu.hidden) cerrar(); else abrir(e.detail ? undefined : 0); });
+    btn.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); abrir(e.key === 'ArrowDown' ? 0 : -1); } });
+    menu.addEventListener('click', (e) => {
+      const b = e.target.closest('.ml-op'); if (!b) return;
+      if (b.getAttribute('aria-disabled') === 'true') { e.stopPropagation(); if (listaActiva().cerrada) { cerrar(true); avisarCerrada(); } else anunciar('Esta opción estará disponible próximamente.'); return; }
+      cerrar(true);
+    }, true);
+    raiz.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); e.stopPropagation(); cerrar(true); return; }
+      if (!menu.contains(e.target)) return;
+      const its = ops(), i = its.indexOf(document.activeElement), ir = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: -1 }[e.key];
+      if (ir !== undefined) { e.preventDefault(); its.at(ir >= its.length ? 0 : ir).focus(); } else if (e.key === 'Tab') cerrar();
+    });
+    document.addEventListener('pointerdown', (e) => { if (!raiz.contains(e.target)) cerrar(); });
+  }
+  crearMenu($('#ml'), $('#ml-btn'), $('#ml-menu'));
+  crearMenu($('#bl-filtro'), $('#filtro-btn'), $('#filtros'));
+  crearMenu($('#bl-vista'), $('#vista-btn'), $('#vista-toggle'));
   $('#btn-nueva-lista').addEventListener('click', () => dialogo({ titulo: 'Nueva lista', campo: '', mes: mesActual(), tipo: tipoActual(), ok: 'Crear lista', accion: (nombre, mes, tipo) => {
     const id = uid(); estado.listas.push({ id, nombre: nombre || 'Lista nueva', tipo: tipo === 'compras' ? 'compras' : 'mercado', mes, cerrada: false, items: [] }); cambiarLista(id); anunciar(`Lista «${nombre || 'Lista nueva'}» de ${fmtMes(mes)} creada.`); $('#nuevo-nombre').focus();
   } }));
@@ -5813,9 +5845,7 @@ function iniciar() {
   // Filtros
   $('#filtros').addEventListener('click', (e) => {
     const b = e.target.closest('[data-filtro]'); if (!b) return;
-    ui.filtro = b.dataset.filtro;
-    $('#filtros').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    moverFiltro(); renderLista();
+    ui.filtro = b.dataset.filtro; renderLista(); anunciar(b.dataset.filtro === 'todos' ? 'Se muestran todos los productos.' : `Solo se muestran los ${b.dataset.filtro}.`);
   });
   $('#buscar').addEventListener('input', (e) => { ui.busqueda = e.target.value; renderLista(); });
 
@@ -5831,6 +5861,7 @@ function iniciar() {
       renderLista(); $(`[data-orden-col="${col}"]`)?.focus(); return;
     }
     const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'SELECT') return;
+    if (b.dataset.act === 'ver-todos') { ui.filtro = 'todos'; renderLista(); $('#filtro-btn').focus(); return; }
     if (b.dataset.act === 'limpiar-busqueda') { ui.busqueda = ''; $('#buscar').value = ''; renderLista(); $('#buscar').focus(); return; }
     const li = b.closest('[data-id]'); if (!li) return;
     if (!editable()) { avisarCerrada(); return; }
@@ -5931,18 +5962,18 @@ function iniciar() {
   let eraMovil = esMovil();
   window.addEventListener('resize', () => {
     if (esMovil() !== eraMovil) { eraMovil = esMovil(); if (ui.panelAbierto) cerrarPanel(); }
-    deslizar($('#filtros .seg-thumb'), $('#filtros [aria-pressed="true"]'), null); deslizar($('#vista-toggle .seg-thumb'), $('#vista-toggle [aria-pressed="true"]'), null);
+    
   });
   $('#velo').addEventListener('click', cerrarPanel);
 
   // Categorías
+  $('#btn-ver-todos').addEventListener('click', () => { ui.filtro = 'todos'; renderLista(); $('#filtro-btn').focus(); anunciar('Se muestran todos los productos.'); });
   $('#btn-gestionar').addEventListener('click', abrirGestion);
   $('#btn-todas').addEventListener('click', alternarTodas);
   $('#vista-toggle').addEventListener('click', (e) => {
     const b = e.target.closest('[data-vista]'); if (!b || b.dataset.vista === estado.vista) return;
     estado.vista = b.dataset.vista; guardar();
-    $('#vista-toggle').querySelectorAll('[data-vista]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    moverSeg($('#vista-toggle')); renderLista();
+    renderLista();
     anunciar(estado.vista === 'tabla' ? 'Vista de tabla.' : 'Vista de tarjetas por categoría.');
   });
 
@@ -6274,9 +6305,7 @@ function iniciar() {
   h1.innerHTML = [...txt].map((ch, i) => `<span class="letra" aria-hidden="true" style="--i:${i}">${esc(ch)}</span>`).join('');
 
   renderTodo();
-  moverFiltro(); moverSeg($('#vista-toggle'));
   renderResultado();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { moverFiltro(); moverSeg($('#vista-toggle')); });
 }
 
 /* ===== Menú de usuario y datos ===== */
