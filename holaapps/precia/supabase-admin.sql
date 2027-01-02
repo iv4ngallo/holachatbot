@@ -36,3 +36,22 @@ create policy "productos centrales: edita superadmin" on public.precia_productos
 grant update (marca, tienda) on public.precia_precios to authenticated;
 drop policy if exists "precios centrales: corrige superadmin" on public.precia_precios;
 create policy "precios centrales: corrige superadmin" on public.precia_precios for update to authenticated using ((select private.es_super())) with check ((select private.es_super()));
+
+-- Dos marcas pueden costar lo mismo el mismo día: la identidad de un precio incluye marca y tienda.
+alter table public.precia_precios drop constraint if exists precia_precios_producto_key_fecha_cantidad_unidad_precio_key;
+create unique index if not exists precia_precios_unico on public.precia_precios (producto_key, fecha, cantidad, unidad, precio, coalesce(marca, ''), coalesce(tienda, ''));
+
+-- Productos de tienda que el superadmin descartó en «Por aprobar» (no eran el mismo producto).
+create table if not exists public.precia_descartes (
+  id                  bigint generated always as identity primary key,
+  producto_key        text not null references public.precia_productos(key) on delete cascade,
+  cadena_id           text not null references public.precia_cadenas(id) on delete cascade,
+  producto_encontrado text not null,
+  creado_en           timestamptz not null default now(),
+  unique (producto_key, cadena_id, producto_encontrado)
+);
+alter table public.precia_descartes enable row level security;
+revoke all on public.precia_descartes from anon, authenticated;
+grant select, insert, delete on public.precia_descartes to authenticated;
+drop policy if exists "descartes: superadmin" on public.precia_descartes;
+create policy "descartes: superadmin" on public.precia_descartes for all to authenticated using ((select private.es_super())) with check ((select private.es_super()));

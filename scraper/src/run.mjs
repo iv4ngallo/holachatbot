@@ -189,6 +189,8 @@ async function correrCadena(browserCtx, ad, productos) {
 async function main() {
   const hayClave = env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY;
   const cliente = hayClave ? crearCliente(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY) : null;
+  // Sin claves la corrida no guardaría nada: que falle y se note, en vez de terminar «bien».
+  if (!DRY && !cliente) throw new Error('Faltan SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY en los secretos de GitHub.');
   const db = DRY ? null : cliente;
   const productos = await cargarProductos(cliente);
   const ids = (env.CADENAS || PERMITIDAS.join(',')).split(',').map((s) => s.trim()).filter(Boolean);

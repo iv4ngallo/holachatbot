@@ -1890,7 +1890,7 @@ dialog.dlg-land[open] { animation: dlgEntra 320ms cubic-bezier(.2,.8,.2,1); }
 <dialog id="dlg-precios" class="dlg-grande dlg-precios" aria-labelledby="pr-titulo">
   <div class="dg-head">
     <div>
-      <p class="eyebrow">Búsqueda de precios</p>
+      <p class="eyebrow">Base de precios de PrecIA</p>
       <h2 id="pr-titulo">Obtener precios</h2>
     </div>
     <button class="icon-btn" type="button" data-cerrar-dlg aria-label="Cerrar"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
@@ -3633,36 +3633,30 @@ function renderTodo() {
 // Comparación de precios y «Obtener precios»: bloqueadas por ahora (dependen de servicios que aún no están conectados).
 // Para habilitarlas de nuevo, cambia esta constante a false.
 const PRECIOS_BLOQUEADOS = true;
-// «Obtener precios» ya funciona para el dueño de la cuenta: lee lo guardado en Supabase y puede pedir una consulta nueva.
-const DUENO_PRECIOS = '1f99a8e6-a960-41c2-9bef-413091a33aa2';
-const puedeObtener = () => !!nube.sb && nube.uid === DUENO_PRECIOS && !esCompras();
+// «Obtener precios»: cualquier persona con sesión lee los precios aprobados de la base central. Consultar tiendas es solo del superadmin (admin-base.js).
+const puedeObtener = () => !!nube.sb && !esCompras();
 function pintarBtnPrecios() {
   const cerrada = !!listaActiva()?.cerrada; const nota = $('#ml-precios-nota');
+  $('#btn-precios').hidden = esCompras();
   $('#btn-precios').setAttribute('aria-disabled', String(!puedeObtener() || cerrada));
-  nota.textContent = !puedeObtener() ? 'Próximamente' : cerrada ? 'Abre la lista primero' : ''; nota.hidden = !nota.textContent;
+  nota.textContent = cerrada ? 'Abre la lista primero' : !puedeObtener() ? 'Inicia sesión primero' : ''; nota.hidden = !nota.textContent;
 }
-async function cargarPreciosNube() {
-  const r = await nube.sb.from('precia_ofertas').select('*').eq('cadena_id', 'jumbo').eq('estado', 'ok');
-  if (r.error) throw r.error;
-  precios.ofertas = new Map(r.data.map((o) => [`${o.producto_key}__${o.cadena_id}`, {
-    estado: o.estado, precio: o.precio, productoEncontrado: o.producto_encontrado, presentacionTamano: o.presentacion_tamano,
-    presentacionUnidad: o.presentacion_unidad, url: o.url, consultadoEn: o.consultado_en }]));
-  // Una sola cadena guarda varias opciones por producto: queda la de menor valor por unidad.
-  r.data.forEach((o) => {
-    const k = `${o.producto_key}__${o.cadena_id}`; const act = precios.ofertas.get(k);
-    if (o.presentacion_tamano > 0 && !(act.presentacionTamano > 0 && act.precio / act.presentacionTamano <= o.precio / o.presentacion_tamano)) {
-      precios.ofertas.set(k, { estado: o.estado, precio: o.precio, productoEncontrado: o.producto_encontrado, presentacionTamano: o.presentacion_tamano, presentacionUnidad: o.presentacion_unidad, url: o.url, consultadoEn: o.consultado_en });
-    }
-  });
-}
-async function pedirConsulta(boton) {
-  boton.disabled = true; prc.aviso = 'Enviando la solicitud…'; renderPrecios();
-  try {
-    const r = await nube.sb.functions.invoke('precia-precios', { method: 'POST' });
-    if (r.error) { const c = await r.error.context?.json?.().catch(() => null); prc.aviso = c?.mensaje || 'No pude iniciar la consulta. Inténtalo más tarde.'; }
-    else prc.aviso = r.data.mensaje;
-  } catch (e) { prc.aviso = 'No pude iniciar la consulta. Revisa tu conexión.'; }
-  if ($('#dlg-precios').open) { renderPrecios(); $('#pr-actualizar')?.focus(); }
+// Precios centrales de los productos de la lista: Map(id del ítem -> precios, del más reciente al más antiguo).
+async function cargarPreciosCentrales(lista) {
+  const prod = []; const pr = [];
+  for (let i = 0; ; i += 1000) {
+    const r = await nube.sb.from('precia_productos').select('key,nombre,alias').eq('activo', true).order('key').range(i, i + 999);
+    if (r.error) throw r.error; prod.push(...r.data); if (r.data.length < 1000) break;
+  }
+  const claves = new Set(prod.map((p) => p.key)); const porNombre = new Map();
+  prod.forEach((p) => [p.nombre, ...(p.alias || [])].forEach((n) => { const k = norm(n); if (k && !porNombre.has(k)) porNombre.set(k, p.key); }));
+  const claveItem = new Map(lista.items.map((i) => [i.id, claves.has(i.key) ? i.key : porNombre.get(norm(i.nombre)) || null]));
+  const pedir = [...new Set([...claveItem.values()].filter(Boolean))];
+  for (let j = 0; j < pedir.length; j += 50) for (let i = 0; ; i += 1000) {
+    const r = await nube.sb.from('precia_precios').select('id,producto_key,cantidad,unidad,precio,marca,tienda,fecha').in('producto_key', pedir.slice(j, j + 50)).order('fecha', { ascending: false }).order('id', { ascending: false }).range(i, i + 999);
+    if (r.error) throw r.error; pr.push(...r.data); if (r.data.length < 1000) break;
+  }
+  prc.centrales = new Map([...claveItem].map(([id, k]) => [id, k ? pr.filter((p) => p.producto_key === k) : []]));
 }
 // «Escanear factura»: bloqueado por ahora. Para habilitarlo, cambia esta constante a false.
 const FACTURA_BLOQUEADA = true;
@@ -3988,7 +3982,7 @@ function renderBanner(lista) {
 
 function detalleItem(i) {
   if (!i.marca && !i.nota && !(i.precioEst && i.precio)) return '';
-  const est = i.precioEst && i.precio ? (typeof i.precioEst === 'object' ? `<span class="item-est" title="Precio tomado del sitio de ${esc(i.precioEst.c)} el ${esc(fechaCorta(i.precioEst.f))}">${esc(i.precioEst.c)} · ${esc(fechaCorta(i.precioEst.f))}</span>` : '<span class="item-est" title="Precio estimado, no tomado de una tienda">Precio estimado</span>') : '';
+  const est = i.precioEst && i.precio ? (typeof i.precioEst === 'object' ? `<span class="item-est" title="Precio de referencia de ${esc(i.precioEst.c)} del ${esc(fechaCorta(i.precioEst.f))}">${esc(i.precioEst.c)} · ${esc(fechaCorta(i.precioEst.f))}</span>` : '<span class="item-est" title="Precio estimado, no tomado de una tienda">Precio estimado</span>') : '';
   return `<span class="item-det">${est}${i.marca ? `<span class="item-marca">${esc(i.marca)}</span>` : ''}${i.nota ? `<span class="item-nota-u">${esc(i.nota)}</span>` : ''}</span>`;
 }
 function htmlItems(visibles) {
@@ -4165,7 +4159,7 @@ async function comparar() {
 
 // Si Claude actualiza las ofertas mientras la página está abierta, se recalcula en vivo.
 function alActualizarPrecios() {
-  renderComparadorSeleccion(); refrescarPrecios();
+  renderComparadorSeleccion();
   if (ui.cmp.fase === 'listo' && ui.cmp.request) { ui.cmp.respuesta = armarRespuesta(ui.cmp.request, ui.cmp.respuesta.solicitudRegistrada, ui.cmp.respuesta.errors); renderResultado(); }
 }
 
@@ -4716,48 +4710,46 @@ function alternarModoComprar() {
 /* =========================================================
    OBTENER PRECIOS (promedios de mercado para los ítems sin precio)
    ========================================================= */
-const prc = { fase: 'idle', filas: [], boton: null, listaId: null, aviso: '', error: '', pedidos: 0 };
+const prc = { fase: 'idle', filas: [], boton: null, listaId: null, aviso: '', error: '', centrales: new Map() };
 const fechaCorta = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Bogota' }).replace('.', ''); };
 const diasDesde = (iso) => { const d = new Date(iso); if (isNaN(d)) return null; return Math.max(0, Math.floor((Date.now() - d.getTime()) / 864e5)); };
 const haceCuanto = (iso) => { const n = diasDesde(iso); return n === null ? '' : n === 0 ? 'hoy' : n === 1 ? 'hace 1 día' : `hace ${n} días`; };
-// Ofertas guardadas (tomadas de los sitios de cada cadena) que sirven para el ítem. La más barata para la cantidad del ítem va primero; si hay empate de valor, la de fecha más reciente.
+// Precios centrales que sirven para el ítem, del más reciente al más antiguo; el mismo día, primero el más barato.
+// De cada marca y tienda solo cuenta su precio más nuevo. Lo empacado se compra por paquetes completos; frutas y verduras, por peso exacto.
 function ofertasDelItem(item) {
-  const salida = [];
-  cadenasDe(estado.ciudad).forEach((c) => {
-    const o = precios.ofertas.get(`${item.key}__${c.id}`); const e = evaluar(item, o);
-    if (e.tipo === 'ok' && o.consultadoEn) salida.push({ cadena: c.nombre, o, e, costo: e.costo, fecha: o.consultadoEn });
+  const vistos = new Set(); const salida = []; let motivo = '';
+  (prc.centrales.get(item.id) || []).forEach((c) => {
+    const k = `${norm(c.marca)}|${norm(c.tienda)}|${c.cantidad}|${c.unidad}`; if (vistos.has(k)) return; vistos.add(k);
+    const req = aBase(item.cantidad, item.unidad), pres = aBase(Number(c.cantidad), c.unidad);
+    if (!(req.val > 0) || !(pres.val > 0)) return;
+    if (req.dim !== pres.dim) { motivo = `La base central lo tiene por ${dimNombre[pres.dim]} y tu lista lo pide por ${dimNombre[req.dim]}.`; return; }
+    const suelto = ['frutas', 'verduras'].includes(item.cat); const n = suelto ? req.val / pres.val : Math.max(1, Math.ceil(req.val / pres.val - 1e-9));
+    salida.push({ c, n: suelto ? 1 : n, costo: Math.round(n * c.precio), fecha: c.fecha, dia: fechaCorta(c.fecha) });
   });
-  return salida.sort((a, b) => (a.costo - b.costo) || (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0));
+  salida.sort((a, b) => (a.dia === b.dia ? a.costo - b.costo : a.fecha < b.fecha ? 1 : -1));
+  salida.motivo = motivo; return salida;
 }
 async function obtenerPrecios(boton) {
   if (!puedeObtener()) return;
   if (!editable()) { avisarCerrada(); return; }
   const lista = listaActiva(); if (!lista.items.length) { anunciar('Agrega ítems a la lista para obtener sus precios.'); return; }
-  Object.assign(prc, { fase: 'buscando', filas: [], boton, listaId: lista.id, aviso: '', error: '', pedidos: 0 });
+  Object.assign(prc, { fase: 'buscando', filas: [], boton, listaId: lista.id, aviso: '', error: '', centrales: new Map() });
   renderPrecios(); const d = $('#dlg-precios'); abrirDlg(d); saltarDesde(d, boton);
   setTimeout(() => d.querySelector('#pr-cancelar, [data-cerrar-dlg]')?.focus(), 60);
-  try { await cargarPreciosNube(); }
-  catch (e) { prc.fase = 'error'; prc.error = 'No pude leer los precios guardados. Revisa tu conexión e inténtalo de nuevo.'; if ($('#dlg-precios').open) renderPrecios(); return; }
+  try { await cargarPreciosCentrales(lista); }
+  catch (e) { prc.fase = 'error'; prc.error = 'No pude leer los precios de la base central. Revisa tu conexión e inténtalo de nuevo.'; if ($('#dlg-precios').open) renderPrecios(); return; }
   prc.filas = armarFilasPrecios(lista, []); prc.fase = 'resultado';
   if ($('#dlg-precios').open) { renderPrecios(); setTimeout(() => $('#pr-cuerpo input[type=checkbox]:not(:disabled), #pr-pie button')?.focus(), 40); }
 }
-// Calcula las filas con las ofertas guardadas. Conserva lo que la persona ya tocó (casillas y valores).
+// Calcula las filas con los precios centrales. Conserva lo que la persona ya tocó (casillas y valores).
 function armarFilasPrecios(lista, previas) {
   const ant = new Map(previas.map((f) => [f.id, f]));
   return lista.items.map((i) => {
     const of = ofertasDelItem(i); const mejor = of[0] || null; const p = ant.get(i.id);
-    const fila = { id: i.id, nombre: i.nombre, cantidad: i.cantidad, unidad: i.unidad, actual: i.precio > 0 ? i.precio : null, sugerido: mejor ? Math.round(mejor.costo) : null, mejor, otras: of.slice(1, 3), sel: !!mejor && !(i.precio > 0), tocado: false, manual: (p && p.manual) || 0, _item: i };
+    const fila = { id: i.id, nombre: i.nombre, cantidad: i.cantidad, unidad: i.unidad, actual: i.precio > 0 ? i.precio : null, sugerido: mejor ? Math.round(mejor.costo) : null, mejor, otras: of.slice(1, 3), motivo: of.motivo, sel: !!mejor && !(i.precio > 0), tocado: false, manual: (p && p.manual) || 0, _item: i };
     if (p && p.tocado && mejor) { fila.tocado = true; fila.sel = p.sel; fila.sugerido = p.sugerido; }
     return fila;
   });
-}
-// Si Claude guarda ofertas nuevas mientras el modal está abierto, la lista se actualiza sola.
-function refrescarPrecios() {
-  if (prc.fase !== 'resultado' || !$('#dlg-precios').open) return;
-  const lista = estado.listas.find((l) => l.id === prc.listaId); if (!lista) return;
-  const foco = document.activeElement?.id;
-  prc.filas = armarFilasPrecios(lista, prc.filas); renderPrecios();
-  if (foco) $('#' + foco)?.focus();
 }
 // Enlaces para consultar a mano un producto en cada cadena de la ciudad. Éxito tiene búsqueda propia;
 // las demás abren una búsqueda de Google limitada al sitio de la cadena (o al nombre de la cadena si no tiene sitio).
@@ -4769,7 +4761,7 @@ function enlaceCadena(producto, c) {
 function renderPrecios() {
   const cuerpo = $('#pr-cuerpo'), pie = $('#pr-pie');
   if (prc.fase === 'buscando') {
-    cuerpo.innerHTML = '<div class="pr-espera" role="status"><span class="fac-spin" aria-hidden="true"></span><strong>Buscando precios…</strong><p>Reviso los precios más bajos encontrados en internet para las tiendas de ' + esc(estado.ciudad) + ' y registro tu solicitud.</p></div>';
+    cuerpo.innerHTML = '<div class="pr-espera" role="status"><span class="fac-spin" aria-hidden="true"></span><strong>Buscando precios…</strong><p>Reviso la base de precios de PrecIA.</p></div>';
     pie.innerHTML = '<button class="btn sec" type="button" id="pr-cancelar">Cancelar</button>'; return;
   }
   if (prc.fase === 'error') {
@@ -4779,20 +4771,20 @@ function renderPrecios() {
   const f = prc.filas; const conPrecio = f.filter((x) => x.sugerido); const reemplazos = conPrecio.filter((x) => x.actual);
   const nuevos = conPrecio.filter((x) => !x.actual); const sin = f.filter((x) => !x.sugerido);
   const selN = f.filter((x) => x.sugerido ? x.sel : x.manual > 0).length;
-  const detalleOferta = (m) => `${esc(m.cadena)} · ${esc(m.o.productoEncontrado || m.o.producto || '')} · ${fmtNum.format(m.o.presentacionTamano)} ${esc(m.o.presentacionUnidad)}${m.e.n > 1 ? ` × ${m.e.n}` : ''}`;
+  const quien = (m) => [m.c.marca, m.c.tienda].filter((t, i, a) => t && a.indexOf(t) === i).join(' · ') || 'Sin marca';
+  const detalleOferta = (m) => `${esc(quien(m))} · ${fmtNum.format(m.c.cantidad)} ${esc(m.c.unidad)} a ${cop(m.c.precio)}${m.n > 1 ? ` × ${fmtNum.format(m.n)}` : ''}`;
   const fila = (x) => {
     const id = `pr-${x.id}`;
-    if (!x.sugerido) return `<li class="pr-fila sin"><span></span><div class="pr-nom"><strong>${esc(x.nombre)}</strong><span class="pr-sub">${fmtNum.format(x.cantidad)} ${esc(x.unidad)} · Sin precio encontrado${x.actual ? ` · precio actual ${cop(x.actual)}` : ''}</span><span class="pr-sub">Consúltalo tú en cada cadena y anota el valor:</span><span class="sug-tiendas">${cadenasDe(estado.ciudad).map((c) => `<a href="${esc(enlaceCadena(x.nombre, c))}" target="_blank" rel="noopener noreferrer">${esc(c.nombre)}${icon('out')}</a>`).join('')}</span></div><span class="pr-precio"><label class="pr-sub" for="${id}-m">${x.actual ? 'Nuevo precio' : 'Precio'}</label><input class="campo num" id="${id}-m" type="number" min="0" step="50" inputmode="numeric" data-pr="manual" data-id="${x.id}" placeholder="$" value="${x.manual > 0 ? x.manual : ''}"></span></li>`;
+    if (!x.sugerido) return `<li class="pr-fila sin"><span></span><div class="pr-nom"><strong>${esc(x.nombre)}</strong><span class="pr-sub">${fmtNum.format(x.cantidad)} ${esc(x.unidad)} · ${x.motivo ? esc(x.motivo) : 'Sin precio en la base central'}${x.actual ? ` · precio actual ${cop(x.actual)}` : ''}</span><span class="pr-sub">Consúltalo tú en cada cadena y anota el valor:</span><span class="sug-tiendas">${cadenasDe(estado.ciudad).map((c) => `<a href="${esc(enlaceCadena(x.nombre, c))}" target="_blank" rel="noopener noreferrer">${esc(c.nombre)}${icon('out')}</a>`).join('')}</span></div><span class="pr-precio"><label class="pr-sub" for="${id}-m">${x.actual ? 'Nuevo precio' : 'Precio'}</label><input class="campo num" id="${id}-m" type="number" min="0" step="50" inputmode="numeric" data-pr="manual" data-id="${x.id}" placeholder="$" value="${x.manual > 0 ? x.manual : ''}"></span></li>`;
     const m = x.mejor;
-    const otras = x.otras.length ? `<span class="pr-sub">Otras cadenas: ${x.otras.map((a) => `${esc(a.cadena)} ${cop(a.costo)} (${esc(fechaCorta(a.fecha))})`).join(' · ')}</span>` : '';
+    const otras = x.otras.length ? `<span class="pr-sub">Otras opciones: ${x.otras.map((a) => `${esc(quien(a))} ${cop(a.costo)} (${esc(fechaCorta(a.fecha))})`).join(' · ')}</span>` : '';
     const aviso = x.actual ? `<span class="pr-actual">Ya tiene precio: ${cop(x.actual)}. Marca para reemplazarlo.</span>` : '';
-    return `<li class="pr-fila ${x.sel ? 'sel' : ''}"><input type="checkbox" id="${id}-c" data-pr="sel" data-id="${x.id}" ${x.sel ? 'checked' : ''} aria-label="${x.actual ? 'Reemplazar' : 'Aplicar'} el precio de ${esc(x.nombre)}"><label class="pr-nom" for="${id}-c"><strong>${esc(x.nombre)}</strong><span class="pr-sub">${fmtNum.format(x.cantidad)} ${esc(x.unidad)} · ${detalleOferta(m)}</span><span class="pr-fuente cad">${x.otras.length ? `Precio más bajo de ${x.otras.length + 1} cadenas · ` : 'Único precio encontrado · '}Consultado el ${esc(fechaCorta(m.fecha))} (${esc(haceCuanto(m.fecha))})</span>${otras}${aviso}</label><span class="pr-precio"><span class="sr-only"><label for="${id}-v">Precio de ${esc(x.nombre)}</label></span><input class="campo num" id="${id}-v" type="number" min="0" step="50" inputmode="numeric" data-pr="valor" data-id="${x.id}" value="${x.sugerido}">${m.o.url ? `<a class="pr-sub" href="${esc(m.o.url)}" target="_blank" rel="noopener noreferrer">Ver en el sitio</a>` : ''}</span></li>`;
+    return `<li class="pr-fila ${x.sel ? 'sel' : ''}"><input type="checkbox" id="${id}-c" data-pr="sel" data-id="${x.id}" ${x.sel ? 'checked' : ''} aria-label="${x.actual ? 'Reemplazar' : 'Aplicar'} el precio de ${esc(x.nombre)}"><label class="pr-nom" for="${id}-c"><strong>${esc(x.nombre)}</strong><span class="pr-sub">${fmtNum.format(x.cantidad)} ${esc(x.unidad)} · ${detalleOferta(m)}</span><span class="pr-fuente cad">Precio del ${esc(fechaCorta(m.fecha))} (${esc(haceCuanto(m.fecha))})</span>${otras}${aviso}</label><span class="pr-precio"><span class="sr-only"><label for="${id}-v">Precio de ${esc(x.nombre)}</label></span><input class="campo num" id="${id}-v" type="number" min="0" step="50" inputmode="numeric" data-pr="valor" data-id="${x.id}" value="${x.sugerido}"></span></li>`;
   };
-  cuerpo.innerHTML = `<p class="pr-intro">Precios guardados de Jumbo para «${esc(listaActiva().nombre)}»; la ciudad no está verificada. Los ítems sin precio vienen marcados. Los que ya tienen precio solo se reemplazan si tú lo confirmas. Para los que no se encontraron, puedes consultarlos en cada cadena y anotar el valor aquí.</p>
+  cuerpo.innerHTML = `<p class="pr-intro">Precios de la base de PrecIA para «${esc(listaActiva().nombre)}». Los ítems sin precio vienen marcados. Los que ya tienen precio solo se reemplazan si tú lo confirmas. Para los que no se encontraron, puedes consultarlos en cada cadena y anotar el valor aquí.</p>
     <div class="pr-resumen"><span class="pr-pill">${nuevos.length} sin precio</span>${reemplazos.length ? `<span class="pr-pill">${reemplazos.length} con precio (requieren tu confirmación)</span>` : ''}${sin.length ? `<span class="pr-pill">${sin.length} sin precio encontrado</span>` : ''}</div>
-    <div style="margin:0 0 12px"><button class="btn sec mini" type="button" id="pr-actualizar">Actualizar precios de Jumbo (lácteos)</button>${prc.aviso ? `<p class="pr-aviso pr-pedido" role="status">${esc(prc.aviso)}</p>` : ''}</div>
     <ul class="pr-lista">${[...nuevos, ...reemplazos, ...sin].map(fila).join('')}</ul>
-    <p class="pr-aviso">Precios tomados de los sitios web de cada cadena en la fecha indicada. Pueden haber cambiado y pueden ser distintos a los de la tienda física en ${esc(estado.ciudad)}. Cuando un ítem se encuentra en varias cadenas, se propone siempre el valor más bajo. Los precios aplicados quedan marcados en tu lista con la tienda y la fecha.</p>`;
+    <p class="pr-aviso">Son precios de referencia en la fecha indicada y pueden ser distintos en la tienda. Se propone el más reciente y, si hay varios del mismo día, el más bajo. Al aplicarlos, tu lista guarda la tienda, la fecha y la marca del precio.</p>`;
   pie.innerHTML = `<button class="btn sec" type="button" data-cerrar-dlg>Cancelar</button><button class="btn primario" type="button" id="pr-aplicar" ${selN ? '' : 'disabled'}>${icon('check')}${selN ? `Aplicar ${selN} ${selN === 1 ? 'precio' : 'precios'}` : 'Elige al menos un precio'}</button>`;
 }
 function cerrarPrecios() { const d = $('#dlg-precios'); if (!d.open) return; volverAlBoton(d, prc.boton, () => cerrarDlg(d)); }
@@ -4802,7 +4794,7 @@ function aplicarPrecios() {
   prc.filas.filter((f) => f.sel && f.sugerido > 0).forEach((f) => {
     const it = lista.items.find((i) => i.id === f.id); if (!it) return;
     if (it.precio > 0) reemplazados++; else nuevos++;
-    it.precio = Math.round(f.sugerido); it.precioEst = { c: f.mejor.cadena, f: f.mejor.fecha }; delete it.precioAuto; registrarPrecio(it);
+    it.precio = Math.round(f.sugerido); it.precioEst = { c: f.mejor.c.tienda || 'Base central', f: f.mejor.fecha }; if (!it.marca && f.mejor.c.marca && norm(f.mejor.c.marca) !== 'sin marca') it.marca = f.mejor.c.marca; delete it.precioAuto; registrarPrecio(it);
   });
   prc.filas.filter((f) => !f.sugerido && f.manual > 0).forEach((f) => {
     const it = lista.items.find((i) => i.id === f.id); if (!it) return;
@@ -4822,7 +4814,6 @@ function eventosPrecios() {
     if (b.id === 'pr-cancelar') cerrarPrecios();
     else if (b.id === 'pr-aplicar') aplicarPrecios();
     else if (b.id === 'pr-reintentar') obtenerPrecios(prc.boton);
-    else if (b.id === 'pr-actualizar') pedirConsulta(b);
   });
   d.addEventListener('change', (e) => {
     const el = e.target; const f = prc.filas.find((x) => x.id === el.dataset.id); if (!f) return;
@@ -6611,7 +6602,7 @@ function iniciarLanding() {
   $('#btn-base').addEventListener('click', async () => {
     if (!esSuperadmin()) return;
     try {
-      const m = await import('./admin-base.js?v=2');
+      const m = await import('./admin-base.js?v=3');
       await m.abrir({ sb, estado: () => estado, aBase, norm, esc, icon, cop, anunciar, clave: (n) => CATALOGO.find((c) => norm(c.nombre) === norm(n))?.key || 'manual-' + slug(n) });
     } catch (e) { anunciar('No pude abrir la base central. Revisa tu conexión e inténtalo de nuevo.'); }
   });
