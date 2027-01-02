@@ -5962,7 +5962,7 @@ function iniciar() {
   let eraMovil = esMovil();
   window.addEventListener('resize', () => {
     if (esMovil() !== eraMovil) { eraMovil = esMovil(); if (ui.panelAbierto) cerrarPanel(); }
-    
+
   });
   $('#velo').addEventListener('click', cerrarPanel);
 
